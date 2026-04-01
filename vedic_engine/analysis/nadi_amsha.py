@@ -18,29 +18,44 @@ Usage::
     from vedic_engine.analysis.nadi_amsha import compute_nadi_amsha
     result = compute_nadi_amsha({"SUN": 90.5, "MOON": 45.2, ...}, lagna_lon=15.3)
 """
+
 from __future__ import annotations
+
 from typing import Dict, Optional
 
 # ── Sign helpers ──────────────────────────────────────────────────────────────
 
 _SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Modalities (sign index 0-11)
-_MOVABLE = frozenset({0, 3, 6, 9})    # Aries, Cancer, Libra, Capricorn
-_FIXED   = frozenset({1, 4, 7, 10})   # Taurus, Leo, Scorpio, Aquarius
-_DUAL    = frozenset({2, 5, 8, 11})   # Gemini, Virgo, Sagittarius, Pisces
+_MOVABLE = frozenset({0, 3, 6, 9})  # Aries, Cancer, Libra, Capricorn
+_FIXED = frozenset({1, 4, 7, 10})  # Taurus, Leo, Scorpio, Aquarius
+_DUAL = frozenset({2, 5, 8, 11})  # Gemini, Virgo, Sagittarius, Pisces
 
-_AMSHA_SIZE_DEG = 0.2          # degrees per Nadi Amsha
-_AMSHAS_PER_SIGN = 150         # = 30° / 0.2°
+_AMSHA_SIZE_DEG = 0.2  # degrees per Nadi Amsha
+_AMSHAS_PER_SIGN = 150  # = 30° / 0.2°
 
 # ── Core computation ──────────────────────────────────────────────────────────
 
+
 def _sign_modality(sign_idx: int) -> str:
-    if sign_idx in _MOVABLE: return "cardinal"
-    if sign_idx in _FIXED:   return "fixed"
+    if sign_idx in _MOVABLE:
+        return "cardinal"
+    if sign_idx in _FIXED:
+        return "fixed"
     return "dual"
 
 
@@ -58,47 +73,48 @@ def longitude_to_nadi_amsha(lon: float) -> Dict:
         direction:     "ascending" | "descending" | "ascending_split"
     """
     lon = lon % 360.0
-    sign_idx     = int(lon / 30.0) % 12
-    deg_in_sign  = lon % 30.0
-    sign_name    = _SIGN_NAMES[sign_idx]
-    modality     = _sign_modality(sign_idx)
+    sign_idx = int(lon / 30.0) % 12
+    deg_in_sign = lon % 30.0
+    sign_name = _SIGN_NAMES[sign_idx]
+    modality = _sign_modality(sign_idx)
 
     # Linear position within sign: 0 to 149
-    raw_pos_0 = deg_in_sign / _AMSHA_SIZE_DEG   # float 0.0–149.999
-    raw_amsha  = int(raw_pos_0) + 1              # 1–150
-    raw_amsha  = min(raw_amsha, _AMSHAS_PER_SIGN)
+    raw_pos_0 = deg_in_sign / _AMSHA_SIZE_DEG  # float 0.0–149.999
+    raw_amsha = int(raw_pos_0) + 1  # 1–150
+    raw_amsha = min(raw_amsha, _AMSHAS_PER_SIGN)
 
     if modality == "cardinal":
         # Ascending: 1 → 150
         nadi_amsha = raw_amsha
-        direction  = "ascending"
+        direction = "ascending"
 
     elif modality == "fixed":
         # Descending: 150 → 1
         nadi_amsha = _AMSHAS_PER_SIGN - raw_amsha + 1
-        direction  = "descending"
+        direction = "descending"
 
     else:  # dual
         # First half (1–75): Amshas rise from 76 → 150
         # Second half (76–150): Amshas fall from 1 → 75
         if raw_amsha <= 75:
-            nadi_amsha = 75 + raw_amsha          # maps 1→76, 75→150
+            nadi_amsha = 75 + raw_amsha  # maps 1→76, 75→150
         else:
-            nadi_amsha = raw_amsha - 75           # maps 76→1, 150→75
+            nadi_amsha = raw_amsha - 75  # maps 76→1, 150→75
         direction = "ascending_split"
 
     return {
-        "sign_idx":       sign_idx,
-        "sign_name":      sign_name,
-        "modality":       modality,
-        "deg_in_sign":    round(deg_in_sign, 4),
-        "raw_amsha":      raw_amsha,
-        "nadi_amsha":     nadi_amsha,
-        "direction":      direction,
+        "sign_idx": sign_idx,
+        "sign_name": sign_name,
+        "modality": modality,
+        "deg_in_sign": round(deg_in_sign, 4),
+        "raw_amsha": raw_amsha,
+        "nadi_amsha": nadi_amsha,
+        "direction": direction,
     }
 
 
 # ── Batch computation ─────────────────────────────────────────────────────────
+
 
 def compute_nadi_amsha(
     planet_lons: Dict[str, float],

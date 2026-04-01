@@ -21,41 +21,71 @@ Rupas = Shadbala / 60.
 
 6. Drik Bala    (aspectual – benefic - malefic)
 """
+
 from __future__ import annotations
+
 from datetime import datetime
 from typing import Dict, Optional
 
 from vedic_engine.config import (
-    Planet, Sign, Dignity, SignQuality,
-    EXALTATION_DEGREES, DEBILITATION_DEGREES,
-    MOOLATRIKONA, OWN_SIGNS,
-    NAISARGIKA_FRIENDS, NAISARGIKA_ENEMIES,
-    NAISARGIKA_BALA, KENDRADI_SCORES,
-    DIG_BALA_POWERLESS_HOUSE, SAPTAVARGAJA_SCORES,
+    ABDA_BALA_POINTS,
+    DAY_STRONG_PLANETS,
+    DEBILITATION_DEGREES,
+    DIG_BALA_POWERLESS_HOUSE,
+    EXALTATION_DEGREES,
+    HORA_BALA_POINTS,
+    KENDRADI_SCORES,
+    MASA_BALA_POINTS,
+    MOOLATRIKONA,
+    NAISARGIKA_BALA,
+    NAISARGIKA_ENEMIES,
+    NAISARGIKA_FRIENDS,
+    NAKSHATRA_SPAN,
+    NIGHT_STRONG_PLANETS,
+    OWN_SIGNS,
     SAPTAVARGA_CHARTS,
-    SIGN_LORDS, SIGN_ELEMENTS, SIGN_QUALITIES,
-    SHADBALA_MINIMUMS, NAKSHATRA_SPAN,
-    WEEKDAY_LORDS, DAY_STRONG_PLANETS, NIGHT_STRONG_PLANETS,
-    ABDA_BALA_POINTS, MASA_BALA_POINTS, VARA_BALA_POINTS, HORA_BALA_POINTS,
-    VIMSHOTTARI_TOTAL, VIMSHOTTARI_YEARS,
-    get_house_category, HouseCategory, Element,
+    SAPTAVARGAJA_SCORES,
+    SHADBALA_MINIMUMS,
+    SIGN_ELEMENTS,
+    SIGN_LORDS,
+    SIGN_QUALITIES,
+    VARA_BALA_POINTS,
+    VIMSHOTTARI_TOTAL,
+    VIMSHOTTARI_YEARS,
+    WEEKDAY_LORDS,
+    Dignity,
+    Element,
+    HouseCategory,
+    Planet,
+    Sign,
+    SignQuality,
+    get_house_category,
 )
+from vedic_engine.core.aspects import compute_drik_bala
 from vedic_engine.core.coordinates import (
-    normalize, sign_of, degree_in_sign, angular_distance, nakshatra_of
+    angular_distance,
+    degree_in_sign,
+    nakshatra_of,
+    normalize,
+    sign_of,
 )
 from vedic_engine.core.divisional import get_varga
-from vedic_engine.core.aspects import compute_drik_bala
 
 PLANET_NAMES_7 = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"]
 
 _P = {
-    "SUN": Planet.SUN, "MOON": Planet.MOON, "MARS": Planet.MARS,
-    "MERCURY": Planet.MERCURY, "JUPITER": Planet.JUPITER,
-    "VENUS": Planet.VENUS, "SATURN": Planet.SATURN,
+    "SUN": Planet.SUN,
+    "MOON": Planet.MOON,
+    "MARS": Planet.MARS,
+    "MERCURY": Planet.MERCURY,
+    "JUPITER": Planet.JUPITER,
+    "VENUS": Planet.VENUS,
+    "SATURN": Planet.SATURN,
 }
 
 
 # ─── 1. Sthana Bala ───────────────────────────────────────────────
+
 
 def uccha_bala(planet: str, longitude: float) -> float:
     """
@@ -126,9 +156,8 @@ def _get_dignity(
 
     if planet_d1_sign is not None and planet_signs is not None:
         # Panchadha Maitri: compound of Naisargika + Tatkalika
-        from vedic_engine.analysis.panchadha_maitri import (
-            panchadha_score, panchadha_to_dignity
-        )
+        from vedic_engine.analysis.panchadha_maitri import panchadha_score, panchadha_to_dignity
+
         lord_d1_sign = planet_signs.get(lord_name)
         if lord_d1_sign is not None:
             score = panchadha_score(planet, planet_d1_sign, lord_name, lord_d1_sign)
@@ -168,10 +197,11 @@ def saptavargaja_bala(
     planet_d1_sign: Optional[int] = sign_of(longitude) if planet_signs is not None else None
     total = 0.0
     for d in SAPTAVARGA_CHARTS:
-        varga_sign = get_varga(longitude, d)          # 0-11
-        varga_lon = varga_sign * 30.0 + 15.0          # midpoint of varga sign
+        varga_sign = get_varga(longitude, d)  # 0-11
+        varga_lon = varga_sign * 30.0 + 15.0  # midpoint of varga sign
         dignity = _get_dignity(
-            planet, varga_lon,
+            planet,
+            varga_lon,
             planet_d1_sign=planet_d1_sign,
             planet_signs=planet_signs,
         )
@@ -189,7 +219,7 @@ def ojhayugma_bala(planet: str, d1_lon: float, d9_lon: float) -> float:
     Applied independently at D1 and D9.  Each valid placement adds 15.
     FIXED 2026-03-02: Mercury/Saturn were erroneously getting odd-sign bonus.
     """
-    male_planets   = {"SUN", "MARS", "JUPITER"}
+    male_planets = {"SUN", "MARS", "JUPITER"}
     female_planets = {"MOON", "VENUS"}
     # Neutral planets (Mercury, Saturn) explicitly get 0 — no parity bonus
     if planet not in male_planets and planet not in female_planets:
@@ -197,7 +227,7 @@ def ojhayugma_bala(planet: str, d1_lon: float, d9_lon: float) -> float:
     score = 0.0
     for lon in (d1_lon, d9_lon):
         s = sign_of(lon)
-        is_even = (s % 2 == 1)  # 0=Aries(odd), 1=Taurus(even), ...
+        is_even = s % 2 == 1  # 0=Aries(odd), 1=Taurus(even), ...
         if planet in female_planets:
             if is_even:
                 score += 15.0
@@ -224,21 +254,25 @@ def drekkana_bala(planet: str, longitude: float) -> float:
     Female  (Moon, Venus)        in 3rd decanate (20–30°)  → 15
     """
     d = degree_in_sign(longitude)
-    dec = int(d / 10)   # 0, 1, 2
+    dec = int(d / 10)  # 0, 1, 2
     male = {"SUN", "MARS", "JUPITER"}
     female = {"MOON", "VENUS"}
     neutral = {"MERCURY", "SATURN"}
-    if (planet in male and dec == 0) or \
-       (planet in neutral and dec == 1) or \
-       (planet in female and dec == 2):
+    if (
+        (planet in male and dec == 0)
+        or (planet in neutral and dec == 1)
+        or (planet in female and dec == 2)
+    ):
         return 15.0
     return 0.0
 
 
 def sthana_bala(
-        planet: str, longitude: float, planet_house: int,
-        d9_longitude: Optional[float] = None,
-        planet_signs: Optional[Dict[str, int]] = None,
+    planet: str,
+    longitude: float,
+    planet_house: int,
+    d9_longitude: Optional[float] = None,
+    planet_signs: Optional[Dict[str, int]] = None,
 ) -> float:
     """
     Total Sthana Bala = Uccha + Saptavargaja + Ojhayugma + Kendradi + Drekkana
@@ -260,6 +294,7 @@ def sthana_bala(
 
 # ─── 2. Dig Bala ──────────────────────────────────────────────────
 
+
 def dig_bala(planet: str, planet_longitude: float, cusp_longitudes: Dict[int, float]) -> float:
     """
     Directional strength.
@@ -277,8 +312,10 @@ def dig_bala(planet: str, planet_longitude: float, cusp_longitudes: Dict[int, fl
 
 # ─── 3. Kala Bala ─────────────────────────────────────────────────
 
-def nathonnatha_bala(planet: str, birth_dt: datetime, sunrise_lon: float = 0,
-                     is_day_birth: bool = True) -> float:
+
+def nathonnatha_bala(
+    planet: str, birth_dt: datetime, sunrise_lon: float = 0, is_day_birth: bool = True
+) -> float:
     """
     Day/Night birth strength (Nathonnatha Bala) — BPHS Ch.27 formula.
 
@@ -301,14 +338,14 @@ def nathonnatha_bala(planet: str, birth_dt: datetime, sunrise_lon: float = 0,
         return 60.0
 
     hour = birth_dt.hour + birth_dt.minute / 60.0
-    ghatis = hour * 2.5                        # 0–60 over 24h
-    unnata = min(ghatis, 60.0 - ghatis)        # 0–30: dist from nearest midnight
-    nata   = 30.0 - unnata                     # 0–30: dist from noon
+    ghatis = hour * 2.5  # 0–60 over 24h
+    unnata = min(ghatis, 60.0 - ghatis)  # 0–30: dist from nearest midnight
+    nata = 30.0 - unnata  # 0–30: dist from noon
 
     if p in DAY_STRONG_PLANETS:
-        return max(0.0, 60.0 - nata)           # 30–60 (peak at noon)
+        return max(0.0, 60.0 - nata)  # 30–60 (peak at noon)
     elif p in NIGHT_STRONG_PLANETS:
-        return max(0.0, 2.0 * nata)            # 0–60  (peak at midnight)
+        return max(0.0, 2.0 * nata)  # 0–60  (peak at midnight)
     return 30.0  # fallback
 
 
@@ -336,10 +373,11 @@ def paksha_bala(planet: str, moon_lon: float, sun_lon: float) -> float:
         elong_half = elongation
 
     from vedic_engine.config import NATURAL_BENEFICS
-    is_benefic = (p in NATURAL_BENEFICS)
+
+    is_benefic = p in NATURAL_BENEFICS
     # Moon is benefic when waxing (elongation ≤ 180), malefic when waning
     if planet == "MOON":
-        is_benefic = (elongation <= 180.0)
+        is_benefic = elongation <= 180.0
 
     if is_benefic:
         base = elong_half / 3.0
@@ -367,9 +405,9 @@ def vara_bala(planet: str, birth_dt: datetime) -> float:
     return 0.0
 
 
-def hora_bala(planet: str, birth_dt: datetime,
-              sunrise_hour: float = 6.0,
-              sunset_hour: float = 18.0) -> float:
+def hora_bala(
+    planet: str, birth_dt: datetime, sunrise_hour: float = 6.0, sunset_hour: float = 18.0
+) -> float:
     """
     Planetary hour (Hora) lord strength. Lord of birth hora gets 60.
     Research File 1 — BPHS Ch.27: hora lengths are UNEQUAL (temporal horas),
@@ -379,8 +417,15 @@ def hora_bala(planet: str, birth_dt: datetime,
     Sequence starts from weekday lord at sunrise (Chaldean order).
     FIXED 2026-03-02: was using fixed 1-hour horas; now uses proportional lengths.
     """
-    chaldean = [Planet.SUN, Planet.VENUS, Planet.MERCURY, Planet.MOON,
-                Planet.SATURN, Planet.JUPITER, Planet.MARS]
+    chaldean = [
+        Planet.SUN,
+        Planet.VENUS,
+        Planet.MERCURY,
+        Planet.MOON,
+        Planet.SATURN,
+        Planet.JUPITER,
+        Planet.MARS,
+    ]
 
     weekday = birth_dt.weekday()
     day_map = {0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 0}
@@ -389,9 +434,9 @@ def hora_bala(planet: str, birth_dt: datetime,
     start_idx = chaldean.index(day_lord)
 
     hour = birth_dt.hour + birth_dt.minute / 60.0
-    day_dur   = max(0.1, sunset_hour - sunrise_hour)
+    day_dur = max(0.1, sunset_hour - sunrise_hour)
     night_dur = 24.0 - day_dur
-    day_hora_len   = day_dur   / 12.0
+    day_hora_len = day_dur / 12.0
     night_hora_len = night_dur / 12.0
 
     if sunrise_hour <= hour < sunset_hour:
@@ -416,11 +461,11 @@ def abda_bala(planet: str, birth_dt: datetime) -> float:
     Uses SWE-precise Mesha Sankranti date when available, else April 14.
     """
     import datetime as _dt
+
     # Tier-1: SWE precise Mesha Sankranti
     try:
-        from vedic_engine.core.swisseph_bridge import (
-            compute_mesha_sankranti_jd, jd_to_datetime
-        )
+        from vedic_engine.core.swisseph_bridge import compute_mesha_sankranti_jd, jd_to_datetime
+
         jd_mesha = compute_mesha_sankranti_jd(birth_dt.year)
         mesha_dt = jd_to_datetime(jd_mesha)
         mesha = mesha_dt.date()
@@ -433,7 +478,7 @@ def abda_bala(planet: str, birth_dt: datetime) -> float:
     lord = WEEKDAY_LORDS.get(wd)
     p = _P.get(planet)
     if p and lord and p == lord:
-        return ABDA_BALA_POINTS   # 15.0
+        return ABDA_BALA_POINTS  # 15.0
     return 0.0
 
 
@@ -443,8 +488,9 @@ def masa_bala(planet: str, birth_dt: datetime, sun_lon: float = 0.0) -> float:
     Month lord = weekday lord of last solar ingress into current sign.
     Sun moves ~1°/day → approximate ingress date = birth_dt - (deg_in_sign) days.
     """
-    from datetime import timedelta
     import datetime as _dt
+    from datetime import timedelta
+
     deg_in_sign = sun_lon % 30.0
     ingress_date = (birth_dt - timedelta(days=deg_in_sign)).date()
     day_map = {0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 0}
@@ -452,13 +498,13 @@ def masa_bala(planet: str, birth_dt: datetime, sun_lon: float = 0.0) -> float:
     lord = WEEKDAY_LORDS.get(wd)
     p = _P.get(planet)
     if p and lord and p == lord:
-        return MASA_BALA_POINTS   # 30.0
+        return MASA_BALA_POINTS  # 30.0
     return 0.0
 
 
-def tribhaga_bala(planet: str, birth_dt: datetime,
-                  sunrise_hour: float = 6.0,
-                  sunset_hour: float = 18.0) -> float:
+def tribhaga_bala(
+    planet: str, birth_dt: datetime, sunrise_hour: float = 6.0, sunset_hour: float = 18.0
+) -> float:
     """
     Tri-section of day/night (Tribhaga Bala) — BPHS Ch.27.
     Day divided into 3 equal parts: Mercury (1st), Sun (2nd), Saturn (3rd).
@@ -490,7 +536,7 @@ def tribhaga_bala(planet: str, birth_dt: datetime,
     if sunrise_hour <= hour < sunset_hour:  # Day
         section = min(int((hour - sunrise_hour) / day_third), 2)
         lord = day_lords[section]
-    else:                                   # Night
+    else:  # Night
         night_hour = (hour - sunset_hour) % 24.0
         section = min(int(night_hour / night_third), 2)
         lord = night_lords[section]
@@ -498,9 +544,9 @@ def tribhaga_bala(planet: str, birth_dt: datetime,
     return 60.0 if p == lord else 0.0
 
 
-def ayana_bala(planet: str, birth_dt: datetime,
-               tz_offset: float = 5.5,
-               planet_trop_lon: Optional[float] = None) -> float:
+def ayana_bala(
+    planet: str, birth_dt: datetime, tz_offset: float = 5.5, planet_trop_lon: Optional[float] = None
+) -> float:
     """
     Solstice/declination strength (Ayana Bala) — BPHS Ch.27 / Saravali.
     Research File 1 formula:
@@ -516,7 +562,8 @@ def ayana_bala(planet: str, birth_dt: datetime,
       now computes per-planet declination from tropical longitude when available.
     """
     import math
-    OBLIQUITY_DEG = 23.4393          # J2000 mean obliquity
+
+    OBLIQUITY_DEG = 23.4393  # J2000 mean obliquity
     OBLIQUITY_RAD = math.radians(OBLIQUITY_DEG)
 
     p = _P.get(planet)
@@ -528,13 +575,14 @@ def ayana_bala(planet: str, birth_dt: datetime,
     # Tier-1a: per-planet from tropical longitude (most accurate)
     if planet_trop_lon is not None:
         trop_rad = math.radians(planet_trop_lon % 360.0)
-        dec_rad  = math.asin(math.sin(OBLIQUITY_RAD) * math.sin(trop_rad))
+        dec_rad = math.asin(math.sin(OBLIQUITY_RAD) * math.sin(trop_rad))
         declination = math.degrees(dec_rad)
 
     # Tier-1b: SWE solar declination for the Sun (fallback when no lon given)
     if declination is None and planet == "SUN":
         try:
             from vedic_engine.core.swisseph_bridge import compute_solar_declination
+
             declination = compute_solar_declination(birth_dt, tz_offset)
         except Exception:
             pass
@@ -575,24 +623,24 @@ def ayana_bala(planet: str, birth_dt: datetime,
 # Classical Seeghrocha (apogee) constants for Cheshta Bala — Research File 1
 # Format: degrees (signs × 30 + degrees + minutes/60)
 _SEEGHROCHA: Dict[str, float] = {
-    "MARS":    238.667,   # 7s 28°40\'  = 210 + 28 + 40/60
-    "MERCURY": 220.567,   # 7s 10°34\'  = 210 + 10 + 34/60
-    "JUPITER": 192.183,   # 6s 12°11\'  = 180 + 12 + 11/60
-    "VENUS":   224.950,   # 7s 14°57\'  = 210 + 14 + 57/60
-    "SATURN":  301.400,   # 10s 01°24\' = 300 + 1  + 24/60
+    "MARS": 238.667,  # 7s 28°40\'  = 210 + 28 + 40/60
+    "MERCURY": 220.567,  # 7s 10°34\'  = 210 + 10 + 34/60
+    "JUPITER": 192.183,  # 6s 12°11\'  = 180 + 12 + 11/60
+    "VENUS": 224.950,  # 7s 14°57\'  = 210 + 14 + 57/60
+    "SATURN": 301.400,  # 10s 01°24\' = 300 + 1  + 24/60
 }
 
 
 def kala_bala(
-        planet: str,
-        birth_dt: datetime,
-        moon_lon: float,
-        sun_lon: float,
-        sunrise_hour: float = 6.0,
-        sunset_hour: float = 18.0,
-        tz_offset: float = 5.5,
-        planet_trop_lon: Optional[float] = None,
-        yuddha_adjustment: float = 0.0,
+    planet: str,
+    birth_dt: datetime,
+    moon_lon: float,
+    sun_lon: float,
+    sunrise_hour: float = 6.0,
+    sunset_hour: float = 18.0,
+    tz_offset: float = 5.5,
+    planet_trop_lon: Optional[float] = None,
+    yuddha_adjustment: float = 0.0,
 ) -> float:
     """
     Total Kala Bala = Nathonnatha + Paksha + Tribhaga + Vara + Hora + Ayana
@@ -620,8 +668,10 @@ def kala_bala(
 
 # ─── 4. Cheshta Bala ──────────────────────────────────────────────
 
-def cheshta_bala(planet: str, is_retrograde: bool, speed: float = 0.0,
-                 true_lon: Optional[float] = None) -> float:
+
+def cheshta_bala(
+    planet: str, is_retrograde: bool, speed: float = 0.0, true_lon: Optional[float] = None
+) -> float:
     """
     Motional strength (Cheshta Bala) — Research File 1 / BPHS Ch.27.
 
@@ -651,6 +701,7 @@ def cheshta_bala(planet: str, is_retrograde: bool, speed: float = 0.0,
         # circular average of true_lon and seeghrocha
         # circular mean via vector addition:
         import math
+
         t_rad = math.radians(true_lon)
         s_rad = math.radians(seegh)
         avg_sin = (math.sin(t_rad) + math.sin(s_rad)) / 2
@@ -664,41 +715,44 @@ def cheshta_bala(planet: str, is_retrograde: bool, speed: float = 0.0,
 
     # ── Speed-state fallback ──
     _AVG_SPEED = {
-        "MARS": 0.52, "MERCURY": 1.38, "JUPITER": 0.083,
-        "VENUS": 1.2,  "SATURN": 0.033,
+        "MARS": 0.52,
+        "MERCURY": 1.38,
+        "JUPITER": 0.083,
+        "VENUS": 1.2,
+        "SATURN": 0.033,
     }
     avg = _AVG_SPEED.get(planet, 0.5)
     abs_spd = abs(speed)
 
     if is_retrograde:
-        return 60.0 if abs_spd > 0.01 else 45.0   # Vakra / Anuvakra
+        return 60.0 if abs_spd > 0.01 else 45.0  # Vakra / Anuvakra
     if abs_spd < 0.005:
-        return 30.0   # Vikala (stationary)
+        return 30.0  # Vikala (stationary)
     ratio = abs_spd / avg if avg > 0 else 1.0
     if ratio >= 1.5:
-        return 45.0   # Ati-Chara
+        return 45.0  # Ati-Chara
     elif ratio >= 0.9:
-        return 30.0   # Chari
+        return 30.0  # Chari
     elif ratio >= 0.5:
-        return 15.0   # Manda
-    return 7.5        # Mandatara
+        return 15.0  # Manda
+    return 7.5  # Mandatara
 
 
 # ─── Yuddha Bala (Planetary War Mass-Transfer) ────────────────────
 
 # Bimba Parimana (planetary disc circumference constants) — Research File 1
 _BIMBA_PARIMANA: Dict[str, float] = {
-    "MARS":    9.4,
+    "MARS": 9.4,
     "MERCURY": 6.6,
     "JUPITER": 190.4,
-    "VENUS":   16.6,
-    "SATURN":  158.0,
+    "VENUS": 16.6,
+    "SATURN": 158.0,
 }
 
 
 def compute_yuddha_adjustments(
-        planet_data: dict,       # {pname: PlanetPosition}
-        planet_shadbala_pre: Dict[str, float],  # pre-war Kala Bala (excl. Ayana) per planet
+    planet_data: dict,  # {pname: PlanetPosition}
+    planet_shadbala_pre: Dict[str, float],  # pre-war Kala Bala (excl. Ayana) per planet
 ) -> Dict[str, float]:
     """
     Yuddha Bala — Planetary War Mass-Transfer (BPHS Ch.27).
@@ -715,19 +769,16 @@ def compute_yuddha_adjustments(
     WAR_ELIGIBLE = {"MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"}
     adjustments = {p: 0.0 for p in PLANET_NAMES_7}
 
-    eligible = [
-        pn for pn in WAR_ELIGIBLE
-        if pn in planet_data
-    ]
+    eligible = [pn for pn in WAR_ELIGIBLE if pn in planet_data]
 
     for i, p1 in enumerate(eligible):
-        for p2 in eligible[i + 1:]:
+        for p2 in eligible[i + 1 :]:
             lon1 = planet_data[p1].longitude
             lon2 = planet_data[p2].longitude
             arc = abs(lon1 - lon2)
             if arc > 180:
                 arc = 360 - arc
-            if arc > 1.0:   # Not in war
+            if arc > 1.0:  # Not in war
                 continue
             # Victor = lower longitude; Loser = higher longitude
             if normalize(lon1) < normalize(lon2):
@@ -738,12 +789,13 @@ def compute_yuddha_adjustments(
             disc_l = _BIMBA_PARIMANA.get(loser, 0.0)
             delta = abs(disc_v - disc_l)
             adjustments[victor] += delta
-            adjustments[loser]  -= delta
+            adjustments[loser] -= delta
 
     return adjustments
 
 
 # ─── 5. Naisargika Bala ───────────────────────────────────────────
+
 
 def naisargika_bala(planet: str) -> float:
     """Fixed natural strength (constant lookup)."""
@@ -759,24 +811,25 @@ def naisargika_bala(planet: str) -> float:
 
 # ─── Full Shadbala ────────────────────────────────────────────────
 
+
 def compute_shadbala(
-        planet: str,
-        longitude: float,
-        planet_house: int,
-        birth_dt: datetime,
-        moon_lon: float,
-        sun_lon: float,
-        cusp_longitudes: Dict[int, float],
-        planet_houses: Dict[str, int],
-        is_retrograde: bool = False,
-        speed: float = 0.0,
-        moon_waxing: bool = True,
-        planet_signs: Optional[Dict[str, int]] = None,
-        sunrise_hour: float = 6.0,
-        sunset_hour: float = 18.0,
-        tz_offset: float = 5.5,
-        planet_trop_lon: Optional[float] = None,
-        yuddha_adjustment: float = 0.0,
+    planet: str,
+    longitude: float,
+    planet_house: int,
+    birth_dt: datetime,
+    moon_lon: float,
+    sun_lon: float,
+    cusp_longitudes: Dict[int, float],
+    planet_houses: Dict[str, int],
+    is_retrograde: bool = False,
+    speed: float = 0.0,
+    moon_waxing: bool = True,
+    planet_signs: Optional[Dict[str, int]] = None,
+    sunrise_hour: float = 6.0,
+    sunset_hour: float = 18.0,
+    tz_offset: float = 5.5,
+    planet_trop_lon: Optional[float] = None,
+    yuddha_adjustment: float = 0.0,
 ) -> Dict[str, float]:
     """
     Compute all 6 Shadbala components for a planet.
@@ -793,10 +846,17 @@ def compute_shadbala(
     # Compute saptavargaja separately for net Shadbala (avoids Vimshopak overlap)
     svb = saptavargaja_bala(planet, longitude, planet_signs=planet_signs)
     db = dig_bala(planet, longitude, cusp_longitudes)
-    kb = kala_bala(planet, birth_dt, moon_lon, sun_lon,
-                   sunrise_hour, sunset_hour, tz_offset,
-                   planet_trop_lon=planet_trop_lon,
-                   yuddha_adjustment=yuddha_adjustment)
+    kb = kala_bala(
+        planet,
+        birth_dt,
+        moon_lon,
+        sun_lon,
+        sunrise_hour,
+        sunset_hour,
+        tz_offset,
+        planet_trop_lon=planet_trop_lon,
+        yuddha_adjustment=yuddha_adjustment,
+    )
 
     # Cheshta Bala: Sun = Ayana Bala; Moon = Paksha Bala (classical BPHS rule)
     if planet == "SUN":
@@ -839,12 +899,12 @@ def compute_shadbala(
 
 
 def compute_all_shadbala(
-        planet_data: dict,             # {pname: PlanetPosition}
-        birth_dt: datetime,
-        cusp_longitudes: Dict[int, float],
-        latitude: float = 0.0,
-        longitude: float = 0.0,
-        tz_offset: float = 5.5,
+    planet_data: dict,  # {pname: PlanetPosition}
+    birth_dt: datetime,
+    cusp_longitudes: Dict[int, float],
+    latitude: float = 0.0,
+    longitude: float = 0.0,
+    tz_offset: float = 5.5,
 ) -> Dict[str, Dict]:
     """
     Compute Shadbala for all 7 classical planets.
@@ -856,12 +916,11 @@ def compute_all_shadbala(
     and pre-computes Yuddha Bala adjustments before per-planet shadbala pass.
     """
     moon_lon = planet_data["MOON"].longitude if "MOON" in planet_data else 0.0
-    sun_lon  = planet_data["SUN"].longitude  if "SUN" in planet_data else 0.0
+    sun_lon = planet_data["SUN"].longitude if "SUN" in planet_data else 0.0
     moon_sun_sep = normalize(moon_lon - sun_lon)
     moon_waxing = moon_sun_sep <= 180.0
 
-    planet_houses = {pn: pp.house_num for pn, pp in planet_data.items()
-                     if pn in PLANET_NAMES_7}
+    planet_houses = {pn: pp.house_num for pn, pp in planet_data.items() if pn in PLANET_NAMES_7}
 
     # Planet D1 sign index dict — enables Panchadha Maitri in Saptavargaja Bala
     planet_signs: Dict[str, int] = {
@@ -873,17 +932,17 @@ def compute_all_shadbala(
     for pn in ("RAHU", "KETU"):
         if pn in planet_data:
             pp = planet_data[pn]
-            planet_signs[pn] = getattr(pp, "sign_index",
-                                       (int(getattr(pp, "longitude", 0)) // 30) % 12)
+            planet_signs[pn] = getattr(
+                pp, "sign_index", (int(getattr(pp, "longitude", 0)) // 30) % 12
+            )
 
     # ── Get precise sunrise/sunset for Kala Bala sub-components ──
     sunrise_h, sunset_h = 6.0, 18.0
     if latitude != 0.0 or longitude != 0.0:
         try:
             from vedic_engine.core.sunrise_utils import get_sunrise_sunset_hours
-            sunrise_h, sunset_h = get_sunrise_sunset_hours(
-                birth_dt, latitude, longitude, tz_offset
-            )
+
+            sunrise_h, sunset_h = get_sunrise_sunset_hours(birth_dt, latitude, longitude, tz_offset)
         except Exception:
             pass  # keep 6.0 / 18.0 defaults
 
@@ -892,6 +951,7 @@ def compute_all_shadbala(
     ayanamsa: float = 0.0
     try:
         from vedic_engine.core.swisseph_bridge import get_ayanamsa
+
         ayanamsa = get_ayanamsa(birth_dt, tz_offset)
     except Exception:
         pass  # 0-ayanamsa means tropical ≈ sidereal (error ≤24°; ayana_bala degrades gracefully)

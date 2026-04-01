@@ -10,9 +10,10 @@ Implements:
 
 Reference: Prashna Marga (Kerala), Prashna Tantra, Tajika Neelakanthi.
 """
-from __future__ import annotations
-from typing import Dict, Any, Optional, List, Tuple
 
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Tuple
 
 # ═══════════════════════════════════════════════════════════════
 # 1. ASHTAMANGALA ENHANCED
@@ -20,21 +21,61 @@ from typing import Dict, Any, Optional, List, Tuple
 
 # Remainder → Ruling Planet mapping (after modulo-8)
 ASHTAMANGALA_PLANETS = {
-    1: {"planet": "SUN",     "quality": "ODD_FAVORABLE",   "domain": "Authority, soul, vitality, father"},
-    2: {"planet": "MARS",    "quality": "EVEN_UNFAVORABLE", "domain": "Conflict, injury, siblings, surgery"},
-    3: {"planet": "JUPITER", "quality": "ODD_FAVORABLE",   "domain": "Wisdom, expansion, children, divinity"},
-    4: {"planet": "MERCURY", "quality": "EVEN_UNFAVORABLE", "domain": "Logic, speech, commerce, blocks"},
-    5: {"planet": "VENUS",   "quality": "ODD_FAVORABLE",   "domain": "Harmony, luxury, marriage, emotion"},
-    6: {"planet": "SATURN",  "quality": "EVEN_UNFAVORABLE", "domain": "Discipline, suffering, delays, karma"},
-    7: {"planet": "MOON",    "quality": "ODD_FAVORABLE",   "domain": "Mind, mother, nurturing, fluctuation"},
-    8: {"planet": "RAHU",    "quality": "EVEN_UNFAVORABLE", "domain": "Illusions, shocks, foreign influences"},
+    1: {"planet": "SUN", "quality": "ODD_FAVORABLE", "domain": "Authority, soul, vitality, father"},
+    2: {
+        "planet": "MARS",
+        "quality": "EVEN_UNFAVORABLE",
+        "domain": "Conflict, injury, siblings, surgery",
+    },
+    3: {
+        "planet": "JUPITER",
+        "quality": "ODD_FAVORABLE",
+        "domain": "Wisdom, expansion, children, divinity",
+    },
+    4: {
+        "planet": "MERCURY",
+        "quality": "EVEN_UNFAVORABLE",
+        "domain": "Logic, speech, commerce, blocks",
+    },
+    5: {
+        "planet": "VENUS",
+        "quality": "ODD_FAVORABLE",
+        "domain": "Harmony, luxury, marriage, emotion",
+    },
+    6: {
+        "planet": "SATURN",
+        "quality": "EVEN_UNFAVORABLE",
+        "domain": "Discipline, suffering, delays, karma",
+    },
+    7: {
+        "planet": "MOON",
+        "quality": "ODD_FAVORABLE",
+        "domain": "Mind, mother, nurturing, fluctuation",
+    },
+    8: {
+        "planet": "RAHU",
+        "quality": "EVEN_UNFAVORABLE",
+        "domain": "Illusions, shocks, foreign influences",
+    },
 }
 
 # 108-cell board: House → Cell range → Temporal domain
 ASHTAMANGALA_108_BOARD = {
-    "PAST":    {"houses": [1, 2, 3, 4],   "cells": (1, 36),  "description": "Ancestral influences, prarabdha karma, past-life origins"},
-    "PRESENT": {"houses": [5, 6, 7, 8],   "cells": (37, 72), "description": "Current agency, immediate obstacles, present health"},
-    "FUTURE":  {"houses": [9, 10, 11, 12], "cells": (73, 108),"description": "Next birth, spiritual progression, moksha potential"},
+    "PAST": {
+        "houses": [1, 2, 3, 4],
+        "cells": (1, 36),
+        "description": "Ancestral influences, prarabdha karma, past-life origins",
+    },
+    "PRESENT": {
+        "houses": [5, 6, 7, 8],
+        "cells": (37, 72),
+        "description": "Current agency, immediate obstacles, present health",
+    },
+    "FUTURE": {
+        "houses": [9, 10, 11, 12],
+        "cells": (73, 108),
+        "description": "Next birth, spiritual progression, moksha potential",
+    },
 }
 
 
@@ -54,6 +95,7 @@ def compute_ashtamangala_enhanced(
     Returns:
         Full diagnosis with planet rulers, quality, and trend.
     """
+
     def mod8(n: int) -> int:
         r = n % 8
         return 8 if r == 0 else r
@@ -94,7 +136,9 @@ def compute_ashtamangala_enhanced(
         },
         "trend": trend,
         "overall_score": overall_score,
-        "overall_quality": "FAVORABLE" if overall_score > 0 else ("UNFAVORABLE" if overall_score < 0 else "MIXED"),
+        "overall_quality": "FAVORABLE"
+        if overall_score > 0
+        else ("UNFAVORABLE" if overall_score < 0 else "MIXED"),
         "board_zones": ASHTAMANGALA_108_BOARD,
     }
 
@@ -114,8 +158,13 @@ def compute_tambula_number(betel_leaf_count: int) -> Dict[str, Any]:
         Dict with remainder and corresponding planet.
     """
     TAMBULA_PLANETS = {
-        1: "SUN", 2: "MOON", 3: "MARS",
-        4: "MERCURY", 5: "JUPITER", 6: "VENUS", 7: "SATURN",
+        1: "SUN",
+        2: "MOON",
+        3: "MARS",
+        4: "MERCURY",
+        5: "JUPITER",
+        6: "VENUS",
+        7: "SATURN",
     }
     r = betel_leaf_count % 7
     if r == 0:
@@ -146,14 +195,16 @@ def check_final_birth(atmakaraka_d108_house: int, atmakaraka_dignity: str) -> Di
     If Atmakaraka is in 12th house of D-108 with strength (own sign/exalted),
     it signifies final incarnation.
     """
-    is_12th = (atmakaraka_d108_house == 12)
+    is_12th = atmakaraka_d108_house == 12
     strong = atmakaraka_dignity in ("OWN_SIGN", "EXALTED", "MULATRIKONA")
     final_birth = is_12th and strong
     return {
         "atmakaraka_d108_house": atmakaraka_d108_house,
         "dignity": atmakaraka_dignity,
         "final_birth_indicated": final_birth,
-        "note": "Final birth indicated — Atmakaraka strong in D-108 12th house" if final_birth else "Not final birth",
+        "note": "Final birth indicated — Atmakaraka strong in D-108 12th house"
+        if final_birth
+        else "Not final birth",
     }
 
 
@@ -164,14 +215,54 @@ def check_final_birth(atmakaraka_d108_house: int, atmakaraka_dignity: str) -> Di
 # Phonetic category → zodiac sign index (0-based)
 # Following Prashna Marga / Kerala tradition
 AKSHARACHAKRA = {
-    "SVARA":    {"sign_index": 0,  "sign": "ARIES",       "phonemes": "a, ā, i, ī, u, ū, ṛ, ṝ, ḷ, e, ai, o, au",      "category": "Vowels (Throat/Head)"},
-    "KA_VARGA": {"sign_index": 2,  "sign": "GEMINI",      "phonemes": "ka, kha, ga, gha, ṅa",                             "category": "Guttural"},
-    "CA_VARGA": {"sign_index": 3,  "sign": "CANCER",      "phonemes": "ca, cha, ja, jha, ña",                              "category": "Palatal"},
-    "TA_VARGA_CEREBRAL": {"sign_index": 4,  "sign": "LEO",        "phonemes": "ṭa, ṭha, ḍa, ḍha, ṇa",                     "category": "Cerebral (Retroflex)"},
-    "TA_VARGA_DENTAL":   {"sign_index": 5,  "sign": "VIRGO",      "phonemes": "ta, tha, da, dha, na",                       "category": "Dental"},
-    "PA_VARGA": {"sign_index": 6,  "sign": "LIBRA",       "phonemes": "pa, pha, ba, bha, ma",                              "category": "Labial"},
-    "YA_VARGA": {"sign_index": 7,  "sign": "SCORPIO",     "phonemes": "ya, ra, la, va",                                    "category": "Semivowel"},
-    "SA_VARGA": {"sign_index": 9,  "sign": "CAPRICORN",   "phonemes": "śa, ṣa, sa, ha",                                   "category": "Sibilant/Aspirate"},
+    "SVARA": {
+        "sign_index": 0,
+        "sign": "ARIES",
+        "phonemes": "a, ā, i, ī, u, ū, ṛ, ṝ, ḷ, e, ai, o, au",
+        "category": "Vowels (Throat/Head)",
+    },
+    "KA_VARGA": {
+        "sign_index": 2,
+        "sign": "GEMINI",
+        "phonemes": "ka, kha, ga, gha, ṅa",
+        "category": "Guttural",
+    },
+    "CA_VARGA": {
+        "sign_index": 3,
+        "sign": "CANCER",
+        "phonemes": "ca, cha, ja, jha, ña",
+        "category": "Palatal",
+    },
+    "TA_VARGA_CEREBRAL": {
+        "sign_index": 4,
+        "sign": "LEO",
+        "phonemes": "ṭa, ṭha, ḍa, ḍha, ṇa",
+        "category": "Cerebral (Retroflex)",
+    },
+    "TA_VARGA_DENTAL": {
+        "sign_index": 5,
+        "sign": "VIRGO",
+        "phonemes": "ta, tha, da, dha, na",
+        "category": "Dental",
+    },
+    "PA_VARGA": {
+        "sign_index": 6,
+        "sign": "LIBRA",
+        "phonemes": "pa, pha, ba, bha, ma",
+        "category": "Labial",
+    },
+    "YA_VARGA": {
+        "sign_index": 7,
+        "sign": "SCORPIO",
+        "phonemes": "ya, ra, la, va",
+        "category": "Semivowel",
+    },
+    "SA_VARGA": {
+        "sign_index": 9,
+        "sign": "CAPRICORN",
+        "phonemes": "śa, ṣa, sa, ha",
+        "category": "Sibilant/Aspirate",
+    },
 }
 
 # Latin / Romanized phoneme lookup (lowercase first letter → category)
@@ -189,21 +280,37 @@ for _cat, _info in AKSHARACHAKRA.items():
 # Simple English letter → category mapping for practical use
 _ENGLISH_LETTER_MAP = {
     # Vowels → Aries
-    'a': "SVARA", 'e': "SVARA", 'i': "SVARA", 'o': "SVARA", 'u': "SVARA",
+    "a": "SVARA",
+    "e": "SVARA",
+    "i": "SVARA",
+    "o": "SVARA",
+    "u": "SVARA",
     # K/G → Gemini
-    'k': "KA_VARGA", 'g': "KA_VARGA",
+    "k": "KA_VARGA",
+    "g": "KA_VARGA",
     # C/J → Cancer
-    'c': "CA_VARGA", 'j': "CA_VARGA",
+    "c": "CA_VARGA",
+    "j": "CA_VARGA",
     # T/D (retroflex) → Leo (use capital or context)
     # T/D (dental) → Virgo (default for t/d)
-    't': "TA_VARGA_DENTAL", 'd': "TA_VARGA_DENTAL",
-    'n': "TA_VARGA_DENTAL",
+    "t": "TA_VARGA_DENTAL",
+    "d": "TA_VARGA_DENTAL",
+    "n": "TA_VARGA_DENTAL",
     # P/B/M → Libra
-    'p': "PA_VARGA", 'b': "PA_VARGA", 'f': "PA_VARGA", 'm': "PA_VARGA",
+    "p": "PA_VARGA",
+    "b": "PA_VARGA",
+    "f": "PA_VARGA",
+    "m": "PA_VARGA",
     # Y/R/L/V/W → Scorpio
-    'y': "YA_VARGA", 'r': "YA_VARGA", 'l': "YA_VARGA", 'v': "YA_VARGA", 'w': "YA_VARGA",
+    "y": "YA_VARGA",
+    "r": "YA_VARGA",
+    "l": "YA_VARGA",
+    "v": "YA_VARGA",
+    "w": "YA_VARGA",
     # S/H → Capricorn
-    's': "SA_VARGA", 'h': "SA_VARGA", 'z': "SA_VARGA",
+    "s": "SA_VARGA",
+    "h": "SA_VARGA",
+    "z": "SA_VARGA",
 }
 
 
@@ -234,7 +341,13 @@ def get_aksharachakra_sign(first_syllable: str) -> Dict[str, Any]:
         info = AKSHARACHAKRA[cat]
         return {**info, "matched": True, "input": first_syllable, "match_type": "english_letter"}
 
-    return {"sign_index": -1, "sign": "UNKNOWN", "category": "UNMATCHED", "matched": False, "input": first_syllable}
+    return {
+        "sign_index": -1,
+        "sign": "UNKNOWN",
+        "category": "UNMATCHED",
+        "matched": False,
+        "input": first_syllable,
+    }
 
 
 def check_arudha_lagna_harmony(phonetic_sign_index: int, udaya_lagna_index: int) -> Dict[str, Any]:
@@ -273,14 +386,14 @@ def check_arudha_lagna_harmony(phonetic_sign_index: int, udaya_lagna_index: int)
 
 # Direction → activated signs and house domains
 DIRECTION_HOUSE_MAP = {
-    "EAST":       {"signs": [0, 1],  "houses": [1],     "domain": "Self, vitality"},
-    "SOUTH_EAST": {"signs": [2],     "houses": [3],     "domain": "Communication, initiative"},
-    "SOUTH":      {"signs": [3, 4],  "houses": [4, 5],  "domain": "Home, status"},
-    "SOUTH_WEST": {"signs": [5],     "houses": [6],     "domain": "Debts, obstacles"},
-    "WEST":       {"signs": [6, 7],  "houses": [7, 8],  "domain": "Partnerships, transformation"},
-    "NORTH_WEST": {"signs": [8],     "houses": [9],     "domain": "Foreign travel, wisdom"},
-    "NORTH":      {"signs": [9, 10], "houses": [10, 11],"domain": "Career, gains"},
-    "NORTH_EAST": {"signs": [11],    "houses": [12],    "domain": "Loss, isolation"},
+    "EAST": {"signs": [0, 1], "houses": [1], "domain": "Self, vitality"},
+    "SOUTH_EAST": {"signs": [2], "houses": [3], "domain": "Communication, initiative"},
+    "SOUTH": {"signs": [3, 4], "houses": [4, 5], "domain": "Home, status"},
+    "SOUTH_WEST": {"signs": [5], "houses": [6], "domain": "Debts, obstacles"},
+    "WEST": {"signs": [6, 7], "houses": [7, 8], "domain": "Partnerships, transformation"},
+    "NORTH_WEST": {"signs": [8], "houses": [9], "domain": "Foreign travel, wisdom"},
+    "NORTH": {"signs": [9, 10], "houses": [10, 11], "domain": "Career, gains"},
+    "NORTH_EAST": {"signs": [11], "houses": [12], "domain": "Loss, isolation"},
 }
 
 # Omen classification
@@ -288,38 +401,70 @@ OMEN_TYPES = {
     "SHARIRIKA": {
         "name": "Bodily Omens",
         "examples": {
-            "LEFT_EYE_TWITCH_FEMALE":  {"quality": "AUSPICIOUS", "note": "Success indicated"},
+            "LEFT_EYE_TWITCH_FEMALE": {"quality": "AUSPICIOUS", "note": "Success indicated"},
             "RIGHT_EYE_TWITCH_FEMALE": {"quality": "INAUSPICIOUS", "note": "Delay or failure"},
-            "SINGLE_SNEEZE":           {"quality": "WARNING", "note": "Delay the task"},
-            "DOUBLE_SNEEZE":           {"quality": "CLEARING", "note": "Path cleared"},
-            "RIGHT_HAND_ITCH":         {"quality": "AUSPICIOUS", "note": "Incoming wealth"},
-            "LEFT_HAND_ITCH":          {"quality": "INAUSPICIOUS", "note": "Expenses incoming"},
+            "SINGLE_SNEEZE": {"quality": "WARNING", "note": "Delay the task"},
+            "DOUBLE_SNEEZE": {"quality": "CLEARING", "note": "Path cleared"},
+            "RIGHT_HAND_ITCH": {"quality": "AUSPICIOUS", "note": "Incoming wealth"},
+            "LEFT_HAND_ITCH": {"quality": "INAUSPICIOUS", "note": "Expenses incoming"},
         },
     },
     "DRISHYA": {
         "name": "Visual / Object Omens",
         "examples": {
-            "BROKEN_GLASS":        {"quality": "RELEASE", "note": "Breaking of evil eye, negative cycle ends"},
-            "GHEE_FLAME_SOUTH":    {"quality": "INAUSPICIOUS", "note": "Yamakantaka influence, destruction"},
-            "GHEE_FLAME_STEADY":   {"quality": "AUSPICIOUS", "note": "Stability and protection"},
-            "BLOOMING_FLOWERS":    {"quality": "AUSPICIOUS", "note": "Jupiter protection, growth"},
+            "BROKEN_GLASS": {
+                "quality": "RELEASE",
+                "note": "Breaking of evil eye, negative cycle ends",
+            },
+            "GHEE_FLAME_SOUTH": {
+                "quality": "INAUSPICIOUS",
+                "note": "Yamakantaka influence, destruction",
+            },
+            "GHEE_FLAME_STEADY": {"quality": "AUSPICIOUS", "note": "Stability and protection"},
+            "BLOOMING_FLOWERS": {"quality": "AUSPICIOUS", "note": "Jupiter protection, growth"},
         },
     },
     "SHAKUNA": {
         "name": "Bird/Animal Omens",
         "examples": {
-            "CROW_RIGHT_SHOULDER": {"planet": "SUN_JUPITER", "quality": "AUSPICIOUS", "note": "Success in travel/career"},
-            "CAT_LEFT_TO_RIGHT":   {"planet": "SATURN",      "quality": "INAUSPICIOUS", "note": "Obstruction, delays, failure"},
-            "DOG_BARKING_INCESSANT":{"planet": "KETU_MARS",  "quality": "INAUSPICIOUS", "note": "Illness or litigation"},
-            "SEEING_SCHOLAR":      {"planet": "JUPITER_VENUS","quality": "AUSPICIOUS", "note": "Authority support, divine grace"},
-            "FUNERAL_PROCESSION":  {"planet": "SATURN_YAMA", "quality": "INAUSPICIOUS", "note": "End of cycle, non-recovery if sick"},
-            "FALLING_OBJECTS":     {"planet": "RAHU",        "quality": "INAUSPICIOUS", "note": "Sudden shocks, betrayal"},
+            "CROW_RIGHT_SHOULDER": {
+                "planet": "SUN_JUPITER",
+                "quality": "AUSPICIOUS",
+                "note": "Success in travel/career",
+            },
+            "CAT_LEFT_TO_RIGHT": {
+                "planet": "SATURN",
+                "quality": "INAUSPICIOUS",
+                "note": "Obstruction, delays, failure",
+            },
+            "DOG_BARKING_INCESSANT": {
+                "planet": "KETU_MARS",
+                "quality": "INAUSPICIOUS",
+                "note": "Illness or litigation",
+            },
+            "SEEING_SCHOLAR": {
+                "planet": "JUPITER_VENUS",
+                "quality": "AUSPICIOUS",
+                "note": "Authority support, divine grace",
+            },
+            "FUNERAL_PROCESSION": {
+                "planet": "SATURN_YAMA",
+                "quality": "INAUSPICIOUS",
+                "note": "End of cycle, non-recovery if sick",
+            },
+            "FALLING_OBJECTS": {
+                "planet": "RAHU",
+                "quality": "INAUSPICIOUS",
+                "note": "Sudden shocks, betrayal",
+            },
         },
     },
 }
 
 
-def classify_nimitta(direction_faced: str, omens_observed: Optional[List[str]] = None) -> Dict[str, Any]:
+def classify_nimitta(
+    direction_faced: str, omens_observed: Optional[List[str]] = None
+) -> Dict[str, Any]:
     """
     Classify Nimitta (environmental omens) for a Prashna session.
 
@@ -342,11 +487,13 @@ def classify_nimitta(direction_faced: str, omens_observed: Optional[List[str]] =
             for otype, odata in OMEN_TYPES.items():
                 if omen_key.upper() in odata["examples"]:
                     entry = odata["examples"][omen_key.upper()]
-                    omen_results.append({
-                        "omen": omen_key,
-                        "type": otype,
-                        **entry,
-                    })
+                    omen_results.append(
+                        {
+                            "omen": omen_key,
+                            "type": otype,
+                            **entry,
+                        }
+                    )
                     if entry["quality"] in ("AUSPICIOUS", "RELEASE", "CLEARING"):
                         auspicious_count += 1
                     elif entry["quality"] in ("INAUSPICIOUS", "WARNING"):
@@ -354,7 +501,9 @@ def classify_nimitta(direction_faced: str, omens_observed: Optional[List[str]] =
                     found = True
                     break
             if not found:
-                omen_results.append({"omen": omen_key, "type": "UNKNOWN", "quality": "UNCLASSIFIED"})
+                omen_results.append(
+                    {"omen": omen_key, "type": "UNKNOWN", "quality": "UNCLASSIFIED"}
+                )
 
     # Decision tree: multiple omens same direction = certain
     consensus = None
@@ -386,20 +535,20 @@ def classify_nimitta(direction_faced: str, omens_observed: Optional[List[str]] =
 # ═══════════════════════════════════════════════════════════════
 
 # Speaking (voice) signs → rapid manifestation
-SPEAKING_SIGNS = {2, 6, 10}    # Gemini, Libra, Aquarius (0-indexed)
-SECONDARY_SPEAKING = {5, 8}     # Virgo, Sagittarius
+SPEAKING_SIGNS = {2, 6, 10}  # Gemini, Libra, Aquarius (0-indexed)
+SECONDARY_SPEAKING = {5, 8}  # Virgo, Sagittarius
 # Mute signs → delays (Cancer, Scorpio, Pisces)
 MUTE_SIGNS = {3, 7, 11}
 
 # Planet timing units
 TIMING_MULTIPLIERS = {
-    "SUN":     {"standard": "AYANA",     "standard_days": 182.5,  "advanced_years": 70},
-    "MOON":    {"standard": "MUHURTHA",  "standard_days": 0.033,  "advanced_years": 1},
-    "MARS":    {"standard": "VARA",      "standard_days": 7,      "advanced_years": 2},
-    "MERCURY": {"standard": "RTU",       "standard_days": 60,     "advanced_years": 9},
-    "JUPITER": {"standard": "MASA",      "standard_days": 30,     "advanced_years": 18},
-    "VENUS":   {"standard": "PAKSHA",    "standard_days": 14,     "advanced_years": 20},
-    "SATURN":  {"standard": "VARSHA",    "standard_days": 365.25, "advanced_years": 50},
+    "SUN": {"standard": "AYANA", "standard_days": 182.5, "advanced_years": 70},
+    "MOON": {"standard": "MUHURTHA", "standard_days": 0.033, "advanced_years": 1},
+    "MARS": {"standard": "VARA", "standard_days": 7, "advanced_years": 2},
+    "MERCURY": {"standard": "RTU", "standard_days": 60, "advanced_years": 9},
+    "JUPITER": {"standard": "MASA", "standard_days": 30, "advanced_years": 18},
+    "VENUS": {"standard": "PAKSHA", "standard_days": 14, "advanced_years": 20},
+    "SATURN": {"standard": "VARSHA", "standard_days": 365.25, "advanced_years": 50},
 }
 
 
@@ -443,9 +592,13 @@ def compute_prashna_timing(
         adjusted_days = base_days * 1.5
 
     # Mute / Speaking adjustment
-    sign_type = "SPEAKING" if significator_sign in SPEAKING_SIGNS else (
-        "SECONDARY_SPEAKING" if significator_sign in SECONDARY_SPEAKING else (
-            "MUTE" if significator_sign in MUTE_SIGNS else "NEUTRAL"
+    sign_type = (
+        "SPEAKING"
+        if significator_sign in SPEAKING_SIGNS
+        else (
+            "SECONDARY_SPEAKING"
+            if significator_sign in SECONDARY_SPEAKING
+            else ("MUTE" if significator_sign in MUTE_SIGNS else "NEUTRAL")
         )
     )
     if sign_type == "SPEAKING":
@@ -475,38 +628,61 @@ def compute_prashna_timing(
 # Trisphutam zone classification
 TRISPHUTA_ZONES = {
     # Sign index → zone
-    0: "SRISHTI",  1: "SRISHTI",  2: "SRISHTI",  3: "SRISHTI",   # Ari,Tau,Gem,Can
-    4: "STHITI",   5: "STHITI",   6: "STHITI",   7: "STHITI",    # Leo,Vir,Lib,Sco
-    8: "SAMHARA",  9: "SAMHARA",  10: "SAMHARA", 11: "SAMHARA",  # Sag,Cap,Aqu,Pis
+    0: "SRISHTI",
+    1: "SRISHTI",
+    2: "SRISHTI",
+    3: "SRISHTI",  # Ari,Tau,Gem,Can
+    4: "STHITI",
+    5: "STHITI",
+    6: "STHITI",
+    7: "STHITI",  # Leo,Vir,Lib,Sco
+    8: "SAMHARA",
+    9: "SAMHARA",
+    10: "SAMHARA",
+    11: "SAMHARA",  # Sag,Cap,Aqu,Pis
 }
 
 ZONE_MEANINGS = {
-    "SRISHTI":  {"name": "Creation",    "health": "Vitality, fast recovery, expansion of life force"},
-    "STHITI":   {"name": "Sustenance",  "health": "Stable condition, slow recovery, protection from evil"},
-    "SAMHARA":  {"name": "Destruction", "health": "Deterioration, chronic suffering, high karmic debt"},
+    "SRISHTI": {"name": "Creation", "health": "Vitality, fast recovery, expansion of life force"},
+    "STHITI": {
+        "name": "Sustenance",
+        "health": "Stable condition, slow recovery, protection from evil",
+    },
+    "SAMHARA": {
+        "name": "Destruction",
+        "health": "Deterioration, chronic suffering, high karmic debt",
+    },
 }
 
 # Sign quality for Rasi interpretation
 SIGN_QUALITY = {
-    0: "MOVABLE",  1: "FIXED",    2: "DUAL",
-    3: "MOVABLE",  4: "FIXED",    5: "DUAL",
-    6: "MOVABLE",  7: "FIXED",    8: "DUAL",
-    9: "MOVABLE",  10: "FIXED",   11: "DUAL",
+    0: "MOVABLE",
+    1: "FIXED",
+    2: "DUAL",
+    3: "MOVABLE",
+    4: "FIXED",
+    5: "DUAL",
+    6: "MOVABLE",
+    7: "FIXED",
+    8: "DUAL",
+    9: "MOVABLE",
+    10: "FIXED",
+    11: "DUAL",
 }
 
 # Nakshatra lords for disease mapping (27 nakshatras)
 NAK_LORDS = ["KETU", "VENUS", "SUN", "MOON", "MARS", "RAHU", "JUPITER", "SATURN", "MERCURY"] * 3
 
 NAK_DISEASE_MAP = {
-    "SUN":     "Fever, eye problems, heart issues",
-    "MOON":    "Fluid imbalances, mental disturbance, cold",
-    "MARS":    "Sores, wounds, blood disorders, surgery",
+    "SUN": "Fever, eye problems, heart issues",
+    "MOON": "Fluid imbalances, mental disturbance, cold",
+    "MARS": "Sores, wounds, blood disorders, surgery",
     "MERCURY": "Speech/mental blocks, skin rashes, nerve issues",
     "JUPITER": "Liver, fat-related, diabetes, tumors",
-    "VENUS":   "Reproductive, kidney, urinary, STDs",
-    "SATURN":  "Chronic pain, joints, slow debilitation",
-    "RAHU":    "Mysterious illness, poisoning, foreign disease",
-    "KETU":    "Psychosomatic, viral, sudden onset, karmic illness",
+    "VENUS": "Reproductive, kidney, urinary, STDs",
+    "SATURN": "Chronic pain, joints, slow debilitation",
+    "RAHU": "Mysterious illness, poisoning, foreign disease",
+    "KETU": "Psychosomatic, viral, sudden onset, karmic illness",
 }
 
 
@@ -580,17 +756,21 @@ def compute_trisphutam(
     }
 
 
-def validate_prashna_chart(trisphutam_zone: str, gulika_conjunct_trisphuta: bool = False) -> Dict[str, Any]:
+def validate_prashna_chart(
+    trisphutam_zone: str, gulika_conjunct_trisphuta: bool = False
+) -> Dict[str, Any]:
     """
     Validate the honesty/clarity of a Prashna chart via Trisphutam.
 
     If Trisphutam in Samhara zone AND Gulika conjuncts Trisphuta Rasi,
     the chart is "poisoned" — predictions unreliable.
     """
-    poisoned = (trisphutam_zone == "SAMHARA" and gulika_conjunct_trisphuta)
+    poisoned = trisphutam_zone == "SAMHARA" and gulika_conjunct_trisphuta
     if poisoned:
         validity = "POISONED"
-        note = "Chart is poisoned — Gulika conjunct Trisphuta in Samhara zone. Predictions unreliable."
+        note = (
+            "Chart is poisoned — Gulika conjunct Trisphuta in Samhara zone. Predictions unreliable."
+        )
     elif trisphutam_zone == "SAMHARA":
         validity = "WEAK"
         note = "Trisphutam in Samhara zone — high karmic debt, treat predictions cautiously."
@@ -612,6 +792,7 @@ def validate_prashna_chart(trisphutam_zone: str, gulika_conjunct_trisphuta: bool
 # ═══════════════════════════════════════════════════════════════
 # COMBINED ENTRY POINT
 # ═══════════════════════════════════════════════════════════════
+
 
 def compute_all_advanced_prashna(
     pile_left: int = 0,

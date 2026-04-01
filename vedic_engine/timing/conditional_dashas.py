@@ -19,24 +19,44 @@ Note: Yogini Dasha (36yr) and Ashtottari Dasha (108yr) are in separate files.
 
 Reference: Algorithmic Vedic Astrology Engine Development-5.md (Branch D)
 """
+
 from __future__ import annotations
-from typing import Dict, List, Optional, Tuple, Any
+
+from typing import Any, Dict, List, Optional, Tuple
 
 from vedic_engine.config import Planet
 
 NAKSHATRA_SPAN = 13.333333  # degrees
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Vimshottari base years (used as reference in Moola Dasha)
 _VIMSHA_YEARS: Dict[str, int] = {
-    "SUN": 6, "MOON": 10, "MARS": 7, "RAHU": 18, "JUPITER": 16,
-    "SATURN": 19, "MERCURY": 17, "KETU": 7, "VENUS": 20,
+    "SUN": 6,
+    "MOON": 10,
+    "MARS": 7,
+    "RAHU": 18,
+    "JUPITER": 16,
+    "SATURN": 19,
+    "MERCURY": 17,
+    "KETU": 7,
+    "VENUS": 20,
 }
 
 # ── Nakshatra computation helpers ─────────────────────────────────────────────
+
 
 def _nak_idx(longitude: float) -> int:
     """Return 0-indexed nakshatra (0=Ashwini ... 26=Revati)."""
@@ -58,6 +78,7 @@ def _nak_balance(longitude: float, period_years: float) -> float:
 
 # ── Sign helpers ──────────────────────────────────────────────────────────────
 
+
 def _sign_of(longitude: float) -> int:
     """0-indexed sign (0=Aries ... 11=Pisces)."""
     return int((longitude % 360.0) / 30) % 12
@@ -75,10 +96,11 @@ _SHODASHOTTARI_SEQ = ["SUN", "MARS", "JUPITER", "SATURN", "KETU", "MOON", "MERCU
 _SHODASHOTTARI_YEARS = [11, 12, 13, 14, 15, 16, 17, 18]
 # Note: Rahu excluded; total = 116 years
 
+
 def check_shodashottari_eligible(
-        is_daytime: bool,
-        paksha: str,       # "shukla" or "krishna"
-        lagna_hora: str,   # "sun" or "moon" (hora of lagna sign)
+    is_daytime: bool,
+    paksha: str,  # "shukla" or "krishna"
+    lagna_hora: str,  # "sun" or "moon" (hora of lagna sign)
 ) -> Dict[str, Any]:
     """
     Shodashottari eligibility:
@@ -94,8 +116,10 @@ def check_shodashottari_eligible(
         eligible = True
         reason = "Night birth, Shukla Paksha, Sun Hora Lagna"
     else:
-        reason = (f"{'Day' if is_daytime else 'Night'} birth, {paksha.title()} Paksha, "
-                  f"{lagna_hora.title()} Hora — conditions not met")
+        reason = (
+            f"{'Day' if is_daytime else 'Night'} birth, {paksha.title()} Paksha, "
+            f"{lagna_hora.title()} Hora — conditions not met"
+        )
     return {"eligible": eligible, "reason": reason}
 
 
@@ -105,8 +129,8 @@ def compute_shodashottari(moon_longitude: float) -> Dict[str, Any]:
     Count from Pushya (nak 7, 1-indexed 8) to Janma Nakshatra, divide by 8.
     Remainder = start index in sequence.
     """
-    janma_nak = _nak_number(moon_longitude)          # 1–27
-    pushya_nak = 8                                    # Pushya = 8th nakshatra
+    janma_nak = _nak_number(moon_longitude)  # 1–27
+    pushya_nak = 8  # Pushya = 8th nakshatra
 
     count = (janma_nak - pushya_nak) % 27
     start_idx = count % 8
@@ -121,12 +145,14 @@ def compute_shodashottari(moon_longitude: float) -> Dict[str, Any]:
         planet = _SHODASHOTTARI_SEQ[idx]
         years = _SHODASHOTTARI_YEARS[idx]
         effective = balance if i == 0 else float(years)
-        periods.append({
-            "planet": planet,
-            "years": round(effective, 3),
-            "full_years": years,
-            "cumulative_start": round(cumulative, 3),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective, 3),
+                "full_years": years,
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += effective
 
     return {
@@ -144,6 +170,7 @@ _DWADASOTTARI_SEQ = ["SUN", "JUPITER", "KETU", "MERCURY", "RAHU", "MARS", "SATUR
 _DWADASOTTARI_YEARS = [7, 9, 11, 13, 15, 17, 19, 21]
 # Venus excluded; total = 112 years
 
+
 def check_dwadasottari_eligible(d9_lagna_sign: str) -> Dict[str, Any]:
     """
     Eligible if Lagna falls in Venus Navamsa = Taurus or Libra in D-9.
@@ -151,8 +178,9 @@ def check_dwadasottari_eligible(d9_lagna_sign: str) -> Dict[str, Any]:
     eligible = d9_lagna_sign in ("Taurus", "Libra")
     return {
         "eligible": eligible,
-        "reason": (f"D-9 Lagna in {d9_lagna_sign} — "
-                   f"{'Venus Navamsa' if eligible else 'not Venus Navamsa'}"),
+        "reason": (
+            f"D-9 Lagna in {d9_lagna_sign} — {'Venus Navamsa' if eligible else 'not Venus Navamsa'}"
+        ),
     }
 
 
@@ -173,12 +201,14 @@ def compute_dwadasottari(moon_longitude: float) -> Dict[str, Any]:
         planet = _DWADASOTTARI_SEQ[idx]
         years = _DWADASOTTARI_YEARS[idx]
         effective = balance if i == 0 else float(years)
-        periods.append({
-            "planet": planet,
-            "years": round(effective, 3),
-            "full_years": years,
-            "cumulative_start": round(cumulative, 3),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective, 3),
+                "full_years": years,
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += effective
 
     return {
@@ -196,6 +226,7 @@ _PANCHOTTARI_SEQ = ["SUN", "MERCURY", "SATURN", "MARS", "VENUS", "MOON", "JUPITE
 _PANCHOTTARI_YEARS = [12, 13, 14, 15, 16, 17, 18]
 # total = 105 years
 
+
 def check_panchottari_eligible(d1_lagna_sign: str, d12_lagna_sign: str) -> Dict[str, Any]:
     """
     Eligible only if Cancer Lagna in BOTH D-1 and D-12.
@@ -203,8 +234,10 @@ def check_panchottari_eligible(d1_lagna_sign: str, d12_lagna_sign: str) -> Dict[
     eligible = d1_lagna_sign == "Cancer" and d12_lagna_sign == "Cancer"
     return {
         "eligible": eligible,
-        "reason": (f"D-1 Lagna={d1_lagna_sign}, D-12 Lagna={d12_lagna_sign} — "
-                   f"{'both Cancer ✓' if eligible else 'Cancer required in both'}"),
+        "reason": (
+            f"D-1 Lagna={d1_lagna_sign}, D-12 Lagna={d12_lagna_sign} — "
+            f"{'both Cancer ✓' if eligible else 'Cancer required in both'}"
+        ),
     }
 
 
@@ -225,12 +258,14 @@ def compute_panchottari(moon_longitude: float) -> Dict[str, Any]:
         planet = _PANCHOTTARI_SEQ[idx]
         years = _PANCHOTTARI_YEARS[idx]
         effective = balance if i == 0 else float(years)
-        periods.append({
-            "planet": planet,
-            "years": round(effective, 3),
-            "full_years": years,
-            "cumulative_start": round(cumulative, 3),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective, 3),
+                "full_years": years,
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += effective
 
     return {
@@ -248,6 +283,7 @@ _SHATABDIKA_SEQ = ["SUN", "MOON", "VENUS", "MERCURY", "JUPITER", "MARS", "SATURN
 _SHATABDIKA_YEARS = [5, 5, 10, 10, 20, 20, 30]
 # total = 100 years
 
+
 def check_shatabdika_eligible(d1_lagna_sign: str, d9_lagna_sign: str) -> Dict[str, Any]:
     """
     Eligible if Lagna is Vargottama (same sign in D-1 and D-9).
@@ -255,8 +291,10 @@ def check_shatabdika_eligible(d1_lagna_sign: str, d9_lagna_sign: str) -> Dict[st
     eligible = d1_lagna_sign == d9_lagna_sign
     return {
         "eligible": eligible,
-        "reason": (f"D-1 Lagna={d1_lagna_sign}, D-9 Lagna={d9_lagna_sign} — "
-                   f"{'Vargottama ✓' if eligible else 'not Vargottama'}"),
+        "reason": (
+            f"D-1 Lagna={d1_lagna_sign}, D-9 Lagna={d9_lagna_sign} — "
+            f"{'Vargottama ✓' if eligible else 'not Vargottama'}"
+        ),
     }
 
 
@@ -277,12 +315,14 @@ def compute_shatabdika(moon_longitude: float) -> Dict[str, Any]:
         planet = _SHATABDIKA_SEQ[idx]
         years = _SHATABDIKA_YEARS[idx]
         effective = balance if i == 0 else float(years)
-        periods.append({
-            "planet": planet,
-            "years": round(effective, 3),
-            "full_years": years,
-            "cumulative_start": round(cumulative, 3),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective, 3),
+                "full_years": years,
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += effective
 
     return {
@@ -300,9 +340,10 @@ _CHATURA_SEQ = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"]
 _CHATURA_YEARS = [12, 12, 12, 12, 12, 12, 12]
 # All equal 12 years; total = 84
 
+
 def check_chaturaashiti_eligible(
-        tenth_lord: str,
-        planet_houses: Dict[str, int],
+    tenth_lord: str,
+    planet_houses: Dict[str, int],
 ) -> Dict[str, Any]:
     """
     Eligible if 10th house lord resides in the 10th house.
@@ -311,8 +352,10 @@ def check_chaturaashiti_eligible(
     eligible = lord_house == 10
     return {
         "eligible": eligible,
-        "reason": (f"10th lord ({tenth_lord}) in H{lord_house} — "
-                   f"{'10th house ✓' if eligible else 'must be in 10th'}"),
+        "reason": (
+            f"10th lord ({tenth_lord}) in H{lord_house} — "
+            f"{'10th house ✓' if eligible else 'must be in 10th'}"
+        ),
     }
 
 
@@ -332,12 +375,14 @@ def compute_chaturaashiti(moon_longitude: float) -> Dict[str, Any]:
         idx = (start_idx + i) % 7
         planet = _CHATURA_SEQ[idx]
         effective = balance if i == 0 else 12.0
-        periods.append({
-            "planet": planet,
-            "years": round(effective, 3),
-            "full_years": 12,
-            "cumulative_start": round(cumulative, 3),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective, 3),
+                "full_years": 12,
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += effective
 
     return {
@@ -354,10 +399,11 @@ def compute_chaturaashiti(moon_longitude: float) -> Dict[str, Any]:
 _DWISAPTATI_SEQ = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN", "RAHU"]
 _DWISAPTATI_YEARS_PER = 9  # all equal 9 years (Ketu omitted); total = 72
 
+
 def check_dwisaptati_eligible(
-        lagna_lord: str,
-        planet_houses: Dict[str, int],
-        seventh_lord: str,
+    lagna_lord: str,
+    planet_houses: Dict[str, int],
+    seventh_lord: str,
 ) -> Dict[str, Any]:
     """
     Eligible if Lagna lord occupies 7th, OR 7th lord occupies Lagna (1st house).
@@ -373,8 +419,10 @@ def check_dwisaptati_eligible(
     if c2:
         reason_parts.append(f"7th lord ({seventh_lord}) in Lagna")
     if not eligible:
-        reason_parts.append(f"Lagna lord ({lagna_lord}) in H{lagna_lord_house}, "
-                            f"7th lord ({seventh_lord}) in H{seventh_lord_house}")
+        reason_parts.append(
+            f"Lagna lord ({lagna_lord}) in H{lagna_lord_house}, "
+            f"7th lord ({seventh_lord}) in H{seventh_lord_house}"
+        )
     return {"eligible": eligible, "reason": " + ".join(reason_parts)}
 
 
@@ -395,12 +443,14 @@ def compute_dwisaptati(moon_longitude: float) -> Dict[str, Any]:
         idx = (start_idx + i) % 8
         planet = _DWISAPTATI_SEQ[idx]
         effective = balance if i == 0 else float(_DWISAPTATI_YEARS_PER)
-        periods.append({
-            "planet": planet,
-            "years": round(effective, 3),
-            "full_years": _DWISAPTATI_YEARS_PER,
-            "cumulative_start": round(cumulative, 3),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective, 3),
+                "full_years": _DWISAPTATI_YEARS_PER,
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += effective
 
     return {
@@ -418,9 +468,10 @@ _SHAT_TRIMSA_SEQ = ["MOON", "SUN", "JUPITER", "MARS", "MERCURY", "SATURN", "VENU
 _SHAT_TRIMSA_YEARS = [1, 2, 3, 4, 5, 6, 7, 8]
 # total = 36 years
 
+
 def check_shat_trimsa_eligible(
-        is_daytime: bool,
-        lagna_hora: str,   # "sun" or "moon"
+    is_daytime: bool,
+    lagna_hora: str,  # "sun" or "moon"
 ) -> Dict[str, Any]:
     """
     Day birth + Sun Hora Lagna, OR Night birth + Moon Hora Lagna.
@@ -431,8 +482,10 @@ def check_shat_trimsa_eligible(
     time_str = "Day" if is_daytime else "Night"
     return {
         "eligible": eligible,
-        "reason": (f"{time_str} birth + {lagna_hora.title()} Hora Lagna — "
-                   f"{'✓' if eligible else 'conditions not met'}"),
+        "reason": (
+            f"{time_str} birth + {lagna_hora.title()} Hora Lagna — "
+            f"{'✓' if eligible else 'conditions not met'}"
+        ),
     }
 
 
@@ -453,12 +506,14 @@ def compute_shat_trimsa(moon_longitude: float) -> Dict[str, Any]:
         planet = _SHAT_TRIMSA_SEQ[idx]
         years = _SHAT_TRIMSA_YEARS[idx]
         effective = balance if i == 0 else float(years)
-        periods.append({
-            "planet": planet,
-            "years": round(effective, 3),
-            "full_years": years,
-            "cumulative_start": round(cumulative, 3),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective, 3),
+                "full_years": years,
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += effective
 
     return {
@@ -476,13 +531,14 @@ _KENDRA_HOUSES = {1, 4, 7, 10}
 _PANAPHARA_HOUSES = {2, 5, 8, 11}
 _APOKLIMA_HOUSES = {3, 6, 9, 12}
 
+
 def compute_moola_dasha(
-        planet_houses: Dict[str, int],
-        strongest_initiator: str = "LAGNA",  # "SUN", "MOON", or "LAGNA"
-        planet_lons: Optional[Dict[str, float]] = None,
-        planet_signs: Optional[Dict[str, str]] = None,
-        exalt_signs: Optional[Dict[str, str]] = None,
-        debil_signs: Optional[Dict[str, str]] = None,
+    planet_houses: Dict[str, int],
+    strongest_initiator: str = "LAGNA",  # "SUN", "MOON", or "LAGNA"
+    planet_lons: Optional[Dict[str, float]] = None,
+    planet_signs: Optional[Dict[str, str]] = None,
+    exalt_signs: Optional[Dict[str, str]] = None,
+    debil_signs: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """
     Moola Dasha: follows planets in Kendra → Panaphara → Apoklima order.
@@ -493,13 +549,23 @@ def compute_moola_dasha(
         planet_signs = {}
     if exalt_signs is None:
         exalt_signs = {
-            "SUN": "Aries", "MOON": "Taurus", "MARS": "Capricorn",
-            "MERCURY": "Virgo", "JUPITER": "Cancer", "VENUS": "Pisces", "SATURN": "Libra",
+            "SUN": "Aries",
+            "MOON": "Taurus",
+            "MARS": "Capricorn",
+            "MERCURY": "Virgo",
+            "JUPITER": "Cancer",
+            "VENUS": "Pisces",
+            "SATURN": "Libra",
         }
     if debil_signs is None:
         debil_signs = {
-            "SUN": "Libra", "MOON": "Scorpio", "MARS": "Cancer",
-            "MERCURY": "Pisces", "JUPITER": "Capricorn", "VENUS": "Virgo", "SATURN": "Aries",
+            "SUN": "Libra",
+            "MOON": "Scorpio",
+            "MARS": "Cancer",
+            "MERCURY": "Pisces",
+            "JUPITER": "Capricorn",
+            "VENUS": "Virgo",
+            "SATURN": "Aries",
         }
 
     # Build planet → group assignment
@@ -536,15 +602,21 @@ def compute_moola_dasha(
             net = base
         net = abs(net)
 
-        group = "Kendra" if p in kendra_planets else ("Panaphara" if p in panaphara_planets else "Apoklima")
-        periods.append({
-            "planet": p,
-            "years": float(net),
-            "base_years": base,
-            "group": group,
-            "house": planet_houses.get(p, 0),
-            "cumulative_start": round(cumulative, 3),
-        })
+        group = (
+            "Kendra"
+            if p in kendra_planets
+            else ("Panaphara" if p in panaphara_planets else "Apoklima")
+        )
+        periods.append(
+            {
+                "planet": p,
+                "years": float(net),
+                "base_years": base,
+                "group": group,
+                "house": planet_houses.get(p, 0),
+                "cumulative_start": round(cumulative, 3),
+            }
+        )
         cumulative += net
 
     return {
@@ -559,13 +631,26 @@ def compute_moola_dasha(
 # ─── 9. Tara Dasha ────────────────────────────────────────────────────────────
 
 _TARA_NAMES = [
-    "Janma (Birth/Danger)", "Sampat (Wealth)", "Vipat (Loss)",
-    "Kshema (Prosperity)", "Pratyak (Obstacles)", "Sadhana (Achievement)",
-    "Naidhana (Death/Danger)", "Mitra (Friendship)", "Parama Mitra (Great Friendship)",
+    "Janma (Birth/Danger)",
+    "Sampat (Wealth)",
+    "Vipat (Loss)",
+    "Kshema (Prosperity)",
+    "Pratyak (Obstacles)",
+    "Sadhana (Achievement)",
+    "Naidhana (Death/Danger)",
+    "Mitra (Friendship)",
+    "Parama Mitra (Great Friendship)",
 ]
 _TARA_QUALITY = [
-    "DANGER", "AUSPICIOUS", "INAUSPICIOUS", "AUSPICIOUS", "INAUSPICIOUS",
-    "AUSPICIOUS", "DANGER", "AUSPICIOUS", "VERY AUSPICIOUS",
+    "DANGER",
+    "AUSPICIOUS",
+    "INAUSPICIOUS",
+    "AUSPICIOUS",
+    "INAUSPICIOUS",
+    "AUSPICIOUS",
+    "DANGER",
+    "AUSPICIOUS",
+    "VERY AUSPICIOUS",
 ]
 
 # Vimshottari sequence order (same as standard)
@@ -574,8 +659,8 @@ _VIMSHA_YEARS_LIST = [6, 10, 7, 18, 16, 19, 17, 7, 20]
 
 
 def compute_tara_dasha(
-        moon_longitude: float,
-        planet_nakshatras: Optional[Dict[str, int]] = None,
+    moon_longitude: float,
+    planet_nakshatras: Optional[Dict[str, int]] = None,
 ) -> Dict[str, Any]:
     """
     Tara Dasha: Universal system filtering Vimshottari through 9-Tara states.
@@ -614,7 +699,9 @@ def compute_tara_dasha(
             effective_years = float(full_years)
 
         # Tara state of the planet's own nakshatra
-        planet_nak = planet_nakshatras.get(planet, janma_nak) if planet_nakshatras else planet_idx * 3
+        planet_nak = (
+            planet_nakshatras.get(planet, janma_nak) if planet_nakshatras else planet_idx * 3
+        )
         tara_name, tara_quality = tara_of_nak(planet_nak)
 
         # Antardasha Taras
@@ -624,24 +711,30 @@ def compute_tara_dasha(
             sub_planet = _VIMSHA_SEQ[sub_idx]
             sub_full = _VIMSHA_YEARS_LIST[sub_idx]
             sub_years = (full_years * sub_full) / 120.0
-            sub_nak = planet_nakshatras.get(sub_planet, sub_idx * 3) if planet_nakshatras else sub_idx * 3
+            sub_nak = (
+                planet_nakshatras.get(sub_planet, sub_idx * 3) if planet_nakshatras else sub_idx * 3
+            )
             sub_tara_name, sub_tara_quality = tara_of_nak(sub_nak)
-            antardashas.append({
-                "planet": sub_planet,
-                "years": round(sub_years, 3),
-                "tara": sub_tara_name,
-                "quality": sub_tara_quality,
-            })
+            antardashas.append(
+                {
+                    "planet": sub_planet,
+                    "years": round(sub_years, 3),
+                    "tara": sub_tara_name,
+                    "quality": sub_tara_quality,
+                }
+            )
 
-        periods.append({
-            "planet": planet,
-            "years": round(effective_years, 3),
-            "full_years": full_years,
-            "tara": tara_name,
-            "tara_quality": tara_quality,
-            "cumulative_start": round(cumulative, 3),
-            "antardashas": antardashas[:3],  # top 3 for display
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "years": round(effective_years, 3),
+                "full_years": full_years,
+                "tara": tara_name,
+                "tara_quality": tara_quality,
+                "cumulative_start": round(cumulative, 3),
+                "antardashas": antardashas[:3],  # top 3 for display
+            }
+        )
         cumulative += effective_years
 
     return {
@@ -655,17 +748,18 @@ def compute_tara_dasha(
 
 # ── Master Eligibility Check ──────────────────────────────────────────────────
 
+
 def check_all_conditional_eligibility(
-        is_daytime: bool = True,
-        paksha: str = "shukla",
-        lagna_hora: str = "sun",
-        d1_lagna_sign: str = "Aries",
-        d9_lagna_sign: str = "Aries",
-        d12_lagna_sign: str = "Aries",
-        lagna_lord: str = "MARS",
-        seventh_lord: str = "VENUS",
-        tenth_lord: str = "SATURN",
-        planet_houses: Optional[Dict[str, int]] = None,
+    is_daytime: bool = True,
+    paksha: str = "shukla",
+    lagna_hora: str = "sun",
+    d1_lagna_sign: str = "Aries",
+    d9_lagna_sign: str = "Aries",
+    d12_lagna_sign: str = "Aries",
+    lagna_lord: str = "MARS",
+    seventh_lord: str = "VENUS",
+    tenth_lord: str = "SATURN",
+    planet_houses: Optional[Dict[str, int]] = None,
 ) -> Dict[str, Dict]:
     """
     Check eligibility for all 7 conditional dasha systems simultaneously.

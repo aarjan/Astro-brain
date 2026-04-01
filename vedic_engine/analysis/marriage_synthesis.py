@@ -18,17 +18,28 @@ Second Marriage detection:
 
 Source: Deep Dive into Jyotish Logic.md (section "Synthesising Marriage Karakas")
 """
-from __future__ import annotations
-from typing import Dict, Any, Optional
 
-KENDRA_HOUSES   = {1, 4, 7, 10}
-TRIKONA_HOUSES  = {1, 5, 9}
+from __future__ import annotations
+
+from typing import Any, Dict, Optional
+
+KENDRA_HOUSES = {1, 4, 7, 10}
+TRIKONA_HOUSES = {1, 5, 9}
 DUSTHANA_HOUSES = {6, 8, 12}
 
 SIGN_LORDS = {
-    0: "MARS",    1: "VENUS",   2: "MERCURY", 3: "MOON",
-    4: "SUN",     5: "MERCURY", 6: "VENUS",   7: "MARS",
-    8: "JUPITER", 9: "SATURN",  10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
 NATURAL_BENEFICS = {"JUPITER", "VENUS", "MERCURY", "MOON"}
@@ -55,6 +66,7 @@ def _house_of(planet_sign: int, reference_sign: int) -> int:
 
 # ── Pillar Scorers ────────────────────────────────────────────────────────────
 
+
 def _score_venus(venus_house_d1: int, venus_sign_d9: Optional[int], benefic_aspects: int) -> float:
     """Score Venus pillar: D1 house + D9 dignity + benefic aspects."""
     base = _score_from_house(venus_house_d1)
@@ -63,14 +75,15 @@ def _score_venus(venus_house_d1: int, venus_sign_d9: Optional[int], benefic_aspe
     return min(1.0, base + d9_bonus + asp_bonus)
 
 
-def _score_seventh_lord(seventh_lord_house_d1: int, seventh_lord_combust: bool,
-                         seventh_lord_retrograde: bool) -> float:
+def _score_seventh_lord(
+    seventh_lord_house_d1: int, seventh_lord_combust: bool, seventh_lord_retrograde: bool
+) -> float:
     """Score 7th lord pillar: house + combustion/retrogression modifiers."""
     base = _score_from_house(seventh_lord_house_d1)
     if seventh_lord_combust:
         base *= 0.6
     if seventh_lord_retrograde:
-        base *= 0.85   # retrograde = delayed/unusual, not destroyed
+        base *= 0.85  # retrograde = delayed/unusual, not destroyed
     return max(0.0, min(1.0, base))
 
 
@@ -81,8 +94,9 @@ def _score_dk(dk_house_d1: int, dk_and_venus_same_sign: bool) -> float:
     return min(1.0, base + bonus)
 
 
-def _score_ul(ul_sign: int, lagna_sign: int, planet_houses: Dict[str, int],
-               planet_signs: Dict[str, int]) -> Dict[str, Any]:
+def _score_ul(
+    ul_sign: int, lagna_sign: int, planet_houses: Dict[str, int], planet_signs: Dict[str, int]
+) -> Dict[str, Any]:
     """
     Score Upapada Lagna (UL) and the critical 2nd house from UL.
 
@@ -113,13 +127,15 @@ def _score_ul(ul_sign: int, lagna_sign: int, planet_houses: Dict[str, int],
         "second_from_ul_afflictors": afflictors,
         "longevity_score": round(longevity_score, 3),
         "longevity_note": (
-            "Marriage SURVIVES long-term (2nd from UL strong)" if longevity_score >= 0.6
+            "Marriage SURVIVES long-term (2nd from UL strong)"
+            if longevity_score >= 0.6
             else "Marriage longevity THREATENED (2nd from UL afflicted)"
         ),
     }
 
 
 # ── Rule Evaluators ───────────────────────────────────────────────────────────
+
 
 def _apply_rule1_override(
     seventh_lord_score: float,
@@ -220,11 +236,11 @@ def _synthesise_pattern(
       Venus+DK strong, 7th lord weak, UL good → "High_Compatibility_High_Friction"
     """
     compatibility = (venus_score + dk_score) / 2.0
-    logistics     = seventh_lord_score
-    longevity     = ul_score
+    logistics = seventh_lord_score
+    longevity = ul_score
 
     high_compat = compatibility >= 0.65
-    low_compat  = compatibility < 0.4
+    low_compat = compatibility < 0.4
     good_logistics = logistics >= 0.6
     poor_logistics = logistics < 0.35
 
@@ -252,29 +268,33 @@ def analyse_second_marriage(
       9th house → nature and timing of new partner (Bhavat Bhavam: 3rd from 7th)
       2nd house → longevity of the second union (8th from 7th = death of first marriage)
     """
-    ninth_sign  = (lagna_sign + 8) % 12
+    ninth_sign = (lagna_sign + 8) % 12
     second_sign = (lagna_sign + 1) % 12
 
-    ninth_lord  = SIGN_LORDS[ninth_sign]
+    ninth_lord = SIGN_LORDS[ninth_sign]
     second_lord = SIGN_LORDS[second_sign]
 
-    ninth_lord_house  = planet_houses.get(ninth_lord, 0)
+    ninth_lord_house = planet_houses.get(ninth_lord, 0)
     second_lord_house = planet_houses.get(second_lord, 0)
 
-    ninth_occupants  = [p for p, s in planet_signs.items() if s == ninth_sign]
+    ninth_occupants = [p for p, s in planet_signs.items() if s == ninth_sign]
     second_occupants = [p for p, s in planet_signs.items() if s == second_sign]
 
     partner_nature: str
     if ninth_occupants:
-        partner_nature = f"New partner flavoured by {', '.join(ninth_occupants)} (9th house planets)"
+        partner_nature = (
+            f"New partner flavoured by {', '.join(ninth_occupants)} (9th house planets)"
+        )
     else:
         partner_nature = f"New partner flavoured by {ninth_lord} (9th lord, H{ninth_lord_house})"
 
     second_union_score = _score_from_house(second_lord_house)
     second_union_quality = (
-        "stable_and_enduring"    if second_union_score >= 0.7 else
-        "moderate_duration"      if second_union_score >= 0.5 else
-        "fragile_short_lived"
+        "stable_and_enduring"
+        if second_union_score >= 0.7
+        else "moderate_duration"
+        if second_union_score >= 0.5
+        else "fragile_short_lived"
     )
 
     return {
@@ -300,7 +320,7 @@ def compute_marriage_synthesis(
     moon_sign: int,
     venus_house_d1: int,
     venus_sign_d9: Optional[int],
-    venus_benefic_aspects: int,         # count of benefic planets aspecting Venus
+    venus_benefic_aspects: int,  # count of benefic planets aspecting Venus
     seventh_lord: str,
     seventh_lord_house_d1: int,
     seventh_lord_house_d9: int,
@@ -309,11 +329,11 @@ def compute_marriage_synthesis(
     dk_planet: str,
     dk_house_d1: int,
     dk_sign: int,
-    venus_sign: int,                    # D1 sign index of Venus
-    ul_sign: int,                       # sign index of Upapada Lagna
-    planet_houses: Dict[str, int],      # all planets → house (D1, from lagna)
-    planet_signs: Dict[str, int],       # all planets → sign index (D1)
-    query_type: str = "first",          # "first" | "second"
+    venus_sign: int,  # D1 sign index of Venus
+    ul_sign: int,  # sign index of Upapada Lagna
+    planet_houses: Dict[str, int],  # all planets → house (D1, from lagna)
+    planet_signs: Dict[str, int],  # all planets → sign index (D1)
+    query_type: str = "first",  # "first" | "second"
 ) -> Dict[str, Any]:
     """
     Synthesise all four marriage pillars and apply hierarchical conflict rules.
@@ -330,10 +350,12 @@ def compute_marriage_synthesis(
         notes                   : list of key narrative findings
     """
     # Pillar scores
-    venus_score  = _score_venus(venus_house_d1, venus_sign_d9, venus_benefic_aspects)
-    seventh_score = _score_seventh_lord(seventh_lord_house_d1, seventh_lord_combust, seventh_lord_retrograde)
-    dk_score     = _score_dk(dk_house_d1, dk_sign == venus_sign)
-    ul_data      = _score_ul(ul_sign, lagna_sign, planet_houses, planet_signs)
+    venus_score = _score_venus(venus_house_d1, venus_sign_d9, venus_benefic_aspects)
+    seventh_score = _score_seventh_lord(
+        seventh_lord_house_d1, seventh_lord_combust, seventh_lord_retrograde
+    )
+    dk_score = _score_dk(dk_house_d1, dk_sign == venus_sign)
+    ul_data = _score_ul(ul_sign, lagna_sign, planet_houses, planet_signs)
 
     # Rule 1: longevity override
     rule1 = _apply_rule1_override(seventh_score, ul_data["longevity_score"], seventh_lord_house_d1)
@@ -343,16 +365,19 @@ def compute_marriage_synthesis(
 
     # Rule 3: final synthesis pattern
     pattern = _synthesise_pattern(
-        venus_score, seventh_score, dk_score,
-        ul_data["ul_score"], rule1["longevity_verdict"],
+        venus_score,
+        seventh_score,
+        dk_score,
+        ul_data["ul_score"],
+        rule1["longevity_verdict"],
     )
 
     # Overall marriage score
     marriage_score = (
-        0.25 * venus_score +
-        0.20 * seventh_score +
-        0.25 * dk_score +
-        0.30 * ul_data["longevity_score"]
+        0.25 * venus_score
+        + 0.20 * seventh_score
+        + 0.25 * dk_score
+        + 0.30 * ul_data["longevity_score"]
     )
 
     notes = [
@@ -385,8 +410,6 @@ def compute_marriage_synthesis(
     }
 
     if query_type == "second":
-        result["second_marriage"] = analyse_second_marriage(
-            lagna_sign, planet_houses, planet_signs
-        )
+        result["second_marriage"] = analyse_second_marriage(lagna_sign, planet_houses, planet_signs)
 
     return result

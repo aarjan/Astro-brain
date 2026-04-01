@@ -10,12 +10,14 @@ Priority in transits.py:
   Tier 2: ephem (PyEphem)
   Tier 3: linear approximation
 """
+
 from __future__ import annotations
+
 from datetime import datetime
 from typing import Dict
 
-
 # ─── Lahiri ayanamsa ─────────────────────────────────────────────────────────
+
 
 def _lahiri_ayanamsa(dt: datetime) -> float:
     """
@@ -29,6 +31,7 @@ def _lahiri_ayanamsa(dt: datetime) -> float:
 
 # ─── Rahu via Meeus formula ────────────────────────────────────────────────
 
+
 def _rahu_tropical(dt: datetime) -> float:
     """
     Mean Lunar Ascending Node (Rahu) tropical longitude.
@@ -36,15 +39,12 @@ def _rahu_tropical(dt: datetime) -> float:
     """
     days_from_j2000 = (dt - datetime(2000, 1, 1, 12, 0)).total_seconds() / 86400.0
     T = days_from_j2000 / 36525.0  # Julian centuries
-    lon = (125.0445479
-           - 1934.1362608 * T
-           + 0.0020754 * T * T
-           + T ** 3 / 467441.0
-           - T ** 4 / 60616000.0)
+    lon = 125.0445479 - 1934.1362608 * T + 0.0020754 * T * T + T**3 / 467441.0 - T**4 / 60616000.0
     return lon % 360.0
 
 
 # ─── Main position getter ─────────────────────────────────────────────────────
+
 
 def get_positions_astropy(dt: datetime) -> Dict[str, float]:
     """
@@ -64,13 +64,13 @@ def get_positions_astropy(dt: datetime) -> Dict[str, float]:
     ayanamsa = _lahiri_ayanamsa(dt)
 
     BODY_MAP = {
-        "SUN":     "sun",
-        "MOON":    "moon",
-        "MARS":    "mars",
+        "SUN": "sun",
+        "MOON": "moon",
+        "MARS": "mars",
         "MERCURY": "mercury",
         "JUPITER": "jupiter",
-        "VENUS":   "venus",
-        "SATURN":  "saturn",
+        "VENUS": "venus",
+        "SATURN": "saturn",
     }
 
     positions: Dict[str, float] = {}
@@ -94,10 +94,12 @@ def get_positions_astropy(dt: datetime) -> Dict[str, float]:
 
 # ─── Validation helper ────────────────────────────────────────────────────────
 
+
 def get_accuracy_note() -> str:
     """Return a short human-readable note about the ephemeris accuracy."""
     try:
         import astropy
+
         return f"astropy {astropy.__version__} / ERFA (sub-arcminute, IAU SOFA)"
     except ImportError:
         return "astropy not available"
@@ -106,12 +108,25 @@ def get_accuracy_note() -> str:
 if __name__ == "__main__":
     # Quick self-test
     from datetime import datetime
+
     dt = datetime(2026, 2, 27, 12, 0)
     pos = get_positions_astropy(dt)
     print(f"Positions for {dt.date()} (Lahiri sidereal)")
     print(f"Ephemeris: {get_accuracy_note()}")
-    SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-                  "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+    SIGN_NAMES = [
+        "Aries",
+        "Taurus",
+        "Gemini",
+        "Cancer",
+        "Leo",
+        "Virgo",
+        "Libra",
+        "Scorpio",
+        "Sagittarius",
+        "Capricorn",
+        "Aquarius",
+        "Pisces",
+    ]
     for p, lon in pos.items():
         sign = SIGN_NAMES[int(lon // 30)]
         deg_in_sign = lon % 30

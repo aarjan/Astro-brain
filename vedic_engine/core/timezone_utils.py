@@ -8,7 +8,9 @@ Uses timezonefinder (shapefile-based, offline) + pytz to:
 
 Falls back to user-supplied float offset if either library is unavailable.
 """
+
 from __future__ import annotations
+
 from datetime import datetime
 from typing import Optional
 
@@ -44,8 +46,8 @@ def resolve_timezone(
       fallback_tz.
     """
     try:
-        from timezonefinder import TimezoneFinder
         import pytz
+        from timezonefinder import TimezoneFinder
 
         tf = TimezoneFinder()
         tz_name: Optional[str] = tf.timezone_at(lat=latitude, lng=longitude)
@@ -79,6 +81,7 @@ def get_iana_timezone_name(latitude: float, longitude: float) -> Optional[str]:
     """Return the IANA timezone name string (e.g. 'Asia/Kolkata') or None."""
     try:
         from timezonefinder import TimezoneFinder
+
         tf = TimezoneFinder()
         return tf.timezone_at(lat=latitude, lng=longitude)
     except Exception:

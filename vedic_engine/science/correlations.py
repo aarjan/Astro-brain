@@ -16,12 +16,12 @@ These hooks provide supplementary inputs for the health domain scoring.
 
 References: Astronomical Effects on Earthly Systems.md
 """
+
 from __future__ import annotations
 
 import math
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
-
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -30,7 +30,7 @@ _LUNAR_SYNODIC = 29.53
 
 # Canonical new-moon reference date (Jan 6, 2000 at 18:14 UTC ≈ day 0)
 # Phase = 0 at New Moon, 180 at Full Moon, 360 = next New Moon
-_NEW_MOON_JD_REF = 2451549.5   # JD of new moon 2000-Jan-06
+_NEW_MOON_JD_REF = 2451549.5  # JD of new moon 2000-Jan-06
 
 # J2000.0 epoch for Julian date
 _J2000_JD = 2451545.0
@@ -43,40 +43,40 @@ _HORA_SEQUENCE = ["SUN", "VENUS", "MERCURY", "MOON", "SATURN", "JUPITER", "MARS"
 
 # Planetary hours as beneficial (from chronobiology / astrological tradition)
 _HORA_CHRONOBIOLOGY: Dict[str, Dict[str, str]] = {
-    "SUN":     {
-        "optimal_activity":   "Cardiovascular exercise, high-visibility work, leadership",
-        "avoid":              "Late-night activities; melatonin disruption",
-        "circadian_phase":    "midday_peak",
+    "SUN": {
+        "optimal_activity": "Cardiovascular exercise, high-visibility work, leadership",
+        "avoid": "Late-night activities; melatonin disruption",
+        "circadian_phase": "midday_peak",
     },
-    "MOON":    {
-        "optimal_activity":   "Rest, hydration, emotional processing, recovery sleep",
-        "avoid":              "Stimulants, surgery near full moon (coagulation studies)",
-        "circadian_phase":    "nocturnal_rest",
+    "MOON": {
+        "optimal_activity": "Rest, hydration, emotional processing, recovery sleep",
+        "avoid": "Stimulants, surgery near full moon (coagulation studies)",
+        "circadian_phase": "nocturnal_rest",
     },
-    "MARS":    {
-        "optimal_activity":   "Peak physical output, athletic training, surgical procedures",
-        "avoid":              "Anti-coagulation therapy (inflammatory cascade elevated)",
-        "circadian_phase":    "early_morning_cortisol_peak",
+    "MARS": {
+        "optimal_activity": "Peak physical output, athletic training, surgical procedures",
+        "avoid": "Anti-coagulation therapy (inflammatory cascade elevated)",
+        "circadian_phase": "early_morning_cortisol_peak",
     },
     "MERCURY": {
-        "optimal_activity":   "Cognitive work, medication dosing for CNS conditions",
-        "avoid":              "Monotonous tasks; neurotransmitter sensitivity elevated",
-        "circadian_phase":    "mid_morning_alertness",
+        "optimal_activity": "Cognitive work, medication dosing for CNS conditions",
+        "avoid": "Monotonous tasks; neurotransmitter sensitivity elevated",
+        "circadian_phase": "mid_morning_alertness",
     },
     "JUPITER": {
-        "optimal_activity":   "Liver-metabolised drug dosing, digestion-sensitive treatments",
-        "avoid":              "Overconsumption; hepatic enzymes at cyclic peak",
-        "circadian_phase":    "late_morning_metabolic_peak",
+        "optimal_activity": "Liver-metabolised drug dosing, digestion-sensitive treatments",
+        "avoid": "Overconsumption; hepatic enzymes at cyclic peak",
+        "circadian_phase": "late_morning_metabolic_peak",
     },
-    "VENUS":   {
-        "optimal_activity":   "Social engagement, hormonal therapies, aesthetic procedures",
-        "avoid":              "Cortisol-spiking activities; immune modulation sensitive",
-        "circadian_phase":    "afternoon_social",
+    "VENUS": {
+        "optimal_activity": "Social engagement, hormonal therapies, aesthetic procedures",
+        "avoid": "Cortisol-spiking activities; immune modulation sensitive",
+        "circadian_phase": "afternoon_social",
     },
-    "SATURN":  {
-        "optimal_activity":   "Detox regimens, bone/joint therapies, discipline practices",
-        "avoid":              "High-impact exercise in elderly; cortisol nadir = injury risk",
-        "circadian_phase":    "evening_wind_down",
+    "SATURN": {
+        "optimal_activity": "Detox regimens, bone/joint therapies, discipline practices",
+        "avoid": "High-impact exercise in elderly; cortisol nadir = injury risk",
+        "circadian_phase": "evening_wind_down",
     },
 }
 
@@ -86,16 +86,46 @@ _HORA_CHRONOBIOLOGY: Dict[str, Dict[str, str]] = {
 # Months: 1=Jan … 12=Dec
 _BIRTH_MONTH_RISK: Dict[str, List[float]] = {
     "schizophrenia": [
-        1.06, 1.05, 1.04, 1.02, 1.00, 0.98,   # Jan-Jun: winter-spring risk elevated
-        0.96, 0.96, 0.97, 0.98, 1.01, 1.04,   # Jul-Dec: summer low, recovering
+        1.06,
+        1.05,
+        1.04,
+        1.02,
+        1.00,
+        0.98,  # Jan-Jun: winter-spring risk elevated
+        0.96,
+        0.96,
+        0.97,
+        0.98,
+        1.01,
+        1.04,  # Jul-Dec: summer low, recovering
     ],
     "multiple_sclerosis": [
-        0.96, 0.97, 0.98, 0.99, 1.05, 1.04,   # May birth highest
-        1.02, 1.01, 0.99, 0.97, 0.96, 0.96,
+        0.96,
+        0.97,
+        0.98,
+        0.99,
+        1.05,
+        1.04,  # May birth highest
+        1.02,
+        1.01,
+        0.99,
+        0.97,
+        0.96,
+        0.96,
     ],
     "atopic_disease": [
-        1.04, 1.03, 1.02, 1.00, 0.97, 0.95,   # Oct-Feb elevated, Apr-Jun lower
-        0.96, 0.98, 1.01, 1.05, 1.04, 1.04,
+        1.04,
+        1.03,
+        1.02,
+        1.00,
+        0.97,
+        0.95,  # Oct-Feb elevated, Apr-Jun lower
+        0.96,
+        0.98,
+        1.01,
+        1.05,
+        1.04,
+        1.04,
     ],
 }
 
@@ -108,6 +138,7 @@ _BIRTH_MONTH_COMPOSITE_RISK: List[float] = [
 
 
 # ─── Helper: Julian Date ──────────────────────────────────────────────────────
+
 
 def _date_to_jd(d: date) -> float:
     """Convert a date to Julian Date (approximate, noon)."""
@@ -122,6 +153,7 @@ def _date_to_jd(d: date) -> float:
 
 
 # ─── 1. Lunar Phase Health Modifier ──────────────────────────────────────────
+
 
 def compute_lunar_phase(target_date: date) -> Dict[str, Any]:
     """
@@ -153,8 +185,8 @@ def compute_lunar_phase(target_date: date) -> Dict[str, Any]:
     """
     jd = _date_to_jd(target_date)
     days_since_ref = jd - _NEW_MOON_JD_REF
-    cycle_pos      = days_since_ref % _LUNAR_SYNODIC
-    phase_deg      = (cycle_pos / _LUNAR_SYNODIC) * 360.0
+    cycle_pos = days_since_ref % _LUNAR_SYNODIC
+    phase_deg = (cycle_pos / _LUNAR_SYNODIC) * 360.0
 
     # Illumination (cos curve centred on full moon at 180°)
     illumination = (1.0 - math.cos(math.radians(phase_deg))) / 2.0
@@ -184,25 +216,26 @@ def compute_lunar_phase(target_date: date) -> Dict[str, Any]:
     # Sleep quality description
     if illumination > 0.85:
         sleep_q = "Disrupted (peak lunar illumination — melatonin suppressed)"
-        notes   = "Full moon phase: δ-wave sleep reduced 30%, melatonin suppressed."
+        notes = "Full moon phase: δ-wave sleep reduced 30%, melatonin suppressed."
     elif illumination < 0.15:
         sleep_q = "Optimal (new moon — deepest NREM sleep)"
-        notes   = "New moon phase: deepest restorative sleep cycle documented."
+        notes = "New moon phase: deepest restorative sleep cycle documented."
     else:
         sleep_q = "Normal"
-        notes   = "Waxing/waning phase: moderate sleep quality."
+        notes = "Waxing/waning phase: moderate sleep quality."
 
     return {
-        "phase_degrees":    round(phase_deg, 2),
-        "phase_name":       phase_name,
+        "phase_degrees": round(phase_deg, 2),
+        "phase_name": phase_name,
         "illumination_pct": round(illumination, 4),
-        "health_modifier":  health_mod,
-        "sleep_quality":    sleep_q,
-        "notes":            notes,
+        "health_modifier": health_mod,
+        "sleep_quality": sleep_q,
+        "notes": notes,
     }
 
 
 # ─── 2. Birth Month Disease Risk ─────────────────────────────────────────────
+
 
 def compute_birth_month_risk(
     birth_month: int,
@@ -242,40 +275,41 @@ def compute_birth_month_risk(
         m = ((m - 1 + 6) % 12) + 1
 
     idx = m - 1  # 0-indexed
-    schiz_rr   = _BIRTH_MONTH_RISK["schizophrenia"][idx]
-    ms_rr      = _BIRTH_MONTH_RISK["multiple_sclerosis"][idx]
-    atopy_rr   = _BIRTH_MONTH_RISK["atopic_disease"][idx]
-    composite  = _BIRTH_MONTH_COMPOSITE_RISK[idx]
+    schiz_rr = _BIRTH_MONTH_RISK["schizophrenia"][idx]
+    ms_rr = _BIRTH_MONTH_RISK["multiple_sclerosis"][idx]
+    atopy_rr = _BIRTH_MONTH_RISK["atopic_disease"][idx]
+    composite = _BIRTH_MONTH_COMPOSITE_RISK[idx]
 
     if composite >= 1.03:
         risk_level = "ELEVATED"
-        mechanism  = "Winter/early-spring birth: gestational Vit-D deficiency + viral load."
+        mechanism = "Winter/early-spring birth: gestational Vit-D deficiency + viral load."
     elif composite <= 0.97:
         risk_level = "LOW"
-        mechanism  = "Summer birth: optimal gestational UV exposure, lower viral burden."
+        mechanism = "Summer birth: optimal gestational UV exposure, lower viral burden."
     else:
         risk_level = "AVERAGE"
-        mechanism  = "Seasonal developmental effects moderate; no dominant risk pathway."
+        mechanism = "Seasonal developmental effects moderate; no dominant risk pathway."
 
     # Health modifier: deviation from 1.0 baseline, scaled to ±0.03
     # composite=1.06 → +0.03; composite=0.96 → −0.03
-    deviation   = composite - 1.0
-    health_mod  = round(max(-0.03, min(0.03, deviation * 0.5)), 5)
+    deviation = composite - 1.0
+    health_mod = round(max(-0.03, min(0.03, deviation * 0.5)), 5)
 
     return {
-        "birth_month":                birth_month,
-        "hemisphere_adjusted_month":  m,
-        "schizophrenia_rr":           schiz_rr,
-        "ms_rr":                      ms_rr,
-        "atopic_disease_rr":          atopy_rr,
-        "composite_risk_rr":          composite,
-        "risk_level":                 risk_level,
-        "primary_mechanism":          mechanism,
-        "health_modifier":            health_mod,
+        "birth_month": birth_month,
+        "hemisphere_adjusted_month": m,
+        "schizophrenia_rr": schiz_rr,
+        "ms_rr": ms_rr,
+        "atopic_disease_rr": atopy_rr,
+        "composite_risk_rr": composite,
+        "risk_level": risk_level,
+        "primary_mechanism": mechanism,
+        "health_modifier": health_mod,
     }
 
 
 # ─── 3. Chronotherapy Hora Hook ──────────────────────────────────────────────
+
 
 def compute_hora_chronotherapy(
     target_datetime: datetime,
@@ -309,16 +343,23 @@ def compute_hora_chronotherapy(
         }
     """
     # Weekday mapping to day-lord (Python weekday: 0=Mon … 6=Sun)
-    _DAY_LORDS = {0: "MOON", 1: "MARS", 2: "MERCURY",
-                  3: "JUPITER", 4: "VENUS", 5: "SATURN", 6: "SUN"}
+    _DAY_LORDS = {
+        0: "MOON",
+        1: "MARS",
+        2: "MERCURY",
+        3: "JUPITER",
+        4: "VENUS",
+        5: "SATURN",
+        6: "SUN",
+    }
 
-    weekday   = target_datetime.weekday()
-    day_lord  = _DAY_LORDS.get(weekday, "SUN")
+    weekday = target_datetime.weekday()
+    day_lord = _DAY_LORDS.get(weekday, "SUN")
 
     # Compute hora number (1-24)
     hour_of_day = target_datetime.hour + target_datetime.minute / 60.0
     hours_since_sunrise = (hour_of_day - birth_sunrise_hour) % 24.0
-    hora_number = int(hours_since_sunrise) + 1   # 1-indexed
+    hora_number = int(hours_since_sunrise) + 1  # 1-indexed
 
     # Find starting hora index from day_lord
     try:
@@ -327,38 +368,41 @@ def compute_hora_chronotherapy(
         day_lord_idx = 0
 
     # Hora planet: offset by hora_number - 1 from day_lord in Chaldean sequence
-    hora_idx    = (day_lord_idx + hora_number - 1) % 7
+    hora_idx = (day_lord_idx + hora_number - 1) % 7
     hora_planet = _HORA_SEQUENCE[hora_idx]
 
     # Retrieve chronotherapy data
     chrono = _HORA_CHRONOBIOLOGY.get(hora_planet, {})
-    optimal   = chrono.get("optimal_activity", "General activities")
-    avoid     = chrono.get("avoid", "Contrary activities")
-    circ_ph   = chrono.get("circadian_phase", "unknown")
+    optimal = chrono.get("optimal_activity", "General activities")
+    avoid = chrono.get("avoid", "Contrary activities")
+    circ_ph = chrono.get("circadian_phase", "unknown")
 
-    science_note = (f"Hour of {hora_planet} correlates with the {circ_ph} circadian phase. "
-                    f"Chronobiology research documents hormonal/neurotransmitter patterns "
-                    f"aligned with this temporal window.")
+    science_note = (
+        f"Hour of {hora_planet} correlates with the {circ_ph} circadian phase. "
+        f"Chronobiology research documents hormonal/neurotransmitter patterns "
+        f"aligned with this temporal window."
+    )
 
     return {
-        "hora_planet":      hora_planet,
-        "hora_number":      hora_number,
-        "day_lord":         day_lord,
-        "circadian_phase":  circ_ph,
+        "hora_planet": hora_planet,
+        "hora_number": hora_number,
+        "day_lord": day_lord,
+        "circadian_phase": circ_ph,
         "optimal_activity": optimal,
-        "avoid":            avoid,
-        "science_note":     science_note,
+        "avoid": avoid,
+        "science_note": science_note,
     }
 
 
 # ─── Convenience wrapper ──────────────────────────────────────────────────────
 
+
 def compute_all_science_signals(
-    target_date:   date,
-    birth_month:   int,
-    hemisphere:    str = "north",
-    target_dt:     Optional[datetime] = None,
-    sunrise_hour:  float = 6.0,
+    target_date: date,
+    birth_month: int,
+    hemisphere: str = "north",
+    target_dt: Optional[datetime] = None,
+    sunrise_hour: float = 6.0,
 ) -> Dict[str, Any]:
     """
     Compute all three science signals in one call.

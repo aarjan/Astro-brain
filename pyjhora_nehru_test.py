@@ -10,15 +10,16 @@ API conventions discovered:
   - sudarshana: (jd, place, dob)
   - navamsa_chart/dasamsa_chart: (planet_positions_in_rasi)
 """
+
+import inspect
 import json
 import traceback
-import inspect
 from datetime import datetime
 
-from jhora.panchanga import drik
 from jhora import utils as jhora_utils
+from jhora.panchanga import drik
 
-place = drik.Place('Allahabad', 25.4358, 81.8463, 5.5)
+place = drik.Place("Allahabad", 25.4358, 81.8463, 5.5)
 year, month, day = 1889, 11, 14
 dob = (year, month, day)
 tob = (23, 26, 0)
@@ -26,14 +27,16 @@ jd = jhora_utils.julian_day_number(dob, tob)
 
 output = []
 
+
 def log(section, data):
-    output.append(f"\n{'='*60}")
+    output.append(f"\n{'=' * 60}")
     output.append(f"  {section}")
-    output.append(f"{'='*60}")
+    output.append(f"{'=' * 60}")
     if isinstance(data, (dict, list)):
         output.append(json.dumps(data, indent=2, default=str))
     else:
         output.append(str(data))
+
 
 log("Julian Day", jd)
 log("Place object", repr(place))
@@ -54,8 +57,12 @@ try:
 except Exception as e:
     log("Ascendant", f"FAILED: {e}")
 
-for name, fn in [("Tithi", "tithi"), ("Nakshatra", "nakshatra"),
-                 ("Yoga", "yogam"), ("Karana", "karana")]:
+for name, fn in [
+    ("Tithi", "tithi"),
+    ("Nakshatra", "nakshatra"),
+    ("Yoga", "yogam"),
+    ("Karana", "karana"),
+]:
     try:
         result = getattr(drik, fn)(jd, place)
         log(name, result)
@@ -74,6 +81,7 @@ except Exception as e:
 rasi_chart = None
 try:
     from jhora.horoscope.chart import charts
+
     rasi_chart = charts.rasi_chart(jd, place)
     log("Rasi Chart (D1)", rasi_chart)
 except Exception as e:
@@ -102,6 +110,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import strength
+
     sb = strength.shad_bala(jd, place)
     log("Shadbala", sb)
 except Exception as e:
@@ -118,6 +127,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import ashtakavarga
+
     if rasi_chart is not None:
         av = ashtakavarga.get_ashtaka_varga(rasi_chart)
         log("Ashtakavarga", av)
@@ -131,6 +141,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.dhasa.graha import vimsottari
+
     vd = vimsottari.get_vimsottari_dhasa_bhukthi(jd, place)
     log("Vimshottari Dasha", vd)
 except Exception as e:
@@ -139,28 +150,43 @@ except Exception as e:
 # ===================================================================
 # F: Graha Dashas  — auto-detect (jd, place) vs (dob, tob, place)
 # ===================================================================
-graha_dashas = ['buddhi_gathi', 'kaala', 'karaka', 'naisargika',
-                'shastihayani', 'yoga_vimsottari', 'tithi_ashtottari',
-                'tithi_yogini', 'saptharishi_nakshathra', 'ashtottari',
-                'yogini', 'shodasottari', 'dwadasottari', 'dwisatpathi',
-                'panchottari', 'sataatbika', 'chathuraaseethi_sama',
-                'shattrimsa_sama', 'tara']
+graha_dashas = [
+    "buddhi_gathi",
+    "kaala",
+    "karaka",
+    "naisargika",
+    "shastihayani",
+    "yoga_vimsottari",
+    "tithi_ashtottari",
+    "tithi_yogini",
+    "saptharishi_nakshathra",
+    "ashtottari",
+    "yogini",
+    "shodasottari",
+    "dwadasottari",
+    "dwisatpathi",
+    "panchottari",
+    "sataatbika",
+    "chathuraaseethi_sama",
+    "shattrimsa_sama",
+    "tara",
+]
 
 for dasha_name in graha_dashas:
     try:
-        mod = __import__(f'jhora.horoscope.dhasa.graha.{dasha_name}', fromlist=[dasha_name])
+        mod = __import__(f"jhora.horoscope.dhasa.graha.{dasha_name}", fromlist=[dasha_name])
         fn = None
-        for candidate in ['get_dhasa_bhukthi', 'get_dhasa_antardhasa']:
+        for candidate in ["get_dhasa_bhukthi", "get_dhasa_antardhasa"]:
             if hasattr(mod, candidate):
                 fn = getattr(mod, candidate)
                 break
         if fn is None:
-            funcs = [f for f in dir(mod) if 'dhasa' in f.lower() or 'bhukthi' in f.lower()]
+            funcs = [f for f in dir(mod) if "dhasa" in f.lower() or "bhukthi" in f.lower()]
             log(f"Graha Dasha: {dasha_name}", f"Available functions: {funcs}")
             continue
         sig = inspect.signature(fn)
         params = list(sig.parameters.keys())
-        if len(params) >= 1 and params[0] == 'dob':
+        if len(params) >= 1 and params[0] == "dob":
             result = fn(dob, tob, place)
         else:
             result = fn(jd, place)
@@ -171,27 +197,45 @@ for dasha_name in graha_dashas:
 # ===================================================================
 # G: Rasi Dashas  — auto-detect (jd, place) vs (dob, tob, place)
 # ===================================================================
-rasi_dashas = ['chakra', 'kendradhi_rasi', 'sthira', 'varnada',
-               'yogardha', 'paryaaya', 'sandhya', 'tara_lagna',
-               'lagnamsaka', 'narayana', 'chara', 'brahma', 'shoola',
-               'sudasa', 'drig', 'nirayana', 'mandooka', 'padhanadhamsa',
-               'navamsa', 'trikona', 'moola']
+rasi_dashas = [
+    "chakra",
+    "kendradhi_rasi",
+    "sthira",
+    "varnada",
+    "yogardha",
+    "paryaaya",
+    "sandhya",
+    "tara_lagna",
+    "lagnamsaka",
+    "narayana",
+    "chara",
+    "brahma",
+    "shoola",
+    "sudasa",
+    "drig",
+    "nirayana",
+    "mandooka",
+    "padhanadhamsa",
+    "navamsa",
+    "trikona",
+    "moola",
+]
 
 for dasha_name in rasi_dashas:
     try:
-        mod = __import__(f'jhora.horoscope.dhasa.raasi.{dasha_name}', fromlist=[dasha_name])
+        mod = __import__(f"jhora.horoscope.dhasa.raasi.{dasha_name}", fromlist=[dasha_name])
         fn = None
-        for candidate in ['get_dhasa_antardhasa', 'get_dhasa_bhukthi']:
+        for candidate in ["get_dhasa_antardhasa", "get_dhasa_bhukthi"]:
             if hasattr(mod, candidate):
                 fn = getattr(mod, candidate)
                 break
         if fn is None:
-            funcs = [f for f in dir(mod) if 'dhasa' in f.lower() or 'bhukthi' in f.lower()]
+            funcs = [f for f in dir(mod) if "dhasa" in f.lower() or "bhukthi" in f.lower()]
             log(f"Rasi Dasha: {dasha_name}", f"Available functions: {funcs}")
             continue
         sig = inspect.signature(fn)
         params = list(sig.parameters.keys())
-        if len(params) >= 1 and params[0] == 'dob':
+        if len(params) >= 1 and params[0] == "dob":
             result = fn(dob, tob, place)
         else:
             result = fn(jd, place)
@@ -204,6 +248,7 @@ for dasha_name in rasi_dashas:
 # ===================================================================
 try:
     from jhora.horoscope.dhasa import sudharsana_chakra
+
     sc = sudharsana_chakra.sudharsana_chakra_dhasa_for_divisional_chart(jd, place, dob)
     log("Sudarshana Chakra Dasha", sc)
 except Exception as e:
@@ -214,11 +259,23 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import sphuta
-    sphuta_list = ['tri_sphuta', 'chatur_sphuta', 'pancha_sphuta',
-                   'prana_sphuta', 'deha_sphuta', 'mrityu_sphuta',
-                   'sookshma_tri_sphuta', 'beeja_sphuta', 'kshetra_sphuta',
-                   'tithi_sphuta', 'yoga_sphuta', 'yogi_sphuta',
-                   'avayogi_sphuta', 'rahu_tithi_sphuta']
+
+    sphuta_list = [
+        "tri_sphuta",
+        "chatur_sphuta",
+        "pancha_sphuta",
+        "prana_sphuta",
+        "deha_sphuta",
+        "mrityu_sphuta",
+        "sookshma_tri_sphuta",
+        "beeja_sphuta",
+        "kshetra_sphuta",
+        "tithi_sphuta",
+        "yoga_sphuta",
+        "yogi_sphuta",
+        "avayogi_sphuta",
+        "rahu_tithi_sphuta",
+    ]
     for sp in sphuta_list:
         if hasattr(sphuta, sp):
             try:
@@ -236,20 +293,39 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import yoga
-    yoga_funcs = [f for f in dir(yoga) if not f.startswith('_') and callable(getattr(yoga, f, None))]
+
+    yoga_funcs = [
+        f for f in dir(yoga) if not f.startswith("_") and callable(getattr(yoga, f, None))
+    ]
     log("Yoga module: callable functions (first 50)", yoga_funcs[:50])
     log("Yoga module: total callable functions", len(yoga_funcs))
 
-    test_yogas = ['gaja_kesari_yoga', 'amala_yoga', 'lakshmi_yoga',
-        'saraswathi_yoga', 'chandra_mangala_yoga', 'budha_yoga',
-        'vesi_yoga', 'vosi_yoga', 'adhi_yoga', 'ruchaka_yoga',
-        'bhadra_yoga', 'sasa_yoga', 'hamsa_yoga', 'maalavya_yoga',
-        'dhana_yoga', 'dharidhra_yoga', 'raja_yoga',
-        'kemadruma_yoga', 'parijatha_yoga', 'siva_yoga']
+    test_yogas = [
+        "gaja_kesari_yoga",
+        "amala_yoga",
+        "lakshmi_yoga",
+        "saraswathi_yoga",
+        "chandra_mangala_yoga",
+        "budha_yoga",
+        "vesi_yoga",
+        "vosi_yoga",
+        "adhi_yoga",
+        "ruchaka_yoga",
+        "bhadra_yoga",
+        "sasa_yoga",
+        "hamsa_yoga",
+        "maalavya_yoga",
+        "dhana_yoga",
+        "dharidhra_yoga",
+        "raja_yoga",
+        "kemadruma_yoga",
+        "parijatha_yoga",
+        "siva_yoga",
+    ]
 
     for yname in test_yogas:
         found = False
-        jdp = f'{yname}_from_jd_place'
+        jdp = f"{yname}_from_jd_place"
         if hasattr(yoga, jdp):
             try:
                 result = getattr(yoga, jdp)(jd, place)
@@ -259,7 +335,7 @@ try:
                 log(f"Yoga: {yname}", f"FAILED ({jdp}): {e}")
                 found = True
         if not found:
-            ppos = f'{yname}_from_planet_positions'
+            ppos = f"{yname}_from_planet_positions"
             if hasattr(yoga, ppos) and rasi_chart is not None:
                 try:
                     result = getattr(yoga, ppos)(rasi_chart)
@@ -278,6 +354,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import raja_yoga
+
     ry = raja_yoga.get_raja_yoga_details(jd, place)
     log("Raja Yoga Details", ry)
 except Exception as e:
@@ -288,7 +365,10 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import dosha
-    dosha_funcs = [f for f in dir(dosha) if not f.startswith('_') and callable(getattr(dosha, f, None))]
+
+    dosha_funcs = [
+        f for f in dir(dosha) if not f.startswith("_") and callable(getattr(dosha, f, None))
+    ]
     log("Dosha module functions", dosha_funcs)
 
     # get_dosha_details(jd, place)
@@ -299,8 +379,14 @@ try:
         log("Dosha Details", f"FAILED: {e}")
 
     # 1-arg doshas that take house_to_planet_list
-    for dname in ['kala_sarpa', 'pitru_dosha', 'ghata', 'shrapit',
-                  'ganda_moola', 'guru_chandala_dosha']:
+    for dname in [
+        "kala_sarpa",
+        "pitru_dosha",
+        "ghata",
+        "shrapit",
+        "ganda_moola",
+        "guru_chandala_dosha",
+    ]:
         if hasattr(dosha, dname):
             try:
                 result = getattr(dosha, dname)(rasi_chart)
@@ -309,7 +395,7 @@ try:
                 log(f"Dosha: {dname}", f"FAILED: {e}")
 
     # manglik / kalathra take (planet_positions)
-    for dname in ['manglik', 'kalathra']:
+    for dname in ["manglik", "kalathra"]:
         if hasattr(dosha, dname) and rasi_chart is not None:
             try:
                 result = getattr(dosha, dname)(rasi_chart)
@@ -324,6 +410,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import arudhas
+
     if rasi_chart is not None:
         ar = arudhas.bhava_arudhas(rasi_chart)
         log("Bhava Arudhas", ar)
@@ -337,6 +424,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.chart import house
+
     if rasi_chart is not None:
         try:
             ck = house.chara_karakas(rasi_chart)
@@ -361,7 +449,12 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.match import compatibility
-    comp_funcs = [f for f in dir(compatibility) if not f.startswith('_') and callable(getattr(compatibility, f, None))]
+
+    comp_funcs = [
+        f
+        for f in dir(compatibility)
+        if not f.startswith("_") and callable(getattr(compatibility, f, None))
+    ]
     log("Compatibility module functions", comp_funcs)
 except Exception as e:
     log("COMPATIBILITY", f"FAILED: {e}")
@@ -371,6 +464,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.prediction import general as pred_general
+
     pred = pred_general.get_prediction_details(jd, place)
     log("Prediction Details", pred)
 except Exception as e:
@@ -381,6 +475,7 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.prediction import longevity as pred_longevity
+
     lon_result = pred_longevity.life_span_range(jd, place)
     log("Longevity (Prediction)", lon_result)
 except Exception as e:
@@ -391,7 +486,12 @@ except Exception as e:
 # ===================================================================
 try:
     from jhora.horoscope.transit import tajaka_yoga
-    tajaka_funcs = [f for f in dir(tajaka_yoga) if not f.startswith('_') and callable(getattr(tajaka_yoga, f, None))]
+
+    tajaka_funcs = [
+        f
+        for f in dir(tajaka_yoga)
+        if not f.startswith("_") and callable(getattr(tajaka_yoga, f, None))
+    ]
     log("Tajaka Yoga functions", tajaka_funcs)
 except Exception as e:
     log("Tajaka Yoga", f"FAILED: {e}")

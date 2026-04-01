@@ -19,68 +19,69 @@ Three Pillar Rule:
   - Suppressed: 1 or 2 pillars strong but one suppressed by malefic contact.
     Massive Dasha+Transit energy CAN override delay at maturity.
 """
-from __future__ import annotations
-from typing import Dict, List, Optional, Tuple
 
+from __future__ import annotations
+
+from typing import Dict, List, Optional, Tuple
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 
 # Research: 0.55 required for "securely promised"; 0.45-0.55 = grey zone
-PILLAR_STRENGTH_THRESHOLD = 0.55   # >= 0.55 = "strong" pillar
-PILLAR_GREY_ZONE = (0.45, 0.55)    # "possible but constrained / delayed"
+PILLAR_STRENGTH_THRESHOLD = 0.55  # >= 0.55 = "strong" pillar
+PILLAR_GREY_ZONE = (0.45, 0.55)  # "possible but constrained / delayed"
 
 # Domain-specific promise thresholds (SAV-based classical proxy)
 # Marriage = 19 SAV minimum (lowest), Career = 36 SAV minimum (highest)
 DOMAIN_PROMISE_THRESHOLD: Dict[str, float] = {
-    "marriage":  0.45,   # low baseline; can manifest with conscious effort
-    "career":    0.60,   # demands maximum unobstructed structural promise
-    "finance":   0.55,   # standard
-    "health":    0.50,   # health promise is mostly structural
+    "marriage": 0.45,  # low baseline; can manifest with conscious effort
+    "career": 0.60,  # demands maximum unobstructed structural promise
+    "finance": 0.55,  # standard
+    "health": 0.50,  # health promise is mostly structural
     "spiritual": 0.50,
-    "children":  0.50,
-    "siblings":  0.50,
-    "mother":    0.50,
-    "father":    0.50,
-    "property":  0.55,
+    "children": 0.50,
+    "siblings": 0.50,
+    "mother": 0.50,
+    "father": 0.50,
+    "property": 0.55,
 }
 
 # Individual pillar shadbala thresholds
 # Research: ratio > 1.2 = programmatically "strong"; < 0.8 = explicitly weak
 PILLAR_SHADBALA_STRONG = 1.2
-PILLAR_SHADBALA_WEAK   = 0.8
+PILLAR_SHADBALA_WEAK = 0.8
 
 _NATURAL_BENEFICS = {"MOON", "MERCURY", "JUPITER", "VENUS"}
 _NATURAL_MALEFICS = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
 
 # Universal Karakas per domain
 DOMAIN_KARAKA: Dict[str, str] = {
-    "marriage":  "VENUS",
-    "career":    "SATURN",
-    "finance":   "JUPITER",
-    "health":    "SUN",
+    "marriage": "VENUS",
+    "career": "SATURN",
+    "finance": "JUPITER",
+    "health": "SUN",
     "spiritual": "KETU",
-    "children":  "JUPITER",
-    "siblings":  "MARS",
-    "mother":    "MOON",
-    "father":    "SUN",
-    "property":  "MARS",
+    "children": "JUPITER",
+    "siblings": "MARS",
+    "mother": "MOON",
+    "father": "SUN",
+    "property": "MARS",
 }
 
 # Domain → primary house
 DOMAIN_PRIMARY_HOUSE: Dict[str, int] = {
-    "marriage":  7,
-    "career":    10,
-    "finance":   2,
-    "health":    1,
+    "marriage": 7,
+    "career": 10,
+    "finance": 2,
+    "health": 1,
     "spiritual": 9,
-    "children":  5,
-    "siblings":  3,
-    "mother":    4,
-    "father":    9,
-    "property":  4,
+    "children": 5,
+    "siblings": 3,
+    "mother": 4,
+    "father": 9,
+    "property": 4,
 }
 
-_KENDRA  = {1, 4, 7, 10}
+_KENDRA = {1, 4, 7, 10}
 _TRIKONA = {1, 5, 9}
 _DUSTHANA = {6, 8, 12}
 _UPACHAYA = {3, 6, 10, 11}
@@ -88,11 +89,14 @@ _UPACHAYA = {3, 6, 10, 11}
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
-def _score_bhava(planet_houses: Dict[str, int],
-                 house_lords: Dict[int, str],
-                 shadbala_ratios: Dict[str, float],
-                 domain_house: int,
-                 planet_lons: Optional[Dict[str, float]] = None) -> float:
+
+def _score_bhava(
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
+    domain_house: int,
+    planet_lons: Optional[Dict[str, float]] = None,
+) -> float:
     """
     Bhava (House itself) strength.
     Considers: planets occupying it, lord strength, and absence of heavy affliction.
@@ -123,16 +127,22 @@ def _score_bhava(planet_houses: Dict[str, int],
     elif lord_house in _DUSTHANA:
         location_score = 0.25
 
-    score = (lord_strength * 0.5 + location_score * 0.3
-             + min(0.2, benefic_bonus) - min(0.2, malefic_penalty))
+    score = (
+        lord_strength * 0.5
+        + location_score * 0.3
+        + min(0.2, benefic_bonus)
+        - min(0.2, malefic_penalty)
+    )
     return max(0.0, min(1.0, score))
 
 
-def _score_bhavesha(house_lords: Dict[int, str],
-                    shadbala_ratios: Dict[str, float],
-                    planet_houses: Dict[str, int],
-                    domain_house: int,
-                    vargas: Optional[Dict[str, Dict]] = None) -> float:
+def _score_bhavesha(
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    domain_house: int,
+    vargas: Optional[Dict[str, Dict]] = None,
+) -> float:
     """
     Bhavesha (House Lord) strength — D1 quantity + D9 quality.
     """
@@ -141,7 +151,7 @@ def _score_bhavesha(house_lords: Dict[int, str],
         return 0.3
 
     d1_strength = shadbala_ratios.get(lord, 0.5)
-    lord_house   = planet_houses.get(lord, 0)
+    lord_house = planet_houses.get(lord, 0)
 
     # House placement bonus/penalty
     if lord_house in _KENDRA or lord_house in _TRIKONA:
@@ -184,17 +194,19 @@ def _score_bhavesha(house_lords: Dict[int, str],
     return max(0.0, min(1.0, score))
 
 
-def _score_karaka(domain: str,
-                  shadbala_ratios: Dict[str, float],
-                  planet_houses: Dict[str, int],
-                  planet_lons: Optional[Dict[str, float]] = None,
-                  vargas: Optional[Dict[str, Dict]] = None) -> float:
+def _score_karaka(
+    domain: str,
+    shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Optional[Dict[str, float]] = None,
+    vargas: Optional[Dict[str, Dict]] = None,
+) -> float:
     """
     Karaka (Universal Significator) strength for domain.
     """
     karaka = DOMAIN_KARAKA.get(domain, "JUPITER")
     k_strength = shadbala_ratios.get(karaka, 0.5)
-    k_house    = planet_houses.get(karaka, 0)
+    k_house = planet_houses.get(karaka, 0)
 
     if k_house in _KENDRA or k_house in _TRIKONA:
         placement_score = 0.80
@@ -221,6 +233,7 @@ def _score_karaka(domain: str,
 
 
 # ─── Core Three Pillar Rule ───────────────────────────────────────────────────
+
 
 def compute_promise(
     domain: str,
@@ -251,22 +264,27 @@ def compute_promise(
     """
     domain_house = DOMAIN_PRIMARY_HOUSE.get(domain, 10)
 
-    bhava_score    = _score_bhava(planet_houses, house_lords, shadbala_ratios,
-                                  domain_house, planet_lons)
-    bhavesha_score = _score_bhavesha(house_lords, shadbala_ratios, planet_houses,
-                                     domain_house, vargas)
-    karaka_score   = _score_karaka(domain, shadbala_ratios, planet_houses,
-                                   planet_lons, vargas)
+    bhava_score = _score_bhava(
+        planet_houses, house_lords, shadbala_ratios, domain_house, planet_lons
+    )
+    bhavesha_score = _score_bhavesha(
+        house_lords, shadbala_ratios, planet_houses, domain_house, vargas
+    )
+    karaka_score = _score_karaka(domain, shadbala_ratios, planet_houses, planet_lons, vargas)
 
     # Domain-specific threshold (Research: marriage lowest, career highest)
     _domain_thresh = DOMAIN_PROMISE_THRESHOLD.get(domain, PILLAR_STRENGTH_THRESHOLD)
 
-    strong_count = sum(1 for s in [bhava_score, bhavesha_score, karaka_score]
-                       if s >= _domain_thresh)
+    strong_count = sum(
+        1 for s in [bhava_score, bhavesha_score, karaka_score] if s >= _domain_thresh
+    )
 
     # Grey zone: pillars in [0.45, 0.55) count as "borderline"
-    grey_count = sum(1 for s in [bhava_score, bhavesha_score, karaka_score]
-                     if PILLAR_GREY_ZONE[0] <= s < _domain_thresh)
+    grey_count = sum(
+        1
+        for s in [bhava_score, bhavesha_score, karaka_score]
+        if PILLAR_GREY_ZONE[0] <= s < _domain_thresh
+    )
 
     if strong_count == 3:
         promise_pct = 100
@@ -286,7 +304,7 @@ def compute_promise(
 
     # Check for NBRY / Upachaya masquerade (suppressed, not truly denied)
     suppressed = False
-    denied = (promise_pct == 0)
+    denied = promise_pct == 0
 
     if denied:
         # Check if any weak pillar planet is an NBRY planet or Upachaya malefic
@@ -320,9 +338,7 @@ def compute_promise(
         # → double negative = massive delayed success after crisis
         if lord and lord_house in _DUSTHANA:
             # Check if the lord also rules a dusthana
-            _lord_rules_dusthana = any(
-                house_lords.get(dh) == lord for dh in _DUSTHANA
-            )
+            _lord_rules_dusthana = any(house_lords.get(dh) == lord for dh in _DUSTHANA)
             # Check if lord is PLACED in a DIFFERENT dusthana than its own
             _lord_own_dusthana = [dh for dh in _DUSTHANA if house_lords.get(dh) == lord]
             _in_other_dusthana = lord_house in _DUSTHANA and lord_house not in _lord_own_dusthana
@@ -361,30 +377,42 @@ def compute_promise(
     # Promise level label
     if denied:
         promise_level = "DENIED"
-        detail = (f"All three pillars weak for {domain} (threshold {_domain_thresh:.2f}). "
-                  "No Dasha or Transit can physically manifest this event. "
-                  "Best-case: functional substitute (e.g., denied progeny → mentoring).")
+        detail = (
+            f"All three pillars weak for {domain} (threshold {_domain_thresh:.2f}). "
+            "No Dasha or Transit can physically manifest this event. "
+            "Best-case: functional substitute (e.g., denied progeny → mentoring)."
+        )
     elif suppressed:
         promise_level = "SUPPRESSED"
-        detail = (f"Promise appears denied but NBRY/Upachaya planet(s) masquerade as denial. "
-                  f"Event is highly delayed (early life struggle) but CAN break through "
-                  f"during mature Dasha activation.")
+        detail = (
+            f"Promise appears denied but NBRY/Upachaya planet(s) masquerade as denial. "
+            f"Event is highly delayed (early life struggle) but CAN break through "
+            f"during mature Dasha activation."
+        )
     elif _grey_elevated and promise_pct <= 33:
         promise_level = "GREY_ZONE"
-        detail = (f"Grey zone for {domain}: {grey_count} pillar(s) borderline (0.45-0.55). "
-                  "Possible but constrained / delayed / requires strong timing alignment.")
+        detail = (
+            f"Grey zone for {domain}: {grey_count} pillar(s) borderline (0.45-0.55). "
+            "Possible but constrained / delayed / requires strong timing alignment."
+        )
     elif promise_pct == 33:
         promise_level = "WEAK"
-        detail = (f"Only 1 of 3 pillars strong for {domain}. "
-                  "Significant delays expected. Sub-optimal results even with good Dasha.")
+        detail = (
+            f"Only 1 of 3 pillars strong for {domain}. "
+            "Significant delays expected. Sub-optimal results even with good Dasha."
+        )
     elif promise_pct == 67:
         promise_level = "MODERATE"
-        detail = (f"2 of 3 pillars strong for {domain}. "
-                  "Success after moderate effort. Dasha+Transit must both activate.")
+        detail = (
+            f"2 of 3 pillars strong for {domain}. "
+            "Success after moderate effort. Dasha+Transit must both activate."
+        )
     else:
         promise_level = "STRONG"
-        detail = (f"All 3 pillars strong for {domain}. "
-                  "Guaranteed manifestation during appropriate Dasha+Transit.")
+        detail = (
+            f"All 3 pillars strong for {domain}. "
+            "Guaranteed manifestation during appropriate Dasha+Transit."
+        )
 
     return {
         "promise_pct": promise_pct,
@@ -397,15 +425,16 @@ def compute_promise(
         "domain_threshold": _domain_thresh,
         "suppression_reasons": _suppression_reasons,
         "pillars": {
-            "bhava":    round(bhava_score,    3),
+            "bhava": round(bhava_score, 3),
             "bhavesha": round(bhavesha_score, 3),
-            "karaka":   round(karaka_score,   3),
+            "karaka": round(karaka_score, 3),
         },
         "detail": detail,
     }
 
 
 # ─── Marriage Promise ─────────────────────────────────────────────────────────
+
 
 def check_marriage_promise(
     planet_houses: Dict[str, int],
@@ -445,7 +474,7 @@ def check_marriage_promise(
 
     # ── Venus state ──────────────────────────────────────────────
     venus_strength = shadbala_ratios.get("VENUS", 0.5)
-    venus_house    = planet_houses.get("VENUS", 0)
+    venus_house = planet_houses.get("VENUS", 0)
     venus_afflicted = venus_house in _DUSTHANA or venus_strength < 0.35
 
     if venus_afflicted:
@@ -462,9 +491,9 @@ def check_marriage_promise(
 
     if ul_sign is not None:
         # Planets in UL sign
-        in_ul = [p for p, s in (
-            {p: planet_houses.get(p, -1) for p in planet_houses}
-        ).items() if False]  # we need sign-based lookup
+        in_ul = [
+            p for p, s in ({p: planet_houses.get(p, -1) for p in planet_houses}).items() if False
+        ]  # we need sign-based lookup
 
         # Use lagna-based house: UL is a sign, not a house
         # Check second from UL for marriage stability
@@ -490,8 +519,8 @@ def check_marriage_promise(
 
     # ── Female chart: Jupiter signifies husband ──────────────────
     if is_female:
-        jupiter_house     = planet_houses.get("JUPITER", 0)
-        jupiter_strength  = shadbala_ratios.get("JUPITER", 0.5)
+        jupiter_house = planet_houses.get("JUPITER", 0)
+        jupiter_strength = shadbala_ratios.get("JUPITER", 0.5)
         if jupiter_house in _DUSTHANA or jupiter_strength < 0.35:
             factors["jupiter_female"] = "afflicted"
             penalty += 0.15
@@ -511,10 +540,10 @@ def check_marriage_promise(
     # ── Denial check: ALL simultaneously severe ──────────────────
     paap_kartari = False  # TODO: implement Paap Kartari detection
     full_denial = (
-        lord_7_house in _DUSTHANA and
-        venus_afflicted and
-        lord_7_strength < 0.30 and
-        not vargas  # simplified: if D9 data absent, can't confirm fully
+        lord_7_house in _DUSTHANA
+        and venus_afflicted
+        and lord_7_strength < 0.30
+        and not vargas  # simplified: if D9 data absent, can't confirm fully
     )
 
     # ── Compute score ────────────────────────────────────────────
@@ -543,15 +572,21 @@ def check_marriage_promise(
 
 def _marriage_detail(level: str, factors: Dict) -> str:
     if level == "denied":
-        return ("Marriage structurally denied: 7th lord debilitated/combust, "
-                "Venus afflicted in D1 AND D9, no benefic relief, Paap Kartari confirmed. "
-                "Best-case: deep bond without social formality.")
+        return (
+            "Marriage structurally denied: 7th lord debilitated/combust, "
+            "Venus afflicted in D1 AND D9, no benefic relief, Paap Kartari confirmed. "
+            "Best-case: deep bond without social formality."
+        )
     elif level == "severe_delay":
-        return ("Marriage severely delayed: multiple afflictions across UL, Venus, 7th lord. "
-                "Marriage likely mid-life or later; requires exceptional Dasha activation.")
+        return (
+            "Marriage severely delayed: multiple afflictions across UL, Venus, 7th lord. "
+            "Marriage likely mid-life or later; requires exceptional Dasha activation."
+        )
     elif level == "delayed":
-        return ("Marriage delayed: one or two significant afflictions. "
-                "Occurs but with friction or after extended search period.")
+        return (
+            "Marriage delayed: one or two significant afflictions. "
+            "Occurs but with friction or after extended search period."
+        )
     elif level == "moderate":
         return "Marriage with moderate effort; reasonable timing, some challenges."
     else:
@@ -559,6 +594,7 @@ def _marriage_detail(level: str, factors: Dict) -> str:
 
 
 # ─── Career Promise ───────────────────────────────────────────────────────────
+
 
 def check_career_promise(
     planet_houses: Dict[str, int],
@@ -599,8 +635,13 @@ def check_career_promise(
     # ── Gate 2: Dharma-Karma Adhipati Yoga ──────────────────────
     lord_9 = house_lords.get(9, "")
     lord_9_house = planet_houses.get(lord_9, 0) if lord_9 else 0
-    dka_yoga = (lord_9 and lord_10 and lord_9 != lord_10 and
-                lord_9_house == lord_10_house and lord_9_house != 0)
+    dka_yoga = (
+        lord_9
+        and lord_10
+        and lord_9 != lord_10
+        and lord_9_house == lord_10_house
+        and lord_9_house != 0
+    )
     if dka_yoga:
         factors["dharma_karma_yoga"] = "present_influential_public_career_guaranteed"
         score += 0.25
@@ -608,10 +649,10 @@ def check_career_promise(
         factors["dharma_karma_yoga"] = "absent"
 
     # ── Gate 3: Sun dignity ──────────────────────────────────────
-    sun_house    = planet_houses.get("SUN", 0)
+    sun_house = planet_houses.get("SUN", 0)
     sun_strength = shadbala_ratios.get("SUN", 0.5)
-    sun_in_10    = (sun_house == 10)
-    sun_strong   = sun_strength >= 0.65
+    sun_in_10 = sun_house == 10
+    sun_strong = sun_strength >= 0.65
 
     if sun_in_10 and sun_strong:
         factors["sun_10th"] = "exalted_leadership_command"
@@ -627,19 +668,19 @@ def check_career_promise(
     if vargas:
         d10 = vargas.get("D10", {})
         if d10:
-            d10_lagna   = d10.get("lagna_sign", 0)
+            d10_lagna = d10.get("lagna_sign", 0)
             d10_planets = d10.get("planet_signs", {})
             # D10 lagna lord strength in D10
             d10_lagna_lord = house_lords.get(1, "")  # approximate
-            d10_lord_sign  = d10_planets.get(d10_lagna_lord, -1)
+            d10_lord_sign = d10_planets.get(d10_lagna_lord, -1)
             if d10_lord_sign >= 0:
                 d10_lord_house = (d10_lord_sign - d10_lagna) % 12 + 1
                 d10_benefics_in_10 = [
-                    p for p, s in d10_planets.items()
+                    p
+                    for p, s in d10_planets.items()
                     if (s - d10_lagna) % 12 + 1 == 10 and p in _NATURAL_BENEFICS
                 ]
-                d10_strong = (d10_lord_house in (_KENDRA | _TRIKONA) and
-                              len(d10_benefics_in_10) > 0)
+                d10_strong = d10_lord_house in (_KENDRA | _TRIKONA) and len(d10_benefics_in_10) > 0
 
     if d10_strong:
         factors["d10"] = "strong_massive_public_career_confirmed"
@@ -652,14 +693,14 @@ def check_career_promise(
     # ── Gate 5: Service vs Leadership ───────────────────────────
     career_type = "leadership"  # default
     if bhavabala:
-        bala_6  = bhavabala.get(6, 0.5)
+        bala_6 = bhavabala.get(6, 0.5)
         bala_10 = bhavabala.get(10, 0.5)
-        sixth_lord      = house_lords.get(6, "")
-        tenth_lord      = house_lords.get(10, "")
-        shadbala_6  = shadbala_ratios.get(sixth_lord, 0.5) if sixth_lord else 0.5
+        sixth_lord = house_lords.get(6, "")
+        tenth_lord = house_lords.get(10, "")
+        shadbala_6 = shadbala_ratios.get(sixth_lord, 0.5) if sixth_lord else 0.5
         shadbala_10 = shadbala_ratios.get(tenth_lord, 0.5) if tenth_lord else 0.5
 
-        combined_6  = bala_6  * 0.5 + shadbala_6  * 0.5
+        combined_6 = bala_6 * 0.5 + shadbala_6 * 0.5
         combined_10 = bala_10 * 0.5 + shadbala_10 * 0.5
 
         if combined_6 > combined_10:
@@ -696,17 +737,21 @@ def check_career_promise(
 def _career_detail(level: str, career_type: str) -> str:
     base = {
         "exceptional": "Exceptional career: Dharma-Karma yoga + strong D10 + Sun commanding.",
-        "strong":      "Strong career promise with significant authority potential.",
-        "moderate":    "Moderate career: achieves but requires sustained effort.",
-        "weak":        "Weak career promise: skilled but frustrated; subordinate roles likely.",
-        "minimal":     "Minimal career promise: obstacles throughout; requires remedies.",
+        "strong": "Strong career promise with significant authority potential.",
+        "moderate": "Moderate career: achieves but requires sustained effort.",
+        "weak": "Weak career promise: skilled but frustrated; subordinate roles likely.",
+        "minimal": "Minimal career promise: obstacles throughout; requires remedies.",
     }.get(level, "")
-    suffix = " Career path: independent authority/leadership." if career_type == "leadership" else \
-             " Career path: structured employment/service roles."
+    suffix = (
+        " Career path: independent authority/leadership."
+        if career_type == "leadership"
+        else " Career path: structured employment/service roles."
+    )
     return base + suffix
 
 
 # ─── Wealth Promise ───────────────────────────────────────────────────────────
+
 
 def check_wealth_promise(
     planet_houses: Dict[str, int],
@@ -727,34 +772,40 @@ def check_wealth_promise(
     factors = {}
     tier = 0  # 0=below baseline, 1=baseline, 2=high_networth, 3=ultra_high
 
-    lord_11  = house_lords.get(11, "")
+    lord_11 = house_lords.get(11, "")
     lord_11_h = planet_houses.get(lord_11, 0) if lord_11 else 0
 
     jup_house = planet_houses.get("JUPITER", 0)
     ven_house = planet_houses.get("VENUS", 0)
     moon_house = planet_houses.get("MOON", 0)
-    sat_house  = planet_houses.get("SATURN", 0)
+    sat_house = planet_houses.get("SATURN", 0)
     rahu_house = planet_houses.get("RAHU", 0)
 
-    jup_str  = shadbala_ratios.get("JUPITER", 0.5)
-    ven_str  = shadbala_ratios.get("VENUS", 0.5)
+    jup_str = shadbala_ratios.get("JUPITER", 0.5)
+    ven_str = shadbala_ratios.get("VENUS", 0.5)
     moon_str = shadbala_ratios.get("MOON", 0.5)
-    sat_str  = shadbala_ratios.get("SATURN", 0.5)
+    sat_str = shadbala_ratios.get("SATURN", 0.5)
     rahu_str = shadbala_ratios.get("RAHU", 0.5)
 
     # ── Tier 1: Baseline/Steady ──────────────────────────────────
     # 11L in 1st conjunct Jupiter or Venus (with high Shadbala)
     if lord_11_h == 1:
         companions = [p for p, h in planet_houses.items() if h == 1 and p != lord_11]
-        if ("JUPITER" in companions and jup_str >= 0.60) or \
-           ("VENUS"   in companions and ven_str >= 0.60):
+        if ("JUPITER" in companions and jup_str >= 0.60) or (
+            "VENUS" in companions and ven_str >= 0.60
+        ):
             tier = max(tier, 1)
             factors["tier1_baseline"] = "11L_in_1st_conjunct_benefic"
 
     # ── Tier 2: High Net Worth ───────────────────────────────────
-    if (jup_house == 11 and jup_str >= 0.65 and
-            moon_house == 2 and moon_str >= 0.60 and
-            ven_house == 9 and ven_str >= 0.65):
+    if (
+        jup_house == 11
+        and jup_str >= 0.65
+        and moon_house == 2
+        and moon_str >= 0.60
+        and ven_house == 9
+        and ven_str >= 0.65
+    ):
         tier = max(tier, 2)
         factors["tier2_high_networth"] = "Jupiter_11_Moon_2_Venus_9_all_strong"
 
@@ -766,8 +817,8 @@ def check_wealth_promise(
     lords_in_kendra = all(planet_houses.get(l, 0) in _KENDRA for l in key_lords)
     lords_very_strong = all(s >= 0.75 for s in lord_strengths)
 
-    saturn_venus_in_11 = (sat_house == 11 and ven_house == 11)
-    rahu_strong        = (rahu_str >= 0.65 or rahu_house in (3, 6, 10, 11))
+    saturn_venus_in_11 = sat_house == 11 and ven_house == 11
+    rahu_strong = rahu_str >= 0.65 or rahu_house in (3, 6, 10, 11)
 
     if lords_in_kendra and lords_very_strong and saturn_venus_in_11 and rahu_strong:
         tier = max(tier, 3)
@@ -778,7 +829,7 @@ def check_wealth_promise(
     upachaya_paradox = False
     for mal_planet in ("SATURN", "RAHU", "MARS"):
         mal_house = planet_houses.get(mal_planet, 0)
-        mal_str   = shadbala_ratios.get(mal_planet, 0.5)
+        mal_str = shadbala_ratios.get(mal_planet, 0.5)
         if mal_house in _UPACHAYA and mal_str >= 0.60:
             upachaya_paradox = True
             factors["upachaya_paradox"] = (
@@ -816,11 +867,15 @@ def _wealth_detail(tier: int, upachaya_paradox: bool) -> str:
         0: "Below baseline wealth promise. Financial struggles without remediation.",
         1: "Baseline/steady wealth: comfortable living, gradual accumulation.",
         2: "High net worth potential: affluent, multiple income streams likely.",
-        3: ("Ultra-high wealth potential (billionaire flag): extraordinary accumulation "
-            "if Dasha timing aligns. Predicated on extraordinary effort."),
+        3: (
+            "Ultra-high wealth potential (billionaire flag): extraordinary accumulation "
+            "if Dasha timing aligns. Predicated on extraordinary effort."
+        ),
     }
     base = msgs.get(tier, "")
     if upachaya_paradox:
-        base += (" Upachaya Paradox active: early-life financial struggle becomes fuel "
-                 "for massive self-made wealth in mature Dasha periods.")
+        base += (
+            " Upachaya Paradox active: early-life financial struggle becomes fuel "
+            "for massive self-made wealth in mature Dasha periods."
+        )
     return base

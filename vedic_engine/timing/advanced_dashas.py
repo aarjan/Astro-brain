@@ -8,17 +8,30 @@ Implements NEW timing algorithms not present in existing modules:
 
 Architecture rule: ALL pure functions. No weights, no blending, no prediction logic.
 """
+
 from __future__ import annotations
-from typing import Dict, List, Tuple, Any, Optional
+
+from typing import Any, Dict, List, Optional, Tuple
 
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # ════════════════════════════════════════════════════════════════════════════
 # 1. SUDARSHANA CHAKRA – DEGREE CORRECTION & EVENT LOGIC
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def compute_sudarshana_balance(lagna_longitude: float) -> Dict[str, Any]:
     """
@@ -75,13 +88,15 @@ def compute_sudarshana_dasha_sequence(
         moon_active = (moon_sign_idx + house_num - 1) % 12
         sun_active = (sun_sign_idx + house_num - 1) % 12
 
-        sequence.append({
-            "age": round(actual_age, 1),
-            "house_number": house_num,
-            "lagna_sign": SIGN_NAMES[lagna_active],
-            "moon_sign": SIGN_NAMES[moon_active],
-            "sun_sign": SIGN_NAMES[sun_active],
-        })
+        sequence.append(
+            {
+                "age": round(actual_age, 1),
+                "house_number": house_num,
+                "lagna_sign": SIGN_NAMES[lagna_active],
+                "moon_sign": SIGN_NAMES[moon_active],
+                "sun_sign": SIGN_NAMES[sun_active],
+            }
+        )
 
     return sequence
 
@@ -105,6 +120,7 @@ def check_sudarshana_event(
 
     Returns dict with condition checks.
     """
+
     # Conjunction = same sign; aspect = 7th from
     def conjoined_or_aspected(sign_a: int, sign_b: int) -> bool:
         return sign_a == sign_b or (sign_a + 6) % 12 == sign_b
@@ -114,13 +130,13 @@ def check_sudarshana_event(
     target_sign = (lagna_sign_idx + target_bhava - 1) % 12
     bhavat_sign = (lagna_sign_idx + bhavat_bhavam - 1) % 12
 
-    cond1 = conjoined_or_aspected(dasha_sign_idx, bhava_lord_sign_idx) or \
-            conjoined_or_aspected(dasha_sign_idx, karaka_sign_idx)
+    cond1 = conjoined_or_aspected(dasha_sign_idx, bhava_lord_sign_idx) or conjoined_or_aspected(
+        dasha_sign_idx, karaka_sign_idx
+    )
 
     # For cond2/3, we need the lord of the dasha rasi
     # Simplified: check if dasha_sign relates to target
-    dasha_relates_target = (dasha_sign_idx == target_sign or
-                            dasha_sign_idx == bhavat_sign)
+    dasha_relates_target = dasha_sign_idx == target_sign or dasha_sign_idx == bhavat_sign
 
     cond3 = conjoined_or_aspected(dasha_sign_idx, bhava_lord_sign_idx)
 
@@ -140,6 +156,7 @@ def check_sudarshana_event(
 # ════════════════════════════════════════════════════════════════════════════
 # 2. PATYAYINI DASHA (Tajika Annual Timing)
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def compute_patyayini_dasha(
     planet_longitudes: Dict[str, float],
@@ -182,11 +199,13 @@ def compute_patyayini_dasha(
         else:
             patyamsha = krishamsha - prev_krishamsha
         prev_krishamsha = krishamsha
-        results.append({
-            "entity": entity,
-            "krishamsha": krishamsha,
-            "patyamsha": round(patyamsha, 6),
-        })
+        results.append(
+            {
+                "entity": entity,
+                "krishamsha": krishamsha,
+                "patyamsha": round(patyamsha, 6),
+            }
+        )
 
     # Validation: sum of Patyamshas should equal highest Krishamsha
     highest_krishamsha = raw_data[-1][1] if raw_data else 1.0
@@ -217,6 +236,7 @@ def compute_patyayini_dasha(
 # SAV constant (always 337 total bindus across all charts)
 SAV_CONSTANT = 337
 
+
 def compute_ashtaka_dasha(
     planet_bav_scores: Dict[str, int],
     planet_sign_occupied: Dict[str, str],
@@ -243,12 +263,14 @@ def compute_ashtaka_dasha(
         sign = planet_sign_occupied.get(planet, "?")
         duration = (bindus / SAV_CONSTANT) * total_lifespan_years
 
-        periods.append({
-            "planet": planet,
-            "sign_occupied": sign,
-            "bav_bindus": bindus,
-            "duration_years": round(duration, 2),
-        })
+        periods.append(
+            {
+                "planet": planet,
+                "sign_occupied": sign,
+                "bav_bindus": bindus,
+                "duration_years": round(duration, 2),
+            }
+        )
 
     # Sort by BAV strength descending (strongest starts)
     periods.sort(key=lambda x: x["bav_bindus"], reverse=True)

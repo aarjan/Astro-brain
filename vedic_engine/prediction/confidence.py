@@ -8,18 +8,19 @@ Multi-system agreement formula:
 
 Each component is normalised to 0-1 before weighting.
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional
 
-
 # ─── Weight constants (module-level reference; actual weights are adaptive per gate) ──
-W_DASHA        = 0.25   # Vimshottari dasha lord alignment
-W_TRANSIT      = 0.20   # Transit support (Gochar + BAV bindus)
-W_ASHTAKVARGA  = 0.15   # Natal SAV/BAV strength of domain signs
-W_YOGA         = 0.13   # Active yoga relevance
-W_KP           = 0.12   # KP sub-lord confirmation
-W_FUNCTIONAL   = 0.08   # Functional benefic/malefic role of dasha lord
-W_HOUSE_LORD   = 0.00   # REMOVED (§9.3): already in Promise gate → zero weight
+W_DASHA = 0.25  # Vimshottari dasha lord alignment
+W_TRANSIT = 0.20  # Transit support (Gochar + BAV bindus)
+W_ASHTAKVARGA = 0.15  # Natal SAV/BAV strength of domain signs
+W_YOGA = 0.13  # Active yoga relevance
+W_KP = 0.12  # KP sub-lord confirmation
+W_FUNCTIONAL = 0.08  # Functional benefic/malefic role of dasha lord
+W_HOUSE_LORD = 0.00  # REMOVED (§9.3): already in Promise gate → zero weight
 
 
 def _clamp(v: float) -> float:
@@ -37,9 +38,9 @@ def _clamp(v: float) -> float:
 # Middle Life (36-72): houses 12, 6, 5, 11
 # Late Life (72-108): houses 1, 7, 9, 3
 
-_MANDUKA_EARLY_HOUSES  = {4, 2, 8, 10}    # Ages 0-36
-_MANDUKA_MIDDLE_HOUSES = {12, 6, 5, 11}   # Ages 36-72
-_MANDUKA_LATE_HOUSES   = {1, 7, 9, 3}     # Ages 72-108
+_MANDUKA_EARLY_HOUSES = {4, 2, 8, 10}  # Ages 0-36
+_MANDUKA_MIDDLE_HOUSES = {12, 6, 5, 11}  # Ages 36-72
+_MANDUKA_LATE_HOUSES = {1, 7, 9, 3}  # Ages 72-108
 
 
 def _manduka_age_coefficient(yoga_houses: List[int], age_years: int) -> float:
@@ -75,7 +76,7 @@ def _manduka_age_coefficient(yoga_houses: List[int], age_years: int) -> float:
     yoga_block = block_counts.index(max(block_counts))
 
     if yoga_block == current_block:
-        return 1.0   # Active epoch — full manifestation
+        return 1.0  # Active epoch — full manifestation
     elif yoga_block == current_block + 1:
         # Future epoch — "delays its ultimate fruition"; heavily suppressed
         # Research: ~20% latent capacity (not yet activated but seeded)
@@ -90,6 +91,7 @@ def _manduka_age_coefficient(yoga_houses: List[int], age_years: int) -> float:
 
 
 # ─── Individual component scorers ────────────────────────────────
+
 
 def score_dasha_alignment(
     dasha_planet: str,
@@ -126,8 +128,8 @@ def score_dasha_alignment(
 
     # Modulate by strength of dasha-lord
     md_ratio = shadbala_ratios.get(dasha_planet, 1.0)
-    strength_mod = _clamp(md_ratio / 1.5)          # 1.5× minimum is strong
-    score = score * (0.5 + 0.5 * strength_mod)     # 50-100% of raw score
+    strength_mod = _clamp(md_ratio / 1.5)  # 1.5× minimum is strong
+    score = score * (0.5 + 0.5 * strength_mod)  # 50-100% of raw score
 
     return _clamp(score)
 
@@ -142,11 +144,13 @@ def score_transit_support(
     Excludes dasha_planet from average to prevent double-counting
     with dasha lord gochar (Fix 49).
     """
-    relevant = [transit_scores[p]["net_score"]
-                for p in domain_planets
-                if p in transit_scores and p != dasha_planet]
+    relevant = [
+        transit_scores[p]["net_score"]
+        for p in domain_planets
+        if p in transit_scores and p != dasha_planet
+    ]
     if not relevant:
-        return 0.3     # neutral when no data
+        return 0.3  # neutral when no data
     return _clamp(sum(relevant) / len(relevant))
 
 
@@ -155,10 +159,10 @@ def score_transit_support(
 # sign_offset_from_planet: 0 = planet's own sign, N = Nth sign from planet
 # Special: ("HOUSE_LORD", house_number) → use the lord of that house's BAV at that sign
 DOMAIN_KARAKA_BAV_MAP: Dict[str, list] = {
-    "career":  [("SATURN", 10), ("SUN", 10)],         # Saturn BAV@10th-from-Saturn, Sun BAV@10th-from-Sun
-    "finance": [("JUPITER", 0), ("HOUSE_LORD", 2)],    # Jupiter BAV@self, 2nd-lord BAV@self
-    "marriage":[("VENUS", 7)],                          # Venus BAV@7th-from-Venus
-    "health":  [("SUN", 1), ("SATURN", 8)],             # Sun BAV@Lagna, Saturn BAV@8th-from-Saturn
+    "career": [("SATURN", 10), ("SUN", 10)],  # Saturn BAV@10th-from-Saturn, Sun BAV@10th-from-Sun
+    "finance": [("JUPITER", 0), ("HOUSE_LORD", 2)],  # Jupiter BAV@self, 2nd-lord BAV@self
+    "marriage": [("VENUS", 7)],  # Venus BAV@7th-from-Venus
+    "health": [("SUN", 1), ("SATURN", 8)],  # Sun BAV@Lagna, Saturn BAV@8th-from-Saturn
 }
 
 
@@ -207,11 +211,11 @@ def score_ashtakvarga(
     sav_score = _tiered_bav(sarva_av, relevant_signs)
 
     # ── Signal 2: Karaka BAV (35%) ──
-    karaka_score = 0.3   # neutral fallback
+    karaka_score = 0.3  # neutral fallback
     if karaka_bav_data and isinstance(karaka_bav_data, dict):
         bhinna = karaka_bav_data.get("bhinna", {})
         planet_signs_map = karaka_bav_data.get("planet_signs", {})
-        house_lords_map  = karaka_bav_data.get("house_lords", {})
+        house_lords_map = karaka_bav_data.get("house_lords", {})
         mappings = DOMAIN_KARAKA_BAV_MAP.get(domain.lower(), [])
         karaka_scores = []
         for planet_key, offset in mappings:
@@ -240,7 +244,7 @@ def score_ashtakvarga(
             karaka_score = sum(karaka_scores) / len(karaka_scores)
 
     # ── Signal 3: Dasha BAV (25%) ──
-    dasha_score = 0.3    # neutral fallback
+    dasha_score = 0.3  # neutral fallback
     if dasha_planet_bav:
         dasha_score = _tiered_bav(dasha_planet_bav, relevant_signs)
 
@@ -270,45 +274,58 @@ def score_yoga_activation(
       score         = count_score × (1.0 + 0.5 × grade_premium)
     Net effect: all-C chart = same as old; A/S yogas earn up to 50% bonus.
     """
-    _GRADE_SCORE    = {"S": 1.00, "A": 0.75, "B": 0.50, "C": 0.25}
+    _GRADE_SCORE = {"S": 1.00, "A": 0.75, "B": 0.50, "C": 0.25}
     _NEGATIVE_TYPES = {"daridra", "aristha", "challenging"}
 
     # Name-based domain map — fallback when domain field is absent or "general"
     _NAME_DOMAIN_MAP: Dict[str, List[str]] = {
-        "career":   ["Raja Yoga", "Gajakesari Yoga", "Amala Yoga", "Pancha Mahapurusha",
-                     "Budha-Aditya Yoga", "Adhi Yoga", "Kahala Yoga", "Shasha Yoga",
-                     "Akhanda Samrajya Yoga", "Simhasana Yoga"],
-        "finance":  ["Dhana Yoga", "Gajakesari Yoga", "Chandra-Mangal Yoga",
-                     "Lakshmi Yoga", "Kubera Yoga"],
+        "career": [
+            "Raja Yoga",
+            "Gajakesari Yoga",
+            "Amala Yoga",
+            "Pancha Mahapurusha",
+            "Budha-Aditya Yoga",
+            "Adhi Yoga",
+            "Kahala Yoga",
+            "Shasha Yoga",
+            "Akhanda Samrajya Yoga",
+            "Simhasana Yoga",
+        ],
+        "finance": [
+            "Dhana Yoga",
+            "Gajakesari Yoga",
+            "Chandra-Mangal Yoga",
+            "Lakshmi Yoga",
+            "Kubera Yoga",
+        ],
         "marriage": ["Kalathra Yoga", "Malavya Yoga", "Venus strong", "7L Dhana"],
-        "health":   ["Viparita Raja Yoga", "Neechabhanga"],
-        "spiritual":["Viparita Raja Yoga", "Hamsa Yoga", "Neechabhanga",
-                     "Pravrajya Yoga"],
+        "health": ["Viparita Raja Yoga", "Neechabhanga"],
+        "spiritual": ["Viparita Raja Yoga", "Hamsa Yoga", "Neechabhanga", "Pravrajya Yoga"],
     }
     relevant_names = _NAME_DOMAIN_MAP.get(domain.lower(), [])
 
     if not active_yogas:
         return 0.05
 
-    domain_count     = 0
+    domain_count = 0
     domain_grade_sum = 0.0
 
     for yoga in active_yogas:
         # Unpack yoga fields (dict = extended, else = legacy YogaResult)
         if isinstance(yoga, dict):
-            name        = yoga.get("name", "")
+            name = yoga.get("name", "")
             yoga_domain = yoga.get("domain", "general")
-            yoga_type   = yoga.get("type", "general")
-            grade       = yoga.get("grade", "C")
-            active      = yoga.get("active", True)
-            gpt_mult    = float(yoga.get("_gpt_multiplier", 1.0))
+            yoga_type = yoga.get("type", "general")
+            grade = yoga.get("grade", "C")
+            active = yoga.get("active", True)
+            gpt_mult = float(yoga.get("_gpt_multiplier", 1.0))
         else:
-            name        = getattr(yoga, "name", str(yoga))
+            name = getattr(yoga, "name", str(yoga))
             yoga_domain = "general"
-            yoga_type   = "general"
-            grade       = "C"
-            active      = not bool(getattr(yoga, "cancellation_reason", None))
-            gpt_mult    = 1.0
+            yoga_type = "general"
+            grade = "C"
+            active = not bool(getattr(yoga, "cancellation_reason", None))
+            gpt_mult = 1.0
 
         # Skip inherently negative categories — they don't add domain strength
         if yoga_type in _NEGATIVE_TYPES:
@@ -402,15 +419,18 @@ def score_functional_alignment(
     but potentially activate spiritual results.
     """
     if not functional_analysis:
-        return 0.4   # neutral default when not computed
+        return 0.4  # neutral default when not computed
 
     from vedic_engine.analysis.functional import score_planet_functional
+
     md_house = (planet_houses or {}).get(dasha_planet)
     ad_house = (planet_houses or {}).get(antardasha_planet)
-    md_score = score_planet_functional(dasha_planet, functional_analysis,
-                                       planet_house=md_house, domain=domain)
-    ad_score = score_planet_functional(antardasha_planet, functional_analysis,
-                                       planet_house=ad_house, domain=domain)
+    md_score = score_planet_functional(
+        dasha_planet, functional_analysis, planet_house=md_house, domain=domain
+    )
+    ad_score = score_planet_functional(
+        antardasha_planet, functional_analysis, planet_house=ad_house, domain=domain
+    )
 
     # Map -1..+1 to 0..1
     md_norm = (md_score + 1.0) / 2.0
@@ -423,25 +443,45 @@ def score_functional_alignment(
 # ─── D9 (Navamsha) Quality Evaluator ─────────────────────────────────────────
 
 _D9_DEBIL_SIGNS = {
-    "SUN": 6, "MOON": 7, "MARS": 3, "MERCURY": 11,
-    "JUPITER": 9, "VENUS": 5, "SATURN": 0,
+    "SUN": 6,
+    "MOON": 7,
+    "MARS": 3,
+    "MERCURY": 11,
+    "JUPITER": 9,
+    "VENUS": 5,
+    "SATURN": 0,
 }
 _D9_EXALT_SIGNS = {
-    "SUN": 0, "MOON": 1, "MARS": 9, "MERCURY": 5,
-    "JUPITER": 3, "VENUS": 11, "SATURN": 6,
+    "SUN": 0,
+    "MOON": 1,
+    "MARS": 9,
+    "MERCURY": 5,
+    "JUPITER": 3,
+    "VENUS": 11,
+    "SATURN": 6,
 }
 _D9_GREAT_ENEMY_SIGNS = {
-    "SUN":     {1, 6, 9, 10},    # Venus + Saturn ruled signs
-    "MOON":    set(),
-    "MARS":    {2, 5},            # Mercury ruled
-    "MERCURY": {3},               # Moon ruled
-    "JUPITER": {2, 5, 1, 6},     # Mercury + Venus ruled
-    "VENUS":   {4, 3},            # Sun + Moon ruled
-    "SATURN":  {0, 4, 7},         # Mars + Sun ruled
+    "SUN": {1, 6, 9, 10},  # Venus + Saturn ruled signs
+    "MOON": set(),
+    "MARS": {2, 5},  # Mercury ruled
+    "MERCURY": {3},  # Moon ruled
+    "JUPITER": {2, 5, 1, 6},  # Mercury + Venus ruled
+    "VENUS": {4, 3},  # Sun + Moon ruled
+    "SATURN": {0, 4, 7},  # Mars + Sun ruled
 }
 _SIGN_LORD = {
-    0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON", 4: "SUN", 5: "MERCURY",
-    6: "VENUS", 7: "MARS", 8: "JUPITER", 9: "SATURN", 10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 _KENDRA_H = frozenset({1, 4, 7, 10})
 _TRIKONA_H = frozenset({1, 5, 9})
@@ -485,6 +525,7 @@ def score_d9_quality(
         if planet_lons:
             try:
                 from vedic_engine.core.divisional import D9 as _d9_func
+
                 lagna_lon = planet_lons.get("ASC") or planet_lons.get("LAGNA")
                 if lagna_lon is not None:
                     d9_lagna_sign = _d9_func(lagna_lon)
@@ -547,8 +588,14 @@ def score_d9_quality(
 
     else:
         # ── General domain: check domain lord dignity in D9 ──────────
-        _DOMAIN_PRIMARY = {"career": 10, "finance": 11, "health": 1,
-                           "children": 5, "property": 4, "spiritual": 9}
+        _DOMAIN_PRIMARY = {
+            "career": 10,
+            "finance": 11,
+            "health": 1,
+            "children": 5,
+            "property": 4,
+            "spiritual": 9,
+        }
         primary_h = _DOMAIN_PRIMARY.get(domain_lower, 10)
         lord = house_lords.get(primary_h)
         if lord and lord in vargas:
@@ -595,14 +642,14 @@ def score_house_lord_strength(
     """
     # Primary house per domain (the most important single house)
     PRIMARY_HOUSE: Dict[str, int] = {
-        "career":   10,
-        "finance":  11,
+        "career": 10,
+        "finance": 11,
         "marriage": 7,
-        "health":   1,
+        "health": 1,
         "children": 5,
         "property": 4,
         "spiritual": 9,
-        "travel":   9,
+        "travel": 9,
     }
     primary = PRIMARY_HOUSE.get(domain.lower())
     check_houses = [primary] if primary else domain_houses[:2]
@@ -610,7 +657,12 @@ def score_house_lord_strength(
     # Import dignity helpers here (avoid circular at module level)
     try:
         from vedic_engine.config import (
-            OWN_SIGNS, MOOLATRIKONA, EXALTATION_DEGREES, DEBILITATION_DEGREES, Sign, Planet
+            DEBILITATION_DEGREES,
+            EXALTATION_DEGREES,
+            MOOLATRIKONA,
+            OWN_SIGNS,
+            Planet,
+            Sign,
         )
         from vedic_engine.core.coordinates import sign_of as _sign_of
 
@@ -623,13 +675,16 @@ def score_house_lord_strength(
             own_list = [s.value for s in OWN_SIGNS.get(p, [])]
             moola = MOOLATRIKONA.get(p)
             exalt_sign = _sign_of(EXALTATION_DEGREES.get(p, -999.0))
-            return (sign_idx in own_list or
-                    (moola and moola[0].value == sign_idx) or
-                    sign_idx == exalt_sign)
+            return (
+                sign_idx in own_list
+                or (moola and moola[0].value == sign_idx)
+                or sign_idx == exalt_sign
+            )
 
         has_dignity_check = True
     except Exception:
         has_dignity_check = False
+
         def _is_good_sign(planet_name: str, sign_idx: int) -> bool:
             return False
 
@@ -649,7 +704,7 @@ def score_house_lord_strength(
         if planet_houses:
             natal_house = planet_houses.get(lord, 0)
             if natal_house in TRIK:
-                lord_score *= 0.60           # debilitated placement
+                lord_score *= 0.60  # debilitated placement
             elif natal_house in GOOD_H:
                 lord_score = min(1.0, lord_score * 1.15)
 
@@ -700,21 +755,21 @@ def score_jaimini_sub(
       Rashi Drishti confirmation : variable
     """
     if not jaimini_data:
-        return 0.3   # neutral when Jaimini analysis not performed
+        return 0.3  # neutral when Jaimini analysis not performed
 
     # ── Routing Protocol: Ayur domains bypass Chara Karakas ──────────────
     _ayur_domains = {"health", "longevity", "death", "disease"}
     if domain.lower() in _ayur_domains:
         # Use only Sthira Karaka data (rashi drishti + arudha survive)
         # Chara Karaka components zeroed
-        arudha  = _clamp(float(jaimini_data.get("arudha_alignment",    0.30)))
+        arudha = _clamp(float(jaimini_data.get("arudha_alignment", 0.30)))
         rashi_d = _clamp(float(jaimini_data.get("rashi_drishti_score", 0.30)))
-        sthira  = _clamp(float(jaimini_data.get("sthira_score",       0.30)))
+        sthira = _clamp(float(jaimini_data.get("sthira_score", 0.30)))
         return _clamp(0.40 * sthira + 0.30 * arudha + 0.30 * rashi_d)
 
-    chara   = _clamp(float(jaimini_data.get("chara_alignment",     0.30)))
-    kara    = _clamp(float(jaimini_data.get("karakamsha_score",    0.30)))
-    arudha  = _clamp(float(jaimini_data.get("arudha_alignment",    0.30)))
+    chara = _clamp(float(jaimini_data.get("chara_alignment", 0.30)))
+    kara = _clamp(float(jaimini_data.get("karakamsha_score", 0.30)))
+    arudha = _clamp(float(jaimini_data.get("arudha_alignment", 0.30)))
     rashi_d = _clamp(float(jaimini_data.get("rashi_drishti_score", 0.30)))
 
     # ── Domain-specific weighting (Research §5) ──────────────────────────
@@ -764,6 +819,7 @@ def score_jaimini_sub(
 
 # ─── Main Aggregator ─────────────────────────────────────────────
 
+
 def compute_confidence(
     dasha_planet: str,
     antardasha_planet: str,
@@ -785,20 +841,20 @@ def compute_confidence(
     planet_houses: Optional[Dict[str, int]] = None,
     negator_houses: Optional[List[int]] = None,
     gpt_adjustments: Optional[Dict] = None,
-    jaimini_data: Optional[Dict] = None,     # Jaimini sub-score inputs (ad.md §4.1)
+    jaimini_data: Optional[Dict] = None,  # Jaimini sub-score inputs (ad.md §4.1)
     karaka_bav_data: Optional[Dict] = None,  # bhinna + planet_signs + house_lords for karaka BAV
     # ── Promise Gate 0 (Three Pillar Rule result) ───────────
     promise_result: Optional[Dict] = None,
     # ── MD/AD Geometric check ─────────────────────────
-    dasha_house: int = 0,              # Natal house of Maha-dasha lord
-    antardasha_house: int = 0,         # Natal house of Antar-dasha lord
+    dasha_house: int = 0,  # Natal house of Maha-dasha lord
+    antardasha_house: int = 0,  # Natal house of Antar-dasha lord
     # ── Dasha lord dignity flags ──────────────────────────
-    dasha_lord_combust: bool = False,   # MD lord combust → burned domains
+    dasha_lord_combust: bool = False,  # MD lord combust → burned domains
     dasha_lord_retrograde: bool = False,  # MD lord retrograde → erratic/delayed
     # ── Pratyantardasha (physical trigger) ──────────────────
     pratyantar_planet: Optional[str] = None,
     # ── Age (for Manduka Gati yoga timing) ──────────────────
-    age_years: int = -1,                  # Native's current age; -1 = unknown
+    age_years: int = -1,  # Native's current age; -1 = unknown
     planet_lons: Optional[Dict[str, float]] = None,
     # ── Dasha lord gochar multiplier (Fix 48) ───────────────
     dasha_lord_gochar_mult: float = 1.0,  # Pre-computed multiplicative throttle
@@ -823,14 +879,14 @@ def compute_confidence(
     to allow AI-reasoned corrections to feed back into math pipeline.
     """
     # ─── GATE 0: Three Pillar Promise Check (HARD BOUNDARY) ───────────────────
-    promise_denied     = False
+    promise_denied = False
     promise_suppressed = False
-    promise_pct        = 100  # default: assume strong promise if not provided
+    promise_pct = 100  # default: assume strong promise if not provided
 
     if promise_result:
-        promise_denied     = promise_result.get("denied", False)
+        promise_denied = promise_result.get("denied", False)
         promise_suppressed = promise_result.get("suppressed", False)
-        promise_pct        = promise_result.get("promise_pct", 100)
+        promise_pct = promise_result.get("promise_pct", 100)
 
         if promise_denied:
             # Hard boundary: no Dasha+Transit can overcome structural denial
@@ -847,14 +903,19 @@ def compute_confidence(
             }
 
     # --- Component scores ---
-    c_dasha    = score_dasha_alignment(dasha_planet, antardasha_planet, domain,
-                                       planet_domain_map, shadbala_ratios,
-                                       pratyantar_planet=pratyantar_planet)
-    c_transit  = score_transit_support(transit_scores, domain_planets,
-                                       dasha_planet=dasha_planet)
-    c_av       = score_ashtakvarga(sarva_av, relevant_signs, dasha_planet_bav,
-                                    karaka_bav_data=karaka_bav_data, domain=domain)
-    c_yoga     = score_yoga_activation(active_yogas, domain)
+    c_dasha = score_dasha_alignment(
+        dasha_planet,
+        antardasha_planet,
+        domain,
+        planet_domain_map,
+        shadbala_ratios,
+        pratyantar_planet=pratyantar_planet,
+    )
+    c_transit = score_transit_support(transit_scores, domain_planets, dasha_planet=dasha_planet)
+    c_av = score_ashtakvarga(
+        sarva_av, relevant_signs, dasha_planet_bav, karaka_bav_data=karaka_bav_data, domain=domain
+    )
+    c_yoga = score_yoga_activation(active_yogas, domain)
 
     # ── Manduka Gati age modulation on yoga score ────────────────────────
     # Research: yogas remain dormant until their assigned chronological epoch.
@@ -870,20 +931,31 @@ def compute_confidence(
             _manduka_coeff = _manduka_age_coefficient(_yoga_houses, age_years)
             c_yoga = _clamp(c_yoga * _manduka_coeff)
 
-    c_kp       = score_kp_sublord(kp_significations, domain_houses,
-                                  dasha_planet, antardasha_planet,
-                                  negator_houses=negator_houses)
-    c_func     = score_functional_alignment(dasha_planet, antardasha_planet,
-                                            functional_analysis or {},
-                                            domain=domain,
-                                            planet_houses=planet_houses)
-    c_hlord    = score_house_lord_strength(domain, domain_houses,
-                                           house_lords or {}, shadbala_ratios, vargas,
-                                           planet_houses=planet_houses)
+    c_kp = score_kp_sublord(
+        kp_significations,
+        domain_houses,
+        dasha_planet,
+        antardasha_planet,
+        negator_houses=negator_houses,
+    )
+    c_func = score_functional_alignment(
+        dasha_planet,
+        antardasha_planet,
+        functional_analysis or {},
+        domain=domain,
+        planet_houses=planet_houses,
+    )
+    c_hlord = score_house_lord_strength(
+        domain,
+        domain_houses,
+        house_lords or {},
+        shadbala_ratios,
+        vargas,
+        planet_houses=planet_houses,
+    )
 
     # D9 quality score (Research: "absolute qualitative filter")
-    c_d9 = score_d9_quality(domain, vargas, house_lords, planet_houses,
-                            planet_lons=planet_lons)
+    c_d9 = score_d9_quality(domain, vargas, house_lords, planet_houses, planet_lons=planet_lons)
 
     # Allow GPT-reasoned adjustments to override specific components
     if gpt_adjustments:
@@ -913,41 +985,41 @@ def compute_confidence(
     if dasha_house > 0 and antardasha_house > 0:
         ad_from_md = (antardasha_house - dasha_house) % 12 + 1
         if ad_from_md in (6, 8):
-            c_dasha = _clamp(c_dasha * 0.55)   # Shadashtaka: great danger, enmity
+            c_dasha = _clamp(c_dasha * 0.55)  # Shadashtaka: great danger, enmity
             md_ad_geometry = f"friction_shadashtaka_AD_{ad_from_md}th_from_MD"
         elif ad_from_md == 12:
-            c_dasha = _clamp(c_dasha * 0.60)   # 12th: losses, expenditure, separation
+            c_dasha = _clamp(c_dasha * 0.60)  # 12th: losses, expenditure, separation
             md_ad_geometry = f"friction_vyaya_AD_12th_from_MD"
         elif ad_from_md == 2:
-            c_dasha = _clamp(c_dasha * 0.70)   # Dwidwadasha: mild inauspiciousness
+            c_dasha = _clamp(c_dasha * 0.70)  # Dwidwadasha: mild inauspiciousness
             md_ad_geometry = f"friction_dwidwadasha_AD_2nd_from_MD"
         elif ad_from_md in (3, 11):
-            c_dasha = _clamp(c_dasha * 1.15)   # 3/11 axis: supportive, growth-oriented
+            c_dasha = _clamp(c_dasha * 1.15)  # 3/11 axis: supportive, growth-oriented
             md_ad_geometry = f"boost_upachaya_AD_{ad_from_md}th_from_MD"
         elif ad_from_md in (1, 4, 7, 10, 5, 9):
-            c_dasha = _clamp(c_dasha * 1.25)   # Kendra/Trikona: fruitful, overrides MD negativity
+            c_dasha = _clamp(c_dasha * 1.25)  # Kendra/Trikona: fruitful, overrides MD negativity
             md_ad_geometry = f"boost_kendra_trikona_AD_{ad_from_md}th_from_MD"
 
     # ── MD-AD Natural Friendship/Enmity Check ────────────────────────────────
     # BPHS: Sub-period of enemy of major lord → fear from enemies, fall from power
     # Naisargika Maitri (Natural Friendship) table
     _NATURAL_FRIENDS = {
-        "SUN":     {"MOON", "MARS", "JUPITER"},
-        "MOON":    {"SUN", "MERCURY"},
-        "MARS":    {"SUN", "MOON", "JUPITER"},
+        "SUN": {"MOON", "MARS", "JUPITER"},
+        "MOON": {"SUN", "MERCURY"},
+        "MARS": {"SUN", "MOON", "JUPITER"},
         "MERCURY": {"SUN", "VENUS"},
         "JUPITER": {"SUN", "MOON", "MARS"},
-        "VENUS":   {"MERCURY", "SATURN"},
-        "SATURN":  {"MERCURY", "VENUS"},
+        "VENUS": {"MERCURY", "SATURN"},
+        "SATURN": {"MERCURY", "VENUS"},
     }
     _NATURAL_ENEMIES = {
-        "SUN":     {"VENUS", "SATURN"},
-        "MOON":    set(),
-        "MARS":    {"MERCURY"},
+        "SUN": {"VENUS", "SATURN"},
+        "MOON": set(),
+        "MARS": {"MERCURY"},
         "MERCURY": {"MOON"},
         "JUPITER": {"MERCURY", "VENUS"},
-        "VENUS":   {"SUN", "MOON"},
-        "SATURN":  {"SUN", "MOON", "MARS"},
+        "VENUS": {"SUN", "MOON"},
+        "SATURN": {"SUN", "MOON", "MARS"},
     }
     _md = dasha_planet.upper()
     _ad = antardasha_planet.upper()
@@ -969,8 +1041,12 @@ def compute_confidence(
     # by house ownership, the penalty is mild (lordship survives).
     if dasha_lord_combust:
         _DOMAIN_KARAKA = {
-            "marriage": "VENUS", "career": "SATURN", "finance": "JUPITER",
-            "health": "SUN", "spiritual": "KETU", "children": "JUPITER",
+            "marriage": "VENUS",
+            "career": "SATURN",
+            "finance": "JUPITER",
+            "health": "SUN",
+            "spiritual": "KETU",
+            "children": "JUPITER",
         }
         _domain_karaka = _DOMAIN_KARAKA.get(domain.lower(), "")
         if dasha_planet.upper() == _domain_karaka:
@@ -1052,28 +1128,51 @@ def compute_confidence(
     if promise_failed:
         # Gate 1 failed: use minimal weights, promise not in chart
         w_dasha, w_transit, w_av, w_yoga, w_kp, w_func, w_hlord, w_jaimini = (
-            0.20, 0.16, 0.11, 0.08, 0.30, 0.10, 0.00, 0.05
+            0.20,
+            0.16,
+            0.11,
+            0.08,
+            0.30,
+            0.10,
+            0.00,
+            0.05,
         )
     elif not dasha_confirmed:
         # Gate 1 passed but dasha not confirming: standard weights
         w_dasha, w_transit, w_av, w_yoga, w_kp, w_func, w_hlord, w_jaimini = (
-            0.30, 0.185, 0.135, 0.12, 0.14, 0.07, 0.00, 0.05
+            0.30,
+            0.185,
+            0.135,
+            0.12,
+            0.14,
+            0.07,
+            0.00,
+            0.05,
         )
     else:
         # Both gates passed: transit becomes dominant for precise timing
         # This is the "activation" state — transit weight escalates
         w_dasha, w_transit, w_av, w_yoga, w_kp, w_func, w_hlord, w_jaimini = (
-            0.20, 0.35, 0.15, 0.12, 0.10, 0.05, 0.00, 0.03
+            0.20,
+            0.35,
+            0.15,
+            0.12,
+            0.10,
+            0.05,
+            0.00,
+            0.03,
         )
 
-    overall = (w_dasha   * c_dasha   +
-               w_transit * c_transit +
-               w_av      * c_av      +
-               w_yoga    * c_yoga    +
-               w_kp      * c_kp     +
-               w_func    * c_func   +
-               w_hlord   * c_hlord  +
-               w_jaimini * c_jaimini)
+    overall = (
+        w_dasha * c_dasha
+        + w_transit * c_transit
+        + w_av * c_av
+        + w_yoga * c_yoga
+        + w_kp * c_kp
+        + w_func * c_func
+        + w_hlord * c_hlord
+        + w_jaimini * c_jaimini
+    )
 
     # ── Gate caps ─────────────────────────────────────────────
     # Research §4: Distinguish "Suppressed Condition" from "Absolute Denial".
@@ -1090,19 +1189,30 @@ def compute_confidence(
         else:
             overall = min(overall, 0.25)  # Standard cap for no-promise charts
     elif not dasha_confirmed:
-        overall = min(overall, 0.38)    # Dasha not active → cap at Low
+        overall = min(overall, 0.38)  # Dasha not active → cap at Low
 
     # Apply promise-ceiling from Three Pillar Rule (Gate 0)
     overall = min(overall, promise_ceiling)
 
-    level = ("VERY HIGH" if overall >= 0.75 else
-             "HIGH"      if overall >= 0.60 else
-             "MODERATE"  if overall >= 0.40 else
-             "LOW"       if overall >= 0.25 else "VERY LOW")
+    level = (
+        "VERY HIGH"
+        if overall >= 0.75
+        else "HIGH"
+        if overall >= 0.60
+        else "MODERATE"
+        if overall >= 0.40
+        else "LOW"
+        if overall >= 0.25
+        else "VERY LOW"
+    )
 
-    gate_status = ("BOTH_GATES_PASSED" if (not promise_failed and dasha_confirmed) else
-                   "DASHA_NOT_CONFIRMED" if (not promise_failed) else
-                   "PROMISE_FAILED")
+    gate_status = (
+        "BOTH_GATES_PASSED"
+        if (not promise_failed and dasha_confirmed)
+        else "DASHA_NOT_CONFIRMED"
+        if (not promise_failed)
+        else "PROMISE_FAILED"
+    )
 
     return {
         "domain": domain,
@@ -1110,31 +1220,33 @@ def compute_confidence(
         "level": level,
         "gate_status": gate_status,
         "promise_pct": promise_pct,
-        "promise_level": promise_result.get("promise_level", "UNKNOWN") if promise_result else "UNKNOWN",
+        "promise_level": promise_result.get("promise_level", "UNKNOWN")
+        if promise_result
+        else "UNKNOWN",
         "weak_promise_elevated": _weak_promise_elevated,
         "md_ad_geometry": md_ad_geometry,
         "dasha_lord_combust": dasha_lord_combust,
         "dasha_lord_retrograde": dasha_lord_retrograde,
         "components": {
-            "dasha_alignment":      round(c_dasha,   3),
-            "transit_support":      round(c_transit, 3),
-            "ashtakvarga_support":  round(c_av,      3),
-            "yoga_activation":      round(c_yoga,    3),
-            "kp_confirmation":      round(c_kp,      3),
-            "functional_alignment": round(c_func,    3),
-            "house_lord_strength":  round(c_hlord,   3),
-            "jaimini_sub":          round(c_jaimini, 3),
-            "d9_quality":           round(c_d9,      3),
+            "dasha_alignment": round(c_dasha, 3),
+            "transit_support": round(c_transit, 3),
+            "ashtakvarga_support": round(c_av, 3),
+            "yoga_activation": round(c_yoga, 3),
+            "kp_confirmation": round(c_kp, 3),
+            "functional_alignment": round(c_func, 3),
+            "house_lord_strength": round(c_hlord, 3),
+            "jaimini_sub": round(c_jaimini, 3),
+            "d9_quality": round(c_d9, 3),
         },
         "weights_used": {
-            "dasha":     round(w_dasha,   3),
-            "transit":   round(w_transit, 3),
-            "ashtakvarga": round(w_av,    3),
-            "yoga":      round(w_yoga,    3),
-            "kp":        round(w_kp,      3),
-            "functional":round(w_func,    3),
-            "house_lord":round(w_hlord,   3),
-            "jaimini":   round(w_jaimini, 3),
+            "dasha": round(w_dasha, 3),
+            "transit": round(w_transit, 3),
+            "ashtakvarga": round(w_av, 3),
+            "yoga": round(w_yoga, 3),
+            "kp": round(w_kp, 3),
+            "functional": round(w_func, 3),
+            "house_lord": round(w_hlord, 3),
+            "jaimini": round(w_jaimini, 3),
         },
     }
 
@@ -1182,45 +1294,45 @@ def multi_system_agreement(
     Returns:
         Dict with lock_level, confidence_boost, lock_details
     """
-    vim_domains  = set(planet_domain_map.get(vimshottari_active, []))
-    yog_domains  = set(planet_domain_map.get(yogini_active, []))
+    vim_domains = set(planet_domain_map.get(vimshottari_active, []))
+    yog_domains = set(planet_domain_map.get(yogini_active, []))
 
-    vim_supports  = domain in vim_domains
-    yog_supports  = domain in yog_domains
-    same_planet   = (vimshottari_active == yogini_active)
+    vim_supports = domain in vim_domains
+    yog_supports = domain in yog_domains
+    same_planet = vimshottari_active == yogini_active
 
     # Chara Dasha — use provided flag or fall back to domain map lookup
     char_supports: bool
     if chara_supports_domain is not None:
         char_supports = chara_supports_domain
     elif chara_dasha_lord is not None:
-        char_domains  = set(planet_domain_map.get(chara_dasha_lord, []))
+        char_domains = set(planet_domain_map.get(chara_dasha_lord, []))
         char_supports = domain in char_domains
     else:
-        char_supports = False   # No Chara data → conservatively exclude
+        char_supports = False  # No Chara data → conservatively exclude
 
     # Score each lock: count how many of the 3 primary systems support the domain
     # (Yogini gets an extra point if it's the same lord as Vimshottari)
     supports = [vim_supports, yog_supports, char_supports]
-    n_agree  = sum(supports)
+    n_agree = sum(supports)
 
     # Special case: if same lord in both Vimshottari + Yogini, treat both as
     # strong agreement (weight = 1.5 systems)
     if same_planet and vim_supports and yog_supports:
-        n_agree = max(n_agree, 2)   # at least Level 2
+        n_agree = max(n_agree, 2)  # at least Level 2
 
     # Convergence level determination
     if n_agree >= 3:
         lock_level = 3
-        boost      = 0.15
+        boost = 0.15
         tier_label = "LEVEL_3 (85-95%): All 3 dasha systems converge"
     elif n_agree == 2:
         lock_level = 2
-        boost      = 0.08
+        boost = 0.08
         tier_label = "LEVEL_2 (50-70%): 2 of 3 dasha systems agree"
     else:
         lock_level = 1
-        boost      = 0.00
+        boost = 0.00
         tier_label = "LEVEL_1 (<40%): No sufficient multi-system agreement"
 
     # Transit micro-boost: only applies when Level 3 already confirmed
@@ -1231,19 +1343,20 @@ def multi_system_agreement(
         tier_label += " + Transit confirms (micro-boost +0.03)"
 
     return {
-        "vimshottari_dasha_lord":   vimshottari_active,
-        "yogini_dasha_lord":        yogini_active,
-        "chara_dasha_lord":         chara_dasha_lord,
-        "vimshottari_supports":     vim_supports,
-        "yogini_supports":          yog_supports,
-        "chara_supports":           char_supports,
-        "transit_supports":         transit_supports_domain,
-        "same_lord_vim_yog":        same_planet,
-        "systems_agree_count":      n_agree,
-        "lock_level":               lock_level,
-        "tier_label":               tier_label,
-        "confidence_boost":         round(boost, 3),
-        "transit_micro_boost":      transit_micro_boost,
+        "vimshottari_dasha_lord": vimshottari_active,
+        "yogini_dasha_lord": yogini_active,
+        "chara_dasha_lord": chara_dasha_lord,
+        "vimshottari_supports": vim_supports,
+        "yogini_supports": yog_supports,
+        "chara_supports": char_supports,
+        "transit_supports": transit_supports_domain,
+        "same_lord_vim_yog": same_planet,
+        "systems_agree_count": n_agree,
+        "lock_level": lock_level,
+        "tier_label": tier_label,
+        "confidence_boost": round(boost, 3),
+        "transit_micro_boost": transit_micro_boost,
         # Legacy keys (backwards compatibility)
-        "both_support_domain":      vim_supports and yog_supports,
-        "same_lord":                same_planet,    }
+        "both_support_domain": vim_supports and yog_supports,
+        "same_lord": same_planet,
+    }

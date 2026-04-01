@@ -4,31 +4,61 @@ Accepts the raw kundli JSON export from astrology software and maps it
 into VedicChart model.  Fields that can be computed from scratch are
 re-computed by the engine; fields taken from export are validated.
 """
+
 import json
-from pathlib import Path
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Dict, Optional
 
-from vedic_engine.data.models import (
-    BirthInfo, VedicChart, PlanetPosition, HouseCusp,
-    ShadbalaPlanet, BhavaStrength, AshtakavargaData, DashaPeriod
-)
 from vedic_engine.config import (
-    Planet, Sign, SIGN_LORDS, NAKSHATRA_NAMES, VIMSHOTTARI_SEQUENCE,
-    NAKSHATRA_SPAN, VIMSHOTTARI_YEARS, SHADBALA_MINIMUMS
+    NAKSHATRA_NAMES,
+    NAKSHATRA_SPAN,
+    SHADBALA_MINIMUMS,
+    SIGN_LORDS,
+    VIMSHOTTARI_SEQUENCE,
+    VIMSHOTTARI_YEARS,
+    Planet,
+    Sign,
+)
+from vedic_engine.data.models import (
+    AshtakavargaData,
+    BhavaStrength,
+    BirthInfo,
+    DashaPeriod,
+    HouseCusp,
+    PlanetPosition,
+    ShadbalaPlanet,
+    VedicChart,
 )
 
 PLANET_NAMES = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN", "RAHU", "KETU"]
-SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-              "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+SIGN_NAMES = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+]
 
 
 def _planet_enum(name: str):
     mapping = {
-        "SUN": Planet.SUN, "MOON": Planet.MOON, "MARS": Planet.MARS,
-        "MERCURY": Planet.MERCURY, "JUPITER": Planet.JUPITER,
-        "VENUS": Planet.VENUS, "SATURN": Planet.SATURN,
-        "RAHU": Planet.RAHU, "KETU": Planet.KETU,
+        "SUN": Planet.SUN,
+        "MOON": Planet.MOON,
+        "MARS": Planet.MARS,
+        "MERCURY": Planet.MERCURY,
+        "JUPITER": Planet.JUPITER,
+        "VENUS": Planet.VENUS,
+        "SATURN": Planet.SATURN,
+        "RAHU": Planet.RAHU,
+        "KETU": Planet.KETU,
     }
     return mapping.get(name.upper())
 
@@ -63,8 +93,8 @@ def load_from_dict(raw: Dict[str, Any]) -> VedicChart:
     bi_raw = raw.get("birth_info", raw.get("birth", {}))
 
     # Extract raw fields needed for timezone resolution
-    _lat  = float(bi_raw.get("latitude", 0))
-    _lon  = float(bi_raw.get("longitude", 0))
+    _lat = float(bi_raw.get("latitude", 0))
+    _lon = float(bi_raw.get("longitude", 0))
     _date = bi_raw.get("date", "")
     _time = bi_raw.get("time", "")
     _json_tz = float(bi_raw.get("timezone", 5.5))
@@ -74,6 +104,7 @@ def load_from_dict(raw: Dict[str, Any]) -> VedicChart:
     # Falls back to the JSON-supplied value if libraries are absent.
     try:
         from vedic_engine.core.timezone_utils import resolve_timezone as _resolve_tz
+
         _resolved_tz = _resolve_tz(_lat, _lon, _date, _time, fallback_tz=_json_tz)
     except Exception:
         _resolved_tz = _json_tz
@@ -160,23 +191,30 @@ def load_from_dict(raw: Dict[str, Any]) -> VedicChart:
         if isinstance(lon_val, str):
             lon_val = _dms_to_deg(lon_val)
         lord = SIGN_LORDS[Sign(sign_idx)].name
-        chart.houses.append(HouseCusp(
-            house_num=hn, longitude=float(lon_val), sign_index=sign_idx,
-            sign_name=sign_name, lord=lord,
-            kp_nak_lord=h.get("kp_nak_lord", ""),
-            kp_sub_lord=h.get("kp_sub_lord", ""),
-        ))
+        chart.houses.append(
+            HouseCusp(
+                house_num=hn,
+                longitude=float(lon_val),
+                sign_index=sign_idx,
+                sign_name=sign_name,
+                lord=lord,
+                kp_nak_lord=h.get("kp_nak_lord", ""),
+                kp_sub_lord=h.get("kp_sub_lord", ""),
+            )
+        )
     if not chart.houses:
         # Generate equal-house cusps from lagna
         for i in range(12):
             si = (lagna_sign + i) % 12
-            chart.houses.append(HouseCusp(
-                house_num=i + 1,
-                longitude=(lagna_degree + i * 30) % 360,
-                sign_index=si,
-                sign_name=SIGN_NAMES[si],
-                lord=SIGN_LORDS[Sign(si)].name,
-            ))
+            chart.houses.append(
+                HouseCusp(
+                    house_num=i + 1,
+                    longitude=(lagna_degree + i * 30) % 360,
+                    sign_index=si,
+                    sign_name=SIGN_NAMES[si],
+                    lord=SIGN_LORDS[Sign(si)].name,
+                )
+            )
 
     # ── Shadbala (from export) ───────────────────────────────────
     sb_raw = raw.get("shadbala", {})
@@ -279,6 +317,7 @@ def _parse_date(val: Any) -> Optional[datetime]:
 
 # ─── Swiss Ephemeris Chart Builder ────────────────────────────────────────────
 
+
 def build_chart_swe(
     name: str,
     date_str: str,
@@ -314,14 +353,22 @@ def build_chart_swe(
     """
     try:
         from vedic_engine.core.swisseph_bridge import build_chart_from_birth_data
+
         raw = build_chart_from_birth_data(
-            name=name, date_str=date_str, time_str=time_str,
-            place=place, latitude=latitude, longitude=longitude,
-            tz_offset=tz_offset, ayanamsa=ayanamsa, house_system=house_system,
+            name=name,
+            date_str=date_str,
+            time_str=time_str,
+            place=place,
+            latitude=latitude,
+            longitude=longitude,
+            tz_offset=tz_offset,
+            ayanamsa=ayanamsa,
+            house_system=house_system,
         )
         return load_from_dict(raw)
     except ImportError:
         import logging
+
         logging.getLogger(__name__).warning(
             "[loader] pyswisseph not installed — cannot build chart from birth data. "
             "Falling back to sample chart."
@@ -338,7 +385,7 @@ def load_sample_chart() -> VedicChart:
     sample = {
         "birth_info": {
             "name": "Chart Subject",
-            "date": "1994-02-27",        # approximate from dasha balance calcs
+            "date": "1994-02-27",  # approximate from dasha balance calcs
             "time": "06:30:00",
             "place": "India",
             "latitude": 20.5937,
@@ -349,24 +396,73 @@ def load_sample_chart() -> VedicChart:
         },
         "lagna": {"sign": "Gemini", "degree": "01:46:00"},
         "planets": {
-            "SUN":     {"sign": "Sagittarius", "degree_in_sign": "00:33:00", "retrograde": False},
-            "MOON":    {"sign": "Aries",        "degree_in_sign": "24:14:18", "retrograde": False},
-            "MARS":    {"sign": "Libra",        "degree_in_sign": "15:47:00", "retrograde": False},
-            "MERCURY": {"sign": "Sagittarius",  "degree_in_sign": "17:43:00", "retrograde": False},
-            "JUPITER": {"sign": "Cancer",       "degree_in_sign": "23:58:00", "retrograde": True},
-            "VENUS":   {"sign": "Libra",        "degree_in_sign": "16:45:00", "retrograde": False},
-            "SATURN":  {"sign": "Gemini",       "degree_in_sign": "01:46:00", "retrograde": True},
-            "RAHU":    {"sign": "Taurus",       "degree_in_sign": "15:00:00", "retrograde": True},
-            "KETU":    {"sign": "Scorpio",      "degree_in_sign": "15:00:00", "retrograde": True},
+            "SUN": {"sign": "Sagittarius", "degree_in_sign": "00:33:00", "retrograde": False},
+            "MOON": {"sign": "Aries", "degree_in_sign": "24:14:18", "retrograde": False},
+            "MARS": {"sign": "Libra", "degree_in_sign": "15:47:00", "retrograde": False},
+            "MERCURY": {"sign": "Sagittarius", "degree_in_sign": "17:43:00", "retrograde": False},
+            "JUPITER": {"sign": "Cancer", "degree_in_sign": "23:58:00", "retrograde": True},
+            "VENUS": {"sign": "Libra", "degree_in_sign": "16:45:00", "retrograde": False},
+            "SATURN": {"sign": "Gemini", "degree_in_sign": "01:46:00", "retrograde": True},
+            "RAHU": {"sign": "Taurus", "degree_in_sign": "15:00:00", "retrograde": True},
+            "KETU": {"sign": "Scorpio", "degree_in_sign": "15:00:00", "retrograde": True},
         },
         "shadbala": {
-            "SUN":     {"sthana": 226.85, "dig": 24.17, "kala": 37.21, "cheshta": 1.85, "naisargika": 60.00, "drik": 9.30},
-            "MOON":    {"sthana": 199.58, "dig": 12.06, "kala": 196.68,"cheshta": 47.89,"naisargika": 51.42,"drik": -3.61},
-            "MARS":    {"sthana": 160.93, "dig": 9.24,  "kala": 89.14, "cheshta": 17.36,"naisargika": 17.16,"drik": 15.74},
-            "MERCURY": {"sthana": 164.09, "dig": 2.65,  "kala": 191.27,"cheshta": 25.65,"naisargika": 25.74,"drik": 4.13},
-            "JUPITER": {"sthana": 213.05, "dig": 50.57, "kala": 181.89,"cheshta": 43.16,"naisargika": 34.26,"drik": -10.26},
-            "VENUS":   {"sthana": 147.21, "dig": 50.43, "kala": 98.13, "cheshta": 42.85,"naisargika": 42.84,"drik": 16.83},
-            "SATURN":  {"sthana": 145.17, "dig": 7.96,  "kala": 48.11, "cheshta": 58.77,"naisargika": 8.58, "drik": -24.56},
+            "SUN": {
+                "sthana": 226.85,
+                "dig": 24.17,
+                "kala": 37.21,
+                "cheshta": 1.85,
+                "naisargika": 60.00,
+                "drik": 9.30,
+            },
+            "MOON": {
+                "sthana": 199.58,
+                "dig": 12.06,
+                "kala": 196.68,
+                "cheshta": 47.89,
+                "naisargika": 51.42,
+                "drik": -3.61,
+            },
+            "MARS": {
+                "sthana": 160.93,
+                "dig": 9.24,
+                "kala": 89.14,
+                "cheshta": 17.36,
+                "naisargika": 17.16,
+                "drik": 15.74,
+            },
+            "MERCURY": {
+                "sthana": 164.09,
+                "dig": 2.65,
+                "kala": 191.27,
+                "cheshta": 25.65,
+                "naisargika": 25.74,
+                "drik": 4.13,
+            },
+            "JUPITER": {
+                "sthana": 213.05,
+                "dig": 50.57,
+                "kala": 181.89,
+                "cheshta": 43.16,
+                "naisargika": 34.26,
+                "drik": -10.26,
+            },
+            "VENUS": {
+                "sthana": 147.21,
+                "dig": 50.43,
+                "kala": 98.13,
+                "cheshta": 42.85,
+                "naisargika": 42.84,
+                "drik": 16.83,
+            },
+            "SATURN": {
+                "sthana": 145.17,
+                "dig": 7.96,
+                "kala": 48.11,
+                "cheshta": 58.77,
+                "naisargika": 8.58,
+                "drik": -24.56,
+            },
         },
         "ashtakvarga": {
             "sarva": [33, 28, 30, 25, 33, 30, 30, 27, 22, 22, 32, 25],  # Aries...Pisces

@@ -6,17 +6,41 @@ Evaluates transit planet direction (inward/outward) and crisis severity.
 
 Source: Research File 3 (Vedic Astrology Computational Systems, Part D)
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 # ── 28 Nakshatras (including Abhijit) starting from Ashwini=1 ─────
 _NAK28 = [
-    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
-    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
-    "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha",
-    "Anuradha", "Jyestha", "Moola", "Purvashadha", "Uttarashadha",
-    "Abhijit", "Shravana", "Dhanishta", "Shatabhisha",
-    "Purvabhadrapada", "Uttarabhadrapada", "Revati",
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashira",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyestha",
+    "Moola",
+    "Purvashadha",
+    "Uttarashadha",
+    "Abhijit",
+    "Shravana",
+    "Dhanishta",
+    "Shatabhisha",
+    "Purvabhadrapada",
+    "Uttarabhadrapada",
+    "Revati",
 ]
 _NAK27 = [n for n in _NAK28 if n != "Abhijit"]
 
@@ -26,10 +50,10 @@ _NAK27_IDX = {nak: i for i, nak in enumerate(_NAK27)}
 
 # ── Zone position offsets from Janma Nakshatra (1-based) ──────────
 # Positions 1-28 relative to Janma Nakshatra
-_STAMBHA_OFFSETS    = {4, 11, 18, 25}          # innermost (heart)
+_STAMBHA_OFFSETS = {4, 11, 18, 25}  # innermost (heart)
 _DURGANTARA_OFFSETS = {3, 5, 10, 12, 17, 19, 24, 26}
-_PRAKAARA_OFFSETS   = {2, 6, 9, 13, 16, 20, 23, 27}
-_BAHYA_OFFSETS      = {1, 7, 8, 14, 15, 21, 22, 28}
+_PRAKAARA_OFFSETS = {2, 6, 9, 13, 16, 20, 23, 27}
+_BAHYA_OFFSETS = {1, 7, 8, 14, 15, 21, 22, 28}
 
 # ── Diagonal positions (Entry path for direct planets) ────────────
 # Positions 1, 8, 15, 22 from Janma = corners of fortress = inward for direct motion
@@ -39,14 +63,32 @@ _DIAGONAL_OFFSETS = {1, 8, 15, 22}
 _CARDINAL_OFFSETS = set(range(1, 29)) - _DIAGONAL_OFFSETS
 
 PLANET_SIGN_LORDS = {
-    "Aries": "MARS", "Taurus": "VENUS", "Gemini": "MERCURY",
-    "Cancer": "MOON", "Leo": "SUN", "Virgo": "MERCURY",
-    "Libra": "VENUS", "Scorpio": "MARS", "Sagittarius": "JUPITER",
-    "Capricorn": "SATURN", "Aquarius": "SATURN", "Pisces": "JUPITER",
+    "Aries": "MARS",
+    "Taurus": "VENUS",
+    "Gemini": "MERCURY",
+    "Cancer": "MOON",
+    "Leo": "SUN",
+    "Virgo": "MERCURY",
+    "Libra": "VENUS",
+    "Scorpio": "MARS",
+    "Sagittarius": "JUPITER",
+    "Capricorn": "SATURN",
+    "Aquarius": "SATURN",
+    "Pisces": "JUPITER",
 }
 _SIGN_NAMES = [
-    "Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-    "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 
@@ -123,18 +165,18 @@ def compute_kota_chakra(moon_nakshatra: str) -> Dict:
 
     return {
         "janma_nakshatra": moon_nakshatra,
-        "kota_swami":      kota_swami,
-        "zones":           zones,
-        "nak_zone":        nak_zone,
-        "nak_direction":   nak_direction,
+        "kota_swami": kota_swami,
+        "zones": zones,
+        "nak_zone": nak_zone,
+        "nak_direction": nak_direction,
     }
 
 
 def evaluate_kota_transit(
-        transit_planet: str,
-        transit_nakshatra: str,
-        kota_chakra: Dict,
-        is_retrograde: bool = False,
+    transit_planet: str,
+    transit_nakshatra: str,
+    kota_chakra: Dict,
+    is_retrograde: bool = False,
 ) -> Dict:
     """
     Evaluate a transit planet's effect on the Kota Chakra.
@@ -161,7 +203,7 @@ def evaluate_kota_transit(
     effective_retro = is_retrograde or transit_planet in _ALWAYS_RETRO
 
     nak_zone = kota_chakra.get("nak_zone", {})
-    nak_dir  = kota_chakra.get("nak_direction", {})
+    nak_dir = kota_chakra.get("nak_direction", {})
 
     zone = nak_zone.get(transit_nakshatra, "bahya")
     base_dir = nak_dir.get(transit_nakshatra, "cardinal")  # "diagonal" or "cardinal"
@@ -177,16 +219,16 @@ def evaluate_kota_transit(
     zone_weight = zone_depth.get(zone, 0.25)
 
     if is_malefic and direction == "inward":
-        severity = zone_weight          # danger — malefic penetrating inner zones
+        severity = zone_weight  # danger — malefic penetrating inner zones
     elif is_malefic and direction == "outward":
-        severity = zone_weight * 0.3   # malefic fleeing = minimal harm
+        severity = zone_weight * 0.3  # malefic fleeing = minimal harm
     elif not is_malefic and direction == "inward":
-        severity = 0.0                  # benefic entering = protection
+        severity = 0.0  # benefic entering = protection
     else:
-        severity = 0.0                  # benefic outward = neutral
+        severity = 0.0  # benefic outward = neutral
 
     # Special: Durga Bhanga (Fort Destruction)
-    durga_bhanga = (is_malefic and direction == "inward" and zone in {"stambha", "durgantara"})
+    durga_bhanga = is_malefic and direction == "inward" and zone in {"stambha", "durgantara"}
 
     if durga_bhanga:
         interp = (
@@ -195,7 +237,9 @@ def evaluate_kota_transit(
             "Severity is high; protective measures recommended."
         )
     elif is_malefic and direction == "inward":
-        interp = f"{transit_planet} moving inward through {zone}. Pressure increases; monitor carefully."
+        interp = (
+            f"{transit_planet} moving inward through {zone}. Pressure increases; monitor carefully."
+        )
     elif is_malefic and direction == "outward":
         interp = f"{transit_planet} in {zone} moving outward — danger receding."
     elif not is_malefic and direction == "inward":
@@ -204,20 +248,20 @@ def evaluate_kota_transit(
         interp = f"{transit_planet} in {zone} moving outward — neutral."
 
     return {
-        "zone":           zone,
-        "direction":      direction,
+        "zone": zone,
+        "direction": direction,
         "base_direction": base_dir,
-        "severity":       round(severity, 2),
-        "is_malefic":     is_malefic,
-        "durga_bhanga":   durga_bhanga,
+        "severity": round(severity, 2),
+        "is_malefic": is_malefic,
+        "durga_bhanga": durga_bhanga,
         "interpretation": interp,
     }
 
 
 def compute_kota_status(
-        kota_chakra: Dict,
-        transit_planets: Dict[str, str],    # {planet_name: nakshatra}
-        retrograde_planets: set = None,
+    kota_chakra: Dict,
+    transit_planets: Dict[str, str],  # {planet_name: nakshatra}
+    retrograde_planets: set = None,
 ) -> Dict:
     """
     Evaluate all transiting planets against the Kota Chakra.
@@ -248,14 +292,14 @@ def compute_kota_status(
 
     return {
         "planet_evaluations": planet_evals,
-        "inward_malefics":    inward_malefics,
-        "outward_benefics":   outward_benefics,
-        "durga_bhanga_yoga":  durga_bhanga_yoga,
-        "overall_severity":   round(overall, 3),
+        "inward_malefics": inward_malefics,
+        "outward_benefics": outward_benefics,
+        "durga_bhanga_yoga": durga_bhanga_yoga,
+        "overall_severity": round(overall, 3),
         "summary": (
             "DURGA BHANGA YOGA: Fort under severe assault. High risk period."
-            if durga_bhanga_yoga else
-            f"Kota severity: {overall:.0%}. "
+            if durga_bhanga_yoga
+            else f"Kota severity: {overall:.0%}. "
             + ("Malefics advancing." if inward_malefics else "Relatively stable.")
         ),
     }

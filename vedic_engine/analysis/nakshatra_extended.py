@@ -15,6 +15,7 @@ Sources: Nakshatra Astrology Data and Algorithms.txt (new4/ File 3)
 
 Architecture: Pure functions. No weights, no blending, no prediction logic.
 """
+
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -24,28 +25,96 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 # ═══════════════════════════════════════════════════════════════════════════════
 
 NAKSHATRA_NAMES = [
-    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
-    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
-    "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha",
-    "Anuradha", "Jyeshtha", "Moola", "Purva Ashadha", "Uttara Ashadha",
-    "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada",
-    "Uttara Bhadrapada", "Revati",
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashira",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyeshtha",
+    "Moola",
+    "Purva Ashadha",
+    "Uttara Ashadha",
+    "Shravana",
+    "Dhanishta",
+    "Shatabhisha",
+    "Purva Bhadrapada",
+    "Uttara Bhadrapada",
+    "Revati",
 ]
 
 # ── Nadi per nakshatra (0-indexed): Adi=0, Madhya=1, Antya=2 ──
 _NAK_NADI = [
-    0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 1, 2,
+    0,
+    1,
+    2,
+    2,
+    1,
+    0,
+    0,
+    1,
+    2,
+    2,
+    1,
+    0,
+    0,
+    1,
+    2,
+    2,
+    1,
+    0,
+    0,
+    1,
+    2,
+    2,
+    1,
+    0,
+    0,
+    1,
+    2,
 ]
 _NADI_NAMES = {0: "Adi", 1: "Madhya", 2: "Antya"}
 
 # ── Gana per nakshatra ──
 _NAK_GANA = [
-    "Deva", "Manushya", "Rakshasa", "Manushya", "Deva", "Manushya",
-    "Deva", "Deva", "Rakshasa", "Rakshasa", "Manushya",
-    "Manushya", "Deva", "Rakshasa", "Deva", "Rakshasa",
-    "Deva", "Rakshasa", "Rakshasa", "Manushya", "Manushya",
-    "Deva", "Rakshasa", "Rakshasa", "Manushya",
-    "Manushya", "Deva",
+    "Deva",
+    "Manushya",
+    "Rakshasa",
+    "Manushya",
+    "Deva",
+    "Manushya",
+    "Deva",
+    "Deva",
+    "Rakshasa",
+    "Rakshasa",
+    "Manushya",
+    "Manushya",
+    "Deva",
+    "Rakshasa",
+    "Deva",
+    "Rakshasa",
+    "Deva",
+    "Rakshasa",
+    "Rakshasa",
+    "Manushya",
+    "Manushya",
+    "Deva",
+    "Rakshasa",
+    "Rakshasa",
+    "Manushya",
+    "Manushya",
+    "Deva",
 ]
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -57,19 +126,46 @@ _NAK_GANA = [
 
 _RAJJU_MAP: Dict[int, int] = {
     # Shira (Head): Ashwini, Ardra, Punarvasu, Hasta, Jyeshtha, Shravana, Revati
-    0: 0, 5: 0, 6: 0, 12: 0, 17: 0, 21: 0, 26: 0,
+    0: 0,
+    5: 0,
+    6: 0,
+    12: 0,
+    17: 0,
+    21: 0,
+    26: 0,
     # Kantha (Neck): Bharani, Pushya, Magha, Chitra, Anuradha, Dhanishta, Uttara Bhadra
-    1: 1, 7: 1, 9: 1, 13: 1, 16: 1, 22: 1, 25: 1,
+    1: 1,
+    7: 1,
+    9: 1,
+    13: 1,
+    16: 1,
+    22: 1,
+    25: 1,
     # Nabhi (Navel): Krittika, Ashlesha, Purva Phalguni, Swati, Vishakha, Shatabhisha, Purva Bhadra
-    2: 2, 8: 2, 10: 2, 14: 2, 15: 2, 23: 2, 24: 2,
+    2: 2,
+    8: 2,
+    10: 2,
+    14: 2,
+    15: 2,
+    23: 2,
+    24: 2,
     # Kati (Waist): Rohini, Mrigashira, Uttara Phalguni, Uttara Ashadha
-    3: 3, 4: 3, 11: 3, 20: 3,
+    3: 3,
+    4: 3,
+    11: 3,
+    20: 3,
     # Pada (Foot): Moola, Purva Ashadha
-    18: 4, 19: 4,
+    18: 4,
+    19: 4,
 }
 
-_RAJJU_NAMES = {0: "Shira (Head)", 1: "Kantha (Neck)", 2: "Nabhi (Navel)",
-                3: "Kati (Waist)", 4: "Pada (Foot)"}
+_RAJJU_NAMES = {
+    0: "Shira (Head)",
+    1: "Kantha (Neck)",
+    2: "Nabhi (Navel)",
+    3: "Kati (Waist)",
+    4: "Pada (Foot)",
+}
 
 _RAJJU_DANGER = {
     0: "High risk to husband's longevity",
@@ -94,15 +190,15 @@ def compute_rajju(bride_nak: int, groom_nak: int) -> Dict[str, Any]:
     """
     b_rajju = _RAJJU_MAP.get(bride_nak % 27, 2)
     g_rajju = _RAJJU_MAP.get(groom_nak % 27, 2)
-    same = (b_rajju == g_rajju)
+    same = b_rajju == g_rajju
     danger = _RAJJU_DANGER.get(b_rajju, "") if same else ""
 
     return {
-        "bride_rajju":    _RAJJU_NAMES.get(b_rajju, ""),
-        "groom_rajju":    _RAJJU_NAMES.get(g_rajju, ""),
-        "same_rajju":     same,
-        "danger":         danger,
-        "is_compatible":  not same,
+        "bride_rajju": _RAJJU_NAMES.get(b_rajju, ""),
+        "groom_rajju": _RAJJU_NAMES.get(g_rajju, ""),
+        "same_rajju": same,
+        "danger": danger,
+        "is_compatible": not same,
     }
 
 
@@ -112,19 +208,19 @@ def compute_rajju(bride_nak: int, groom_nak: int) -> Dict[str, Any]:
 
 # 13 mutually destructive pairs (0-indexed nakshatra indices)
 _VEDHA_PAIRS: List[Tuple[int, int]] = [
-    (0, 17),   # Ashwini – Jyeshtha
-    (1, 16),   # Bharani – Anuradha
-    (2, 15),   # Krittika – Vishakha
-    (3, 14),   # Rohini – Swati
-    (5, 21),   # Ardra – Shravana
-    (6, 20),   # Punarvasu – Uttara Ashadha
-    (7, 19),   # Pushya – Purva Ashadha
-    (8, 18),   # Ashlesha – Moola
-    (9, 26),   # Magha – Revati
+    (0, 17),  # Ashwini – Jyeshtha
+    (1, 16),  # Bharani – Anuradha
+    (2, 15),  # Krittika – Vishakha
+    (3, 14),  # Rohini – Swati
+    (5, 21),  # Ardra – Shravana
+    (6, 20),  # Punarvasu – Uttara Ashadha
+    (7, 19),  # Pushya – Purva Ashadha
+    (8, 18),  # Ashlesha – Moola
+    (9, 26),  # Magha – Revati
     (10, 25),  # Purva Phalguni – Uttara Bhadrapada
     (11, 24),  # Uttara Phalguni – Purva Bhadrapada
     (12, 23),  # Hasta – Shatabhisha
-    (4, 22),   # Mrigashira – Dhanishta
+    (4, 22),  # Mrigashira – Dhanishta
 ]
 
 # Build a set for fast lookup
@@ -141,12 +237,15 @@ def check_vedha_nakshatra(bride_nak: int, groom_nak: int) -> Dict[str, Any]:
     is_vedha = frozenset({bn, gn}) in _VEDHA_SET
 
     return {
-        "is_vedha":        is_vedha,
+        "is_vedha": is_vedha,
         "bride_nakshatra": NAKSHATRA_NAMES[bn],
         "groom_nakshatra": NAKSHATRA_NAMES[gn],
-        "warning":         ("VEDHA active — mutually destructive pairing. "
-                            "Union strictly forbidden by classical rules."
-                            if is_vedha else ""),
+        "warning": (
+            "VEDHA active — mutually destructive pairing. "
+            "Union strictly forbidden by classical rules."
+            if is_vedha
+            else ""
+        ),
     }
 
 
@@ -154,8 +253,11 @@ def check_vedha_nakshatra(bride_nak: int, groom_nak: int) -> Dict[str, Any]:
 # 3. STREE DEERGHA — MINIMUM 15-STAR DISTANCE
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def compute_stree_deergha(
-    bride_nak: int, groom_nak: int, min_distance: int = 15,
+    bride_nak: int,
+    groom_nak: int,
+    min_distance: int = 15,
 ) -> Dict[str, Any]:
     """
     Stree Deergha: forward distance from bride's nakshatra to groom's.
@@ -167,12 +269,15 @@ def compute_stree_deergha(
     is_satisfied = distance >= min_distance
 
     return {
-        "distance":     distance,
+        "distance": distance,
         "min_required": min_distance,
         "is_satisfied": is_satisfied,
-        "note":         ("" if is_satisfied else
-                         f"Stree Deergha not met ({distance} < {min_distance}). "
-                         "Long-term financial security of wife may be affected."),
+        "note": (
+            ""
+            if is_satisfied
+            else f"Stree Deergha not met ({distance} < {min_distance}). "
+            "Long-term financial security of wife may be affected."
+        ),
     }
 
 
@@ -182,13 +287,13 @@ def compute_stree_deergha(
 
 # Nakshatras exempt from Nadi Dosha (classical texts)
 _NADI_EXEMPT_NAKSHATRAS: Set[int] = {
-    3,   # Rohini
-    4,   # Mrigashira
-    5,   # Ardra
-    2,   # Krittika
-    7,   # Pushya
+    3,  # Rohini
+    4,  # Mrigashira
+    5,  # Ardra
+    2,  # Krittika
+    7,  # Pushya
     17,  # Jyeshtha
-    9,   # Magha
+    9,  # Magha
     15,  # Vishakha
     21,  # Shravana
     26,  # Revati
@@ -197,8 +302,8 @@ _NADI_EXEMPT_NAKSHATRAS: Set[int] = {
 
 # Cross-Nakshatra synergistic pairs (same Nadi OK)
 _NADI_SYNERGISTIC_PAIRS: Set[frozenset] = {
-    frozenset({2, 3}),    # Krittika – Rohini
-    frozenset({5, 6}),    # Ardra – Punarvasu
+    frozenset({2, 3}),  # Krittika – Rohini
+    frozenset({5, 6}),  # Ardra – Punarvasu
     frozenset({11, 12}),  # Uttara Phalguni – Hasta
     frozenset({24, 23}),  # Purva Bhadrapada – Shatabhisha
     frozenset({20, 21}),  # Uttara Ashadha – Shravana
@@ -206,9 +311,12 @@ _NADI_SYNERGISTIC_PAIRS: Set[frozenset] = {
 
 
 def check_nadi_dosha_enhanced(
-    bride_nak: int, groom_nak: int,
-    bride_moon_sign: int, groom_moon_sign: int,
-    bride_pada: int = 0, groom_pada: int = 0,
+    bride_nak: int,
+    groom_nak: int,
+    bride_moon_sign: int,
+    groom_moon_sign: int,
+    bride_pada: int = 0,
+    groom_pada: int = 0,
     same_gotra: bool = False,
 ) -> Dict[str, Any]:
     """
@@ -234,9 +342,9 @@ def check_nadi_dosha_enhanced(
     if b_nadi != g_nadi:
         return {
             "has_nadi_dosha": False,
-            "is_cancelled":   False,
-            "bride_nadi":     _NADI_NAMES[b_nadi],
-            "groom_nadi":     _NADI_NAMES[g_nadi],
+            "is_cancelled": False,
+            "bride_nadi": _NADI_NAMES[b_nadi],
+            "groom_nadi": _NADI_NAMES[g_nadi],
             "cancellation_rules": [],
             "score": 8,
         }
@@ -279,12 +387,12 @@ def check_nadi_dosha_enhanced(
     is_cancelled = len(cancellations) > 0
 
     return {
-        "has_nadi_dosha":     True,
-        "is_cancelled":       is_cancelled,
-        "bride_nadi":         _NADI_NAMES[b_nadi],
-        "groom_nadi":         _NADI_NAMES[g_nadi],
+        "has_nadi_dosha": True,
+        "is_cancelled": is_cancelled,
+        "bride_nadi": _NADI_NAMES[b_nadi],
+        "groom_nadi": _NADI_NAMES[g_nadi],
         "cancellation_rules": cancellations,
-        "score":              8 if is_cancelled else 0,
+        "score": 8 if is_cancelled else 0,
     }
 
 
@@ -302,7 +410,10 @@ _PANCHAKA_TYPES = {
 
 
 def compute_panchaka(
-    tithi_num: int, weekday: int, nakshatra_idx: int, lagna_sign: int,
+    tithi_num: int,
+    weekday: int,
+    nakshatra_idx: int,
+    lagna_sign: int,
 ) -> Dict[str, Any]:
     """
     Panchaka danger check.
@@ -323,19 +434,19 @@ def compute_panchaka(
     if remainder in _PANCHAKA_TYPES:
         ptype, desc = _PANCHAKA_TYPES[remainder]
         return {
-            "is_danger":     True,
+            "is_danger": True,
             "panchaka_type": ptype,
-            "description":   desc,
-            "remainder":     remainder,
-            "total":         total,
+            "description": desc,
+            "remainder": remainder,
+            "total": total,
         }
 
     return {
-        "is_danger":     False,
+        "is_danger": False,
         "panchaka_type": "",
-        "description":   "",
-        "remainder":     remainder,
-        "total":         total,
+        "description": "",
+        "remainder": remainder,
+        "total": total,
     }
 
 
@@ -345,42 +456,36 @@ def compute_panchaka(
 
 _NAKSHATRA_CLASSIFICATION: Dict[str, Dict[str, Any]] = {
     # Sthira (Fixed/Stable)
-    "Rohini":          {"class": "Sthira", "nature": "Fixed/Stable"},
+    "Rohini": {"class": "Sthira", "nature": "Fixed/Stable"},
     "Uttara Phalguni": {"class": "Sthira", "nature": "Fixed/Stable"},
-    "Uttara Ashadha":  {"class": "Sthira", "nature": "Fixed/Stable"},
+    "Uttara Ashadha": {"class": "Sthira", "nature": "Fixed/Stable"},
     "Uttara Bhadrapada": {"class": "Sthira", "nature": "Fixed/Stable"},
-
     # Chara (Movable/Swift)
-    "Punarvasu":   {"class": "Chara", "nature": "Movable/Swift"},
-    "Swati":       {"class": "Chara", "nature": "Movable/Swift"},
-    "Shravana":    {"class": "Chara", "nature": "Movable/Swift"},
-    "Dhanishta":   {"class": "Chara", "nature": "Movable/Swift"},
+    "Punarvasu": {"class": "Chara", "nature": "Movable/Swift"},
+    "Swati": {"class": "Chara", "nature": "Movable/Swift"},
+    "Shravana": {"class": "Chara", "nature": "Movable/Swift"},
+    "Dhanishta": {"class": "Chara", "nature": "Movable/Swift"},
     "Shatabhisha": {"class": "Chara", "nature": "Movable/Swift"},
-
     # Mridu (Tender/Soft)
-    "Chitra":     {"class": "Mridu", "nature": "Tender/Soft"},
-    "Anuradha":   {"class": "Mridu", "nature": "Tender/Soft"},
+    "Chitra": {"class": "Mridu", "nature": "Tender/Soft"},
+    "Anuradha": {"class": "Mridu", "nature": "Tender/Soft"},
     "Mrigashira": {"class": "Mridu", "nature": "Tender/Soft"},
-    "Revati":     {"class": "Mridu", "nature": "Tender/Soft"},
-
+    "Revati": {"class": "Mridu", "nature": "Tender/Soft"},
     # Ugra (Fierce/Violent)
-    "Bharani":          {"class": "Ugra", "nature": "Fierce/Violent"},
-    "Magha":            {"class": "Ugra", "nature": "Fierce/Violent"},
-    "Purva Phalguni":   {"class": "Ugra", "nature": "Fierce/Violent"},
-    "Purva Ashadha":    {"class": "Ugra", "nature": "Fierce/Violent"},
+    "Bharani": {"class": "Ugra", "nature": "Fierce/Violent"},
+    "Magha": {"class": "Ugra", "nature": "Fierce/Violent"},
+    "Purva Phalguni": {"class": "Ugra", "nature": "Fierce/Violent"},
+    "Purva Ashadha": {"class": "Ugra", "nature": "Fierce/Violent"},
     "Purva Bhadrapada": {"class": "Ugra", "nature": "Fierce/Violent"},
-
     # Tikshna (Sharp/Cruel)
-    "Moola":    {"class": "Tikshna", "nature": "Sharp/Cruel"},
+    "Moola": {"class": "Tikshna", "nature": "Sharp/Cruel"},
     "Jyeshtha": {"class": "Tikshna", "nature": "Sharp/Cruel"},
-    "Ardra":    {"class": "Tikshna", "nature": "Sharp/Cruel"},
+    "Ardra": {"class": "Tikshna", "nature": "Sharp/Cruel"},
     "Ashlesha": {"class": "Tikshna", "nature": "Sharp/Cruel"},
-
     # Kshipra (Swift/Light)
     "Ashwini": {"class": "Kshipra", "nature": "Swift/Light"},
-    "Pushya":  {"class": "Kshipra", "nature": "Swift/Light"},
-    "Hasta":   {"class": "Kshipra", "nature": "Swift/Light"},
-
+    "Pushya": {"class": "Kshipra", "nature": "Swift/Light"},
+    "Hasta": {"class": "Kshipra", "nature": "Swift/Light"},
     # Mishra (Mixed)
     "Krittika": {"class": "Mishra", "nature": "Mixed"},
     "Vishakha": {"class": "Mishra", "nature": "Mixed"},
@@ -388,13 +493,13 @@ _NAKSHATRA_CLASSIFICATION: Dict[str, Dict[str, Any]] = {
 
 # Prescribed activities by classification
 _ELECTIONAL_ACTIVITIES = {
-    "Sthira":  "Planting, buying property, foundations, long-term investments",
-    "Chara":   "Purchasing vehicles, travel, gardening, dynamic transactions",
-    "Mridu":   "Fine arts, new apparel, romance, forming friendships",
-    "Ugra":    "Demolition, fire, confrontation, assertive tactics",
+    "Sthira": "Planting, buying property, foundations, long-term investments",
+    "Chara": "Purchasing vehicles, travel, gardening, dynamic transactions",
+    "Mridu": "Fine arts, new apparel, romance, forming friendships",
+    "Ugra": "Demolition, fire, confrontation, assertive tactics",
     "Tikshna": "Divorce, exorcism, severe punishment, destruction rituals",
     "Kshipra": "Medications, swift commerce, short travel, rapid communications",
-    "Mishra":  "Routine worship, fire ceremonies, electronics, maintenance",
+    "Mishra": "Routine worship, fire ceremonies, electronics, maintenance",
 }
 
 # Maha Nakshatras — override for synastry
@@ -416,13 +521,13 @@ def get_nakshatra_classification(nakshatra_idx: int) -> Dict[str, Any]:
     cls = info["class"]
 
     return {
-        "nakshatra":   name,
-        "index":       idx,
-        "class":       cls,
-        "nature":      info["nature"],
-        "activities":  _ELECTIONAL_ACTIVITIES.get(cls, ""),
-        "is_maha":     idx in _MAHA_NAKSHATRAS,
-        "is_tikshna":  idx in _TIKSHNA_NAKSHATRAS,
+        "nakshatra": name,
+        "index": idx,
+        "class": cls,
+        "nature": info["nature"],
+        "activities": _ELECTIONAL_ACTIVITIES.get(cls, ""),
+        "is_maha": idx in _MAHA_NAKSHATRAS,
+        "is_tikshna": idx in _TIKSHNA_NAKSHATRAS,
     }
 
 
@@ -431,20 +536,57 @@ def get_nakshatra_classification(nakshatra_idx: int) -> Dict[str, Any]:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _TARABALA_CATEGORIES = {
-    1: {"name": "Janma",      "quality": "Mixed",     "description": "High emotional sensitivity, sibling-like friction"},
-    2: {"name": "Sampat",     "quality": "Very Good",  "description": "Financial influx, asset accumulation, commercial success"},
-    3: {"name": "Vipat",      "quality": "Bad",        "description": "Unexpected crises, accidents, severe delays"},
-    4: {"name": "Kshema",     "quality": "Good",       "description": "Protection, stability, steady growth, medical recovery"},
-    5: {"name": "Pratyari",   "quality": "Bad",        "description": "Interpersonal conflicts, blocked energy, opposition"},
-    6: {"name": "Sadhaka",    "quality": "Very Good",  "description": "Goal accomplishment, ambition realization, breakthroughs"},
-    7: {"name": "Naidhana",   "quality": "Terrible",   "description": "Severe danger, physical risk, complete failure"},
-    8: {"name": "Mitra",      "quality": "Good",       "description": "Collaborative success, harmonious social interactions"},
-    9: {"name": "Ati-Mitra",  "quality": "Very Good",  "description": "Highly auspicious, deep gains, effortless progress"},
+    1: {
+        "name": "Janma",
+        "quality": "Mixed",
+        "description": "High emotional sensitivity, sibling-like friction",
+    },
+    2: {
+        "name": "Sampat",
+        "quality": "Very Good",
+        "description": "Financial influx, asset accumulation, commercial success",
+    },
+    3: {
+        "name": "Vipat",
+        "quality": "Bad",
+        "description": "Unexpected crises, accidents, severe delays",
+    },
+    4: {
+        "name": "Kshema",
+        "quality": "Good",
+        "description": "Protection, stability, steady growth, medical recovery",
+    },
+    5: {
+        "name": "Pratyari",
+        "quality": "Bad",
+        "description": "Interpersonal conflicts, blocked energy, opposition",
+    },
+    6: {
+        "name": "Sadhaka",
+        "quality": "Very Good",
+        "description": "Goal accomplishment, ambition realization, breakthroughs",
+    },
+    7: {
+        "name": "Naidhana",
+        "quality": "Terrible",
+        "description": "Severe danger, physical risk, complete failure",
+    },
+    8: {
+        "name": "Mitra",
+        "quality": "Good",
+        "description": "Collaborative success, harmonious social interactions",
+    },
+    9: {
+        "name": "Ati-Mitra",
+        "quality": "Very Good",
+        "description": "Highly auspicious, deep gains, effortless progress",
+    },
 }
 
 
 def compute_tarabala_extended(
-    birth_nak: int, transit_nak: int,
+    birth_nak: int,
+    transit_nak: int,
 ) -> Dict[str, Any]:
     """
     Compute Tarabala (Star Strength) with full 9-category interpretation.
@@ -459,16 +601,18 @@ def compute_tarabala_extended(
     if remainder == 0:
         remainder = 9
 
-    info = _TARABALA_CATEGORIES.get(remainder, {"name": "Unknown", "quality": "", "description": ""})
+    info = _TARABALA_CATEGORIES.get(
+        remainder, {"name": "Unknown", "quality": "", "description": ""}
+    )
 
     return {
-        "tara_number":  remainder,
-        "tara_name":    info["name"],
-        "quality":      info["quality"],
-        "description":  info["description"],
-        "count":        count,
+        "tara_number": remainder,
+        "tara_name": info["name"],
+        "quality": info["quality"],
+        "description": info["description"],
+        "count": count,
         "is_auspicious": info["quality"] in {"Very Good", "Good", "Mixed"},
-        "is_dangerous":  remainder == 7,
+        "is_dangerous": remainder == 7,
     }
 
 
@@ -476,10 +620,14 @@ def compute_tarabala_extended(
 # 8. COMPREHENSIVE SYNASTRY REPORT (combines all checks)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def compute_extended_compatibility(
-    bride_nak: int, groom_nak: int,
-    bride_moon_sign: int, groom_moon_sign: int,
-    bride_pada: int = 0, groom_pada: int = 0,
+    bride_nak: int,
+    groom_nak: int,
+    bride_moon_sign: int,
+    groom_moon_sign: int,
+    bride_pada: int = 0,
+    groom_pada: int = 0,
     same_gotra: bool = False,
 ) -> Dict[str, Any]:
     """
@@ -491,9 +639,14 @@ def compute_extended_compatibility(
     rajju = compute_rajju(bride_nak, groom_nak)
     vedha = check_vedha_nakshatra(bride_nak, groom_nak)
     stree = compute_stree_deergha(bride_nak, groom_nak)
-    nadi  = check_nadi_dosha_enhanced(
-        bride_nak, groom_nak, bride_moon_sign, groom_moon_sign,
-        bride_pada, groom_pada, same_gotra,
+    nadi = check_nadi_dosha_enhanced(
+        bride_nak,
+        groom_nak,
+        bride_moon_sign,
+        groom_moon_sign,
+        bride_pada,
+        groom_pada,
+        same_gotra,
     )
 
     # Maha Nakshatra override
@@ -513,13 +666,13 @@ def compute_extended_compatibility(
         warnings.append("Nadi Dosha active (no cancellation found)")
 
     return {
-        "rajju":            rajju,
-        "vedha":            vedha,
-        "stree_deergha":    stree,
-        "nadi_enhanced":    nadi,
-        "maha_override":    maha_override,
-        "bride_is_maha":    bride_maha,
-        "groom_is_maha":    groom_maha,
-        "warnings":         warnings,
-        "extended_ok":      len(warnings) == 0 or maha_override,
+        "rajju": rajju,
+        "vedha": vedha,
+        "stree_deergha": stree,
+        "nadi_enhanced": nadi,
+        "maha_override": maha_override,
+        "bride_is_maha": bride_maha,
+        "groom_is_maha": groom_maha,
+        "warnings": warnings,
+        "extended_ok": len(warnings) == 0 or maha_override,
     }

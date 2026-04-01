@@ -11,12 +11,17 @@ From deep-research-report.md:
 Drik Bala = Σ(benefic aspect strengths) - Σ(malefic aspect strengths)
   on the aspected planet/point.
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Tuple
 
 from vedic_engine.config import (
-    Planet, SPECIAL_ASPECTS, ASPECT_STRENGTHS,
-    NATURAL_BENEFICS, NATURAL_MALEFICS
+    ASPECT_STRENGTHS,
+    NATURAL_BENEFICS,
+    NATURAL_MALEFICS,
+    SPECIAL_ASPECTS,
+    Planet,
 )
 
 PLANET_NAMES_7 = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"]
@@ -42,9 +47,7 @@ def houses_aspected(aspector_house: int, planet: Planet) -> Dict[int, float]:
 
 
 def planet_aspects_planet(
-        aspector: str, aspector_house: int,
-        aspected: str, aspected_house: int,
-        planet_enum: Planet
+    aspector: str, aspector_house: int, aspected: str, aspected_house: int, planet_enum: Planet
 ) -> float:
     """
     Returns the aspect strength (shashtiamsas) of `aspector` on `aspected`,
@@ -55,10 +58,10 @@ def planet_aspects_planet(
 
 
 def compute_drik_bala(
-        target_planet: str,
-        target_house: int,
-        planet_houses: Dict[str, int],
-        moon_waxing: bool = True,
+    target_planet: str,
+    target_house: int,
+    planet_houses: Dict[str, int],
+    moon_waxing: bool = True,
 ) -> float:
     """
     Compute Drik Bala (aspectual strength) for a target planet.
@@ -90,17 +93,15 @@ def compute_drik_bala(
 
 
 def compute_all_drik_bala(
-        planet_houses: Dict[str, int],
-        moon_waxing: bool = True,
+    planet_houses: Dict[str, int],
+    moon_waxing: bool = True,
 ) -> Dict[str, float]:
     """Compute Drik Bala for all 7 classical planets."""
     results = {}
     for pname in PLANET_NAMES_7:
         if pname not in planet_houses:
             continue
-        results[pname] = compute_drik_bala(
-            pname, planet_houses[pname], planet_houses, moon_waxing
-        )
+        results[pname] = compute_drik_bala(pname, planet_houses[pname], planet_houses, moon_waxing)
     return results
 
 
@@ -132,9 +133,14 @@ def _is_benefic(planet: Planet, moon_waxing: bool = True) -> bool:
 
 def _get_planet_enum(name: str):
     mapping = {
-        "SUN": Planet.SUN, "MOON": Planet.MOON, "MARS": Planet.MARS,
-        "MERCURY": Planet.MERCURY, "JUPITER": Planet.JUPITER,
-        "VENUS": Planet.VENUS, "SATURN": Planet.SATURN,
-        "RAHU": Planet.RAHU, "KETU": Planet.KETU,
+        "SUN": Planet.SUN,
+        "MOON": Planet.MOON,
+        "MARS": Planet.MARS,
+        "MERCURY": Planet.MERCURY,
+        "JUPITER": Planet.JUPITER,
+        "VENUS": Planet.VENUS,
+        "SATURN": Planet.SATURN,
+        "RAHU": Planet.RAHU,
+        "KETU": Planet.KETU,
     }
     return mapping.get(name.upper())

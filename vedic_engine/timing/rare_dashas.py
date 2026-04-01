@@ -4,41 +4,74 @@ Rare Dasha Systems — Mandooka (Frog Leap) & Padanadhamsha (Arudha Navamsha).
 Both are specialized Rashi Dashas from BPHS / Jaimini tradition.
 Reference: BPHS Ch. 46-48, Jaimini Upadesha Sutras, K.N. Rao.
 """
-from __future__ import annotations
-from typing import Dict, Any, List, Optional, Tuple
-from datetime import datetime, timedelta
 
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional, Tuple
 
 # ═══════════════════════════════════════════════════════════════
 # COMMON HELPERS
 # ═══════════════════════════════════════════════════════════════
 
 _SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 _SIGN_LORD = {
-    0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON",
-    4: "SUN", 5: "MERCURY", 6: "VENUS", 7: "MARS",
-    8: "JUPITER", 9: "SATURN", 10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
 # Modality: 0=Cardinal, 1=Fixed, 2=Dual
 _MODALITY = {
-    0: 0, 1: 1, 2: 2, 3: 0, 4: 1, 5: 2,
-    6: 0, 7: 1, 8: 2, 9: 0, 10: 1, 11: 2,
+    0: 0,
+    1: 1,
+    2: 2,
+    3: 0,
+    4: 1,
+    5: 2,
+    6: 0,
+    7: 1,
+    8: 2,
+    9: 0,
+    10: 1,
+    11: 2,
 }
 
 # Duration by modality
 _MODALITY_YEARS = {0: 7, 1: 8, 2: 9}  # Cardinal=7, Fixed=8, Dual=9
 
+
 # Odd/even sign (0-based)
 def _is_odd_sign(sign: int) -> bool:
     return sign % 2 == 0  # Aries=0 is Odd, Taurus=1 is Even
 
+
 def _sign_of(lon: float) -> int:
     return int(lon / 30.0) % 12
+
 
 def _format_date(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%d")
@@ -58,22 +91,22 @@ def _format_date(dt: datetime) -> str:
 # Precomputed 12 starting-sign → full 12-sign sequence arrays
 _MANDOOKA_DIRECT: Dict[int, List[int]] = {
     # Odd signs (ASC = starting sign, zodiacal jumps)
-    0:  [0, 3, 6, 9,  1, 4, 7, 10,  2, 5, 8, 11],   # Aries
-    2:  [2, 5, 8, 11,  3, 6, 9, 0,  4, 7, 10, 1],    # Gemini
-    4:  [4, 7, 10, 1,  5, 8, 11, 2,  6, 9, 0, 3],    # Leo
-    6:  [6, 9, 0, 3,  7, 10, 1, 4,  8, 11, 2, 5],    # Libra
-    8:  [8, 11, 2, 5,  9, 0, 3, 6,  10, 1, 4, 7],    # Sagittarius
-    10: [10, 1, 4, 7,  11, 2, 5, 8,  0, 3, 6, 9],    # Aquarius
+    0: [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11],  # Aries
+    2: [2, 5, 8, 11, 3, 6, 9, 0, 4, 7, 10, 1],  # Gemini
+    4: [4, 7, 10, 1, 5, 8, 11, 2, 6, 9, 0, 3],  # Leo
+    6: [6, 9, 0, 3, 7, 10, 1, 4, 8, 11, 2, 5],  # Libra
+    8: [8, 11, 2, 5, 9, 0, 3, 6, 10, 1, 4, 7],  # Sagittarius
+    10: [10, 1, 4, 7, 11, 2, 5, 8, 0, 3, 6, 9],  # Aquarius
 }
 
 _MANDOOKA_REVERSE: Dict[int, List[int]] = {
     # Even signs (start from 7th house, reverse jumps)
-    1:  [7, 4, 1, 10,  6, 3, 0, 9,  5, 2, 11, 8],    # Taurus (start Scorpio)
-    3:  [9, 6, 3, 0,  8, 5, 2, 11,  7, 4, 1, 10],    # Cancer (start Capricorn)
-    5:  [11, 8, 5, 2,  10, 7, 4, 1,  9, 6, 3, 0],    # Virgo (start Pisces)
-    7:  [1, 10, 7, 4,  0, 9, 6, 3,  11, 8, 5, 2],    # Scorpio (start Taurus)
-    9:  [3, 0, 9, 6,  2, 11, 8, 5,  1, 10, 7, 4],    # Capricorn (start Cancer)
-    11: [5, 2, 11, 8,  4, 1, 10, 7,  3, 0, 9, 6],    # Pisces (start Virgo)
+    1: [7, 4, 1, 10, 6, 3, 0, 9, 5, 2, 11, 8],  # Taurus (start Scorpio)
+    3: [9, 6, 3, 0, 8, 5, 2, 11, 7, 4, 1, 10],  # Cancer (start Capricorn)
+    5: [11, 8, 5, 2, 10, 7, 4, 1, 9, 6, 3, 0],  # Virgo (start Pisces)
+    7: [1, 10, 7, 4, 0, 9, 6, 3, 11, 8, 5, 2],  # Scorpio (start Taurus)
+    9: [3, 0, 9, 6, 2, 11, 8, 5, 1, 10, 7, 4],  # Capricorn (start Cancer)
+    11: [5, 2, 11, 8, 4, 1, 10, 7, 3, 0, 9, 6],  # Pisces (start Virgo)
 }
 
 
@@ -147,14 +180,16 @@ def compute_mandooka_dasha(
     for sign in sequence:
         years = _MODALITY_YEARS[_MODALITY[sign]]
         end = cursor + timedelta(days=years * 365.25)
-        periods.append({
-            "sign": sign,
-            "sign_name": _SIGN_NAMES[sign],
-            "modality": ["CARDINAL", "FIXED", "DUAL"][_MODALITY[sign]],
-            "years": years,
-            "start": _format_date(cursor),
-            "end": _format_date(end),
-        })
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": _SIGN_NAMES[sign],
+                "modality": ["CARDINAL", "FIXED", "DUAL"][_MODALITY[sign]],
+                "years": years,
+                "start": _format_date(cursor),
+                "end": _format_date(end),
+            }
+        )
         total_years += years
         cursor = end
 
@@ -206,26 +241,21 @@ def _generate_mandooka_sequence(start: int, direct: bool) -> List[int]:
 # 6 Precomputed sequence patterns
 _PADANADHAMSHA_SEQUENCES: Dict[str, List[int]] = {
     # 1. Odd + Movable (Aries, Libra): Standard direct sequence
-    "ODD_MOVABLE":  list(range(12)),  # 0,1,2,...,11
-
+    "ODD_MOVABLE": list(range(12)),  # 0,1,2,...,11
     # 2. Even + Movable (Cancer, Capricorn): Standard reverse sequence
     "EVEN_MOVABLE": list(range(11, -1, -1)),  # 11,10,9,...,0
-
     # 3. Odd + Fixed (Leo, Aquarius): Every 6th sign forward
-    "ODD_FIXED_LEO":     [4, 9, 2, 7, 0, 5, 10, 3, 8, 1, 6, 11],
-    "ODD_FIXED_AQU":     [10, 3, 8, 1, 6, 11, 4, 9, 2, 7, 0, 5],
-
+    "ODD_FIXED_LEO": [4, 9, 2, 7, 0, 5, 10, 3, 8, 1, 6, 11],
+    "ODD_FIXED_AQU": [10, 3, 8, 1, 6, 11, 4, 9, 2, 7, 0, 5],
     # 4. Even + Fixed (Taurus, Scorpio): Every 6th sign reverse
-    "EVEN_FIXED_TAU":    [1, 8, 3, 10, 5, 0, 7, 2, 9, 4, 11, 6],
-    "EVEN_FIXED_SCO":    [7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5, 0],
-
+    "EVEN_FIXED_TAU": [1, 8, 3, 10, 5, 0, 7, 2, 9, 4, 11, 6],
+    "EVEN_FIXED_SCO": [7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5, 0],
     # 5. Odd + Dual (Gemini, Sagittarius): Trinal jump forward (1,5,9)
-    "ODD_DUAL_GEM":      [2, 6, 10, 3, 7, 11, 4, 8, 0, 5, 9, 1],
-    "ODD_DUAL_SAG":      [8, 0, 4, 9, 1, 5, 10, 2, 6, 11, 3, 7],
-
+    "ODD_DUAL_GEM": [2, 6, 10, 3, 7, 11, 4, 8, 0, 5, 9, 1],
+    "ODD_DUAL_SAG": [8, 0, 4, 9, 1, 5, 10, 2, 6, 11, 3, 7],
     # 6. Even + Dual (Virgo, Pisces): Trinal jump reverse (1,5,9)
-    "EVEN_DUAL_VIR":     [5, 1, 9, 4, 0, 8, 3, 11, 7, 2, 10, 6],
-    "EVEN_DUAL_PIS":     [11, 7, 3, 10, 6, 2, 9, 5, 1, 8, 4, 0],
+    "EVEN_DUAL_VIR": [5, 1, 9, 4, 0, 8, 3, 11, 7, 2, 10, 6],
+    "EVEN_DUAL_PIS": [11, 7, 3, 10, 6, 2, 9, 5, 1, 8, 4, 0],
 }
 
 
@@ -331,15 +361,17 @@ def compute_padanadhamsha_dasha(
         years = _padanadhamsha_duration(sign, lord_d9_sign)
 
         end = cursor + timedelta(days=years * 365.25)
-        periods.append({
-            "sign": sign,
-            "sign_name": _SIGN_NAMES[sign],
-            "lord": sign_lord,
-            "lord_d9_sign": lord_d9_sign,
-            "years": years,
-            "start": _format_date(cursor),
-            "end": _format_date(end),
-        })
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": _SIGN_NAMES[sign],
+                "lord": sign_lord,
+                "lord_d9_sign": lord_d9_sign,
+                "years": years,
+                "start": _format_date(cursor),
+                "end": _format_date(end),
+            }
+        )
         total_years += years
         cursor = end
 
@@ -356,6 +388,7 @@ def compute_padanadhamsha_dasha(
 # ═══════════════════════════════════════════════════════════════
 # COMBINED ENTRY POINT
 # ═══════════════════════════════════════════════════════════════
+
 
 def compute_all_rare_dashas(
     planet_lons: Dict[str, float],

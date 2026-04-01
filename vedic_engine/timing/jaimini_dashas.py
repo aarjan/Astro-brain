@@ -12,28 +12,49 @@ Implements 6 additional Jaimini dasha systems beyond Chara Dasha:
 
 Sources: Jaimini Upadesa Sutras, K.N. Rao, Sanjay Rath, Iranganti Rangacharya.
 """
+
 from __future__ import annotations
+
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
-
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Sign categories (0-based)
-_MOVABLE = frozenset({0, 3, 6, 9})   # Aries, Cancer, Libra, Capricorn
-_FIXED   = frozenset({1, 4, 7, 10})  # Taurus, Leo, Scorpio, Aquarius
-_DUAL    = frozenset({2, 5, 8, 11})  # Gemini, Virgo, Sagittarius, Pisces
+_MOVABLE = frozenset({0, 3, 6, 9})  # Aries, Cancer, Libra, Capricorn
+_FIXED = frozenset({1, 4, 7, 10})  # Taurus, Leo, Scorpio, Aquarius
+_DUAL = frozenset({2, 5, 8, 11})  # Gemini, Virgo, Sagittarius, Pisces
 
 # Sthira Dasha periods (years) — fixed by modality
 _STHIRA_YEARS = {s: (7 if s in _MOVABLE else (8 if s in _FIXED else 9)) for s in range(12)}
 
 # Sign lord (0-based) — primary lord
 _SIGN_LORD: Dict[int, str] = {
-    0:"MARS",1:"VENUS",2:"MERCURY",3:"MOON",4:"SUN",5:"MERCURY",
-    6:"VENUS",7:"MARS",8:"JUPITER",9:"SATURN",10:"SATURN",11:"JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 _DUAL_LORDS: Dict[int, Tuple[str, str]] = {
     7: ("MARS", "KETU"),
@@ -41,33 +62,88 @@ _DUAL_LORDS: Dict[int, Tuple[str, str]] = {
 }
 
 # Exaltation / Debilitation sign indices
-_EXALT_SIGN:  Dict[str, int] = {
-    "SUN":0,"MOON":1,"MARS":9,"MERCURY":5,"JUPITER":3,"VENUS":11,"SATURN":6,
-    "RAHU":1,"KETU":7,
+_EXALT_SIGN: Dict[str, int] = {
+    "SUN": 0,
+    "MOON": 1,
+    "MARS": 9,
+    "MERCURY": 5,
+    "JUPITER": 3,
+    "VENUS": 11,
+    "SATURN": 6,
+    "RAHU": 1,
+    "KETU": 7,
 }
 _DEBIL_SIGN: Dict[str, int] = {
-    "SUN":6,"MOON":7,"MARS":3,"MERCURY":11,"JUPITER":9,"VENUS":5,"SATURN":0,
-    "RAHU":7,"KETU":1,
+    "SUN": 6,
+    "MOON": 7,
+    "MARS": 3,
+    "MERCURY": 11,
+    "JUPITER": 9,
+    "VENUS": 5,
+    "SATURN": 0,
+    "RAHU": 7,
+    "KETU": 1,
 }
 
 # Nakshatra lords for Sree Lagna calculation
 _NAKSHATRA_LORDS = [
-    "KETU","VENUS","SUN","MOON","MARS","RAHU","JUPITER","SATURN","MERCURY",
-    "KETU","VENUS","SUN","MOON","MARS","RAHU","JUPITER","SATURN","MERCURY",
-    "KETU","VENUS","SUN","MOON","MARS","RAHU","JUPITER","SATURN","MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
 ]
 # Nakshatra durations in years (Vimshottari)
 _NAKSHATRA_DURATIONS = {
-    "KETU":7,"VENUS":20,"SUN":6,"MOON":10,"MARS":7,"RAHU":18,
-    "JUPITER":16,"SATURN":19,"MERCURY":17,
+    "KETU": 7,
+    "VENUS": 20,
+    "SUN": 6,
+    "MOON": 10,
+    "MARS": 7,
+    "RAHU": 18,
+    "JUPITER": 16,
+    "SATURN": 19,
+    "MERCURY": 17,
 }
 
 # Rashi Drishti (sign aspects) — 0-based
 _RASHI_DRISHTI: Dict[int, frozenset] = {
-    0:frozenset({4,7,10}),3:frozenset({7,10,1}),6:frozenset({10,1,4}),9:frozenset({1,4,7}),
-    1:frozenset({3,6,9}),4:frozenset({6,9,0}),7:frozenset({9,0,3}),10:frozenset({0,3,6}),
-    2:frozenset({5,8,11}),5:frozenset({8,11,2}),8:frozenset({11,2,5}),11:frozenset({2,5,8}),
+    0: frozenset({4, 7, 10}),
+    3: frozenset({7, 10, 1}),
+    6: frozenset({10, 1, 4}),
+    9: frozenset({1, 4, 7}),
+    1: frozenset({3, 6, 9}),
+    4: frozenset({6, 9, 0}),
+    7: frozenset({9, 0, 3}),
+    10: frozenset({0, 3, 6}),
+    2: frozenset({5, 8, 11}),
+    5: frozenset({8, 11, 2}),
+    8: frozenset({11, 2, 5}),
+    11: frozenset({2, 5, 8}),
 }
+
 
 def _has_rashi_drishti(a: int, b: int) -> bool:
     return b in _RASHI_DRISHTI.get(a, frozenset()) or a in _RASHI_DRISHTI.get(b, frozenset())
@@ -94,8 +170,12 @@ def _planet_sign(planet: str, planet_lons: Dict[str, float]) -> int:
     return _sign_of(lon)
 
 
-def _shadbala_stronger(p1: str, p2: str, shadbala: Optional[Dict[str, float]],
-                        planet_lons: Optional[Dict[str, float]] = None) -> str:
+def _shadbala_stronger(
+    p1: str,
+    p2: str,
+    shadbala: Optional[Dict[str, float]],
+    planet_lons: Optional[Dict[str, float]] = None,
+) -> str:
     """Return the stronger of two planets (Shadbala fallback: degree in sign)."""
     if shadbala:
         s1 = shadbala.get(p1, 0.5)
@@ -142,6 +222,7 @@ def _format_date(dt: datetime) -> str:
 # 1. SHOOLA DASHA
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def compute_shoola_dasha(
     lagna_sign: int,
     seventh_sign: int,
@@ -159,7 +240,7 @@ def compute_shoola_dasha(
       - Rudra: stronger of 2nd lord vs 8th lord (death timing marker).
       - Trishoola: 1st + 5th + 9th from Rudra sign (critical mortality windows).
     """
-    lagna_lord  = _SIGN_LORD[lagna_sign]
+    lagna_lord = _SIGN_LORD[lagna_sign]
     seventh_lord = _SIGN_LORD[seventh_sign]
 
     # Starting sign: sign of the stronger lord
@@ -167,14 +248,14 @@ def compute_shoola_dasha(
     start_sign = _sign_of(planet_lons.get(stronger_lord, 0.0))
 
     # Rudra = stronger of 2nd lord vs 8th lord
-    second_sign  = (lagna_sign + 1) % 12
-    eighth_sign  = (lagna_sign + 7) % 12
-    second_lord  = _SIGN_LORD[second_sign]
-    eighth_lord  = _SIGN_LORD[eighth_sign]
-    rudra_lord   = _shadbala_stronger(second_lord, eighth_lord, shadbala, planet_lons)
-    rudra_sign   = _sign_of(planet_lons.get(rudra_lord, 0.0))
+    second_sign = (lagna_sign + 1) % 12
+    eighth_sign = (lagna_sign + 7) % 12
+    second_lord = _SIGN_LORD[second_sign]
+    eighth_lord = _SIGN_LORD[eighth_sign]
+    rudra_lord = _shadbala_stronger(second_lord, eighth_lord, shadbala, planet_lons)
+    rudra_sign = _sign_of(planet_lons.get(rudra_lord, 0.0))
     # Trishoola: 1st, 5th, 9th from Rudra
-    trishoola_signs = [rudra_sign, (rudra_sign+4)%12, (rudra_sign+8)%12]
+    trishoola_signs = [rudra_sign, (rudra_sign + 4) % 12, (rudra_sign + 8) % 12]
 
     # Generate 12-sign sequence forward from start_sign
     periods = []
@@ -184,15 +265,17 @@ def compute_shoola_dasha(
         years = _STHIRA_YEARS[sign]
         end = current + timedelta(days=years * 365.25)
         is_trishoola = sign in trishoola_signs
-        periods.append({
-            "sign": sign,
-            "sign_name": SIGN_NAMES[sign],
-            "years": years,
-            "start": _format_date(current),
-            "end":   _format_date(end),
-            "is_trishoola": is_trishoola,
-            "trishoola_note": "Critical mortality window (Trishoola)" if is_trishoola else "",
-        })
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "years": years,
+                "start": _format_date(current),
+                "end": _format_date(end),
+                "is_trishoola": is_trishoola,
+                "trishoola_note": "Critical mortality window (Trishoola)" if is_trishoola else "",
+            }
+        )
         current = end
 
     return {
@@ -213,6 +296,7 @@ def compute_shoola_dasha(
 # 2. NIRYANA SHOOLA DASHA
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def compute_niryana_shoola_dasha(
     lagna_sign: int,
     seventh_sign: int,
@@ -231,10 +315,10 @@ def compute_niryana_shoola_dasha(
       - Prani Rudra = stronger of 8th lord from Lagna vs 8th lord from 7th.
       - Trishoola = 1st + 5th + 9th from Prani Rudra sign.
     """
-    lagna_lord  = _SIGN_LORD[lagna_sign]
+    lagna_lord = _SIGN_LORD[lagna_sign]
     seventh_lord = _SIGN_LORD[seventh_sign]
     stronger_lord = _shadbala_stronger(lagna_lord, seventh_lord, shadbala, planet_lons)
-    start_sign   = _sign_of(planet_lons.get(stronger_lord, 0.0))
+    start_sign = _sign_of(planet_lons.get(stronger_lord, 0.0))
 
     # Direction: odd signs (0-based: Aries=0,Gemini=2,Leo=4,Libra=6,Sagittarius=8,Aquarius=10)
     odd_signs = frozenset({0, 2, 4, 6, 8, 10})
@@ -242,13 +326,13 @@ def compute_niryana_shoola_dasha(
     step = 1 if direction == "forward" else -1
 
     # Prani Rudra: stronger of 8th lord from Lagna vs 8th lord from 7th
-    eighth_from_lagna  = (lagna_sign + 7) % 12
+    eighth_from_lagna = (lagna_sign + 7) % 12
     eighth_from_seventh = (seventh_sign + 7) % 12
     rudra_a = _SIGN_LORD[eighth_from_lagna]
     rudra_b = _SIGN_LORD[eighth_from_seventh]
     prani_rudra = _shadbala_stronger(rudra_a, rudra_b, shadbala, planet_lons)
-    rudra_sign  = _sign_of(planet_lons.get(prani_rudra, 0.0))
-    trishoola_signs = [rudra_sign, (rudra_sign+4)%12, (rudra_sign+8)%12]
+    rudra_sign = _sign_of(planet_lons.get(prani_rudra, 0.0))
+    trishoola_signs = [rudra_sign, (rudra_sign + 4) % 12, (rudra_sign + 8) % 12]
 
     periods = []
     current = birth_date
@@ -257,15 +341,17 @@ def compute_niryana_shoola_dasha(
         years = 9  # fixed 9 years per sign
         end = current + timedelta(days=years * 365.25)
         is_trishoola = sign in trishoola_signs
-        periods.append({
-            "sign": sign,
-            "sign_name": SIGN_NAMES[sign],
-            "years": years,
-            "start": _format_date(current),
-            "end":   _format_date(end),
-            "is_trishoola": is_trishoola,
-            "trishoola_note": "Critical mortality window (Trishoola)" if is_trishoola else "",
-        })
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "years": years,
+                "start": _format_date(current),
+                "end": _format_date(end),
+                "is_trishoola": is_trishoola,
+                "trishoola_note": "Critical mortality window (Trishoola)" if is_trishoola else "",
+            }
+        )
         current = end
 
     return {
@@ -288,8 +374,9 @@ def compute_niryana_shoola_dasha(
 
 _BRAHMA_EXCLUDED = frozenset({"SATURN", "RAHU", "KETU"})  # Cannot be Brahma
 
+
 def _find_brahma_planet(
-    reference_sign: int,   # stronger of Lagna vs 7th lord's sign
+    reference_sign: int,  # stronger of Lagna vs 7th lord's sign
     planet_lons: Dict[str, float],
     shadbala: Optional[Dict[str, float]] = None,
 ) -> str:
@@ -297,8 +384,8 @@ def _find_brahma_planet(
     Brahma = strongest planet among 6th, 8th, 12th lords FROM reference sign.
     Saturn, Rahu, Ketu excluded from being Brahma.
     """
-    sixth_sign  = (reference_sign + 5) % 12
-    eighth_sign  = (reference_sign + 7) % 12
+    sixth_sign = (reference_sign + 5) % 12
+    eighth_sign = (reference_sign + 7) % 12
     twelfth_sign = (reference_sign + 11) % 12
 
     candidates: List[Tuple[str, float]] = []
@@ -319,7 +406,7 @@ def _find_brahma_planet(
 def compute_brahma_dasha(
     lagna_sign: int,
     seventh_sign: int,
-    ak_sign: int,            # Sign of Atmakaraka in D-1
+    ak_sign: int,  # Sign of Atmakaraka in D-1
     planet_lons: Dict[str, float],
     birth_date: datetime,
     shadbala: Optional[Dict[str, float]] = None,
@@ -334,32 +421,34 @@ def compute_brahma_dasha(
       - Maheshwara = 8th lord from AK sign (in D-1).
       - Duration: Sthira periods (Movable=7, Fixed=8, Dual=9).
     """
-    lagna_lord  = _SIGN_LORD[lagna_sign]
+    lagna_lord = _SIGN_LORD[lagna_sign]
     seventh_lord = _SIGN_LORD[seventh_sign]
     stronger_lord = _shadbala_stronger(lagna_lord, seventh_lord, shadbala, planet_lons)
-    ref_sign      = _sign_of(planet_lons.get(stronger_lord, 0.0))
+    ref_sign = _sign_of(planet_lons.get(stronger_lord, 0.0))
 
     brahma_planet = _find_brahma_planet(ref_sign, planet_lons, shadbala)
-    brahma_sign   = _sign_of(planet_lons.get(brahma_planet, 0.0))
+    brahma_sign = _sign_of(planet_lons.get(brahma_planet, 0.0))
 
     # Maheshwara = 8th lord from AK sign
     eighth_from_ak = (ak_sign + 7) % 12
-    maheshwara     = _SIGN_LORD[eighth_from_ak]
+    maheshwara = _SIGN_LORD[eighth_from_ak]
 
     # Sthira Dasha sequence forward from Brahma sign
     periods = []
     current = birth_date
     for i in range(12):
-        sign  = (brahma_sign + i) % 12
+        sign = (brahma_sign + i) % 12
         years = _STHIRA_YEARS[sign]
-        end   = current + timedelta(days=years * 365.25)
-        periods.append({
-            "sign": sign,
-            "sign_name": SIGN_NAMES[sign],
-            "years": years,
-            "start": _format_date(current),
-            "end":   _format_date(end),
-        })
+        end = current + timedelta(days=years * 365.25)
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "years": years,
+                "start": _format_date(current),
+                "end": _format_date(end),
+            }
+        )
         current = end
 
     return {
@@ -378,6 +467,7 @@ def compute_brahma_dasha(
 # ═══════════════════════════════════════════════════════════════════════════════
 # 4. NAVAMSHA DASHA
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def compute_navamsha_dasha(
     d9_lagna_sign: int,
@@ -430,16 +520,18 @@ def compute_navamsha_dasha(
     periods = []
     current = birth_date
     for i in range(12):
-        sign  = (d9_lagna_sign + i * step) % 12
+        sign = (d9_lagna_sign + i * step) % 12
         years = _d9_duration(sign)
-        end   = current + timedelta(days=years * 365.25)
-        periods.append({
-            "sign": sign,
-            "sign_name": SIGN_NAMES[sign],
-            "years": years,
-            "start": _format_date(current),
-            "end":   _format_date(end),
-        })
+        end = current + timedelta(days=years * 365.25)
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "years": years,
+                "start": _format_date(current),
+                "end": _format_date(end),
+            }
+        )
         current = end
 
     return {
@@ -456,6 +548,7 @@ def compute_navamsha_dasha(
 # 5. SREE LAGNA DASHA (SUDASA)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def compute_sree_lagna(
     moon_lon: float,
     lagna_lon: float,
@@ -468,9 +561,9 @@ def compute_sree_lagna(
       2. Multiply elapsed fraction by 360° to get elapsed proportional arc.
       3. SL = Lagna longitude + elapsed arc (mod 360).
     """
-    nakshatra_span = 360.0 / 27.0   # ≈ 13.333°
+    nakshatra_span = 360.0 / 27.0  # ≈ 13.333°
     moon_norm = moon_lon % 360.0
-    nak_idx   = int(moon_norm / nakshatra_span)
+    nak_idx = int(moon_norm / nakshatra_span)
     nak_start = nak_idx * nakshatra_span
     elapsed_fraction = (moon_norm - nak_start) / nakshatra_span
     elapsed_arc = elapsed_fraction * 360.0
@@ -499,12 +592,12 @@ def compute_sudasa(
     Duration: odd-footed → count forward to lord; even-footed → count backward.
               Subtract 1 = years. First period fractionally adjusted.
     """
-    sl_lon  = compute_sree_lagna(moon_lon, lagna_lon)
+    sl_lon = compute_sree_lagna(moon_lon, lagna_lon)
     sl_sign = _sign_of(sl_lon)
-    sl_deg  = sl_lon % 30.0
+    sl_deg = sl_lon % 30.0
 
     # Sequence: Kendra → Panaphara → Apoklima from SL
-    offsets = [0, 3, 6, 9,  1, 4, 7, 10,  2, 5, 8, 11]
+    offsets = [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11]
     sequence = [(sl_sign + off) % 12 for off in offsets]
 
     def _sudasa_years(sign: int) -> int:
@@ -535,15 +628,16 @@ def compute_sudasa(
             years_float = float(raw_years)
 
         end = current + timedelta(days=years_float * 365.25)
-        periods.append({
-            "sign":      sign,
-            "sign_name": SIGN_NAMES[sign],
-            "years":     round(years_float, 2),
-            "start":     _format_date(current),
-            "end":       _format_date(end),
-            "cluster":   ("Kendra" if idx < 4 else
-                          "Panaphara" if idx < 8 else "Apoklima"),
-        })
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "years": round(years_float, 2),
+                "start": _format_date(current),
+                "end": _format_date(end),
+                "cluster": ("Kendra" if idx < 4 else "Panaphara" if idx < 8 else "Apoklima"),
+            }
+        )
         current = end
 
     return {
@@ -551,7 +645,7 @@ def compute_sudasa(
         "category": "Phalita — wealth and Lakshmi blessings",
         "sree_lagna_lon": round(sl_lon, 4),
         "sree_lagna_sign": SIGN_NAMES[sl_sign],
-        "sree_lagna_deg":  round(sl_deg, 4),
+        "sree_lagna_deg": round(sl_deg, 4),
         "sequence": ["Kendras", "Panapharas", "Apoklimas"],
         "periods": periods,
     }
@@ -560,6 +654,7 @@ def compute_sudasa(
 # ═══════════════════════════════════════════════════════════════════════════════
 # 6. DRIG DASHA
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def compute_drig_dasha(
     lagna_sign: int,
@@ -575,17 +670,21 @@ def compute_drig_dasha(
 
     Duration: Sthira periods (Movable=7, Fixed=8, Dual=9).
     """
+
     def _get_rd_targets(sign: int) -> List[int]:
         return sorted(_RASHI_DRISHTI.get(sign, frozenset()))
 
-    ninth  = (lagna_sign + 8) % 12
-    tenth  = (lagna_sign + 9) % 12
+    ninth = (lagna_sign + 8) % 12
+    tenth = (lagna_sign + 9) % 12
     eleventh = (lagna_sign + 10) % 12
 
     sequence = (
-        [ninth]   + _get_rd_targets(ninth) +
-        [tenth]   + _get_rd_targets(tenth) +
-        [eleventh] + _get_rd_targets(eleventh)
+        [ninth]
+        + _get_rd_targets(ninth)
+        + [tenth]
+        + _get_rd_targets(tenth)
+        + [eleventh]
+        + _get_rd_targets(eleventh)
     )
     # Remove duplicates while preserving order
     seen = set()
@@ -598,29 +697,31 @@ def compute_drig_dasha(
     periods = []
     current = birth_date
     cluster_names = (
-        [f"9th cluster ({SIGN_NAMES[ninth]})"] * 4 +
-        [f"10th cluster ({SIGN_NAMES[tenth]})"] * 4 +
-        [f"11th cluster ({SIGN_NAMES[eleventh]})"] * 4
+        [f"9th cluster ({SIGN_NAMES[ninth]})"] * 4
+        + [f"10th cluster ({SIGN_NAMES[tenth]})"] * 4
+        + [f"11th cluster ({SIGN_NAMES[eleventh]})"] * 4
     )
     for idx, sign in enumerate(deduped):
         years = _STHIRA_YEARS[sign]
-        end   = current + timedelta(days=years * 365.25)
+        end = current + timedelta(days=years * 365.25)
         cluster_label = cluster_names[idx] if idx < len(cluster_names) else "extended"
-        periods.append({
-            "sign":      sign,
-            "sign_name": SIGN_NAMES[sign],
-            "years":     years,
-            "start":     _format_date(current),
-            "end":       _format_date(end),
-            "cluster":   cluster_label,
-        })
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "years": years,
+                "start": _format_date(current),
+                "end": _format_date(end),
+                "cluster": cluster_label,
+            }
+        )
         current = end
 
     return {
         "dasha_type": "Drig Dasha",
         "category": "Spiritual evolution; Argala Raja Yoga timing",
-        "ninth_house":   SIGN_NAMES[ninth],
-        "tenth_house":   SIGN_NAMES[tenth],
+        "ninth_house": SIGN_NAMES[ninth],
+        "tenth_house": SIGN_NAMES[tenth],
         "eleventh_house": SIGN_NAMES[eleventh],
         "sequence_signs": [SIGN_NAMES[s] for s in deduped],
         "periods": periods,
@@ -631,6 +732,7 @@ def compute_drig_dasha(
 # ═══════════════════════════════════════════════════════════════════════════════
 # 7. TRIKONA DASHA
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def compute_trikona_dasha(
     lagna_sign: int,
@@ -651,8 +753,8 @@ def compute_trikona_dasha(
     """
     trikona_signs = [
         lagna_sign,
-        (lagna_sign + 4) % 12,   # 5th
-        (lagna_sign + 8) % 12,   # 9th
+        (lagna_sign + 4) % 12,  # 5th
+        (lagna_sign + 8) % 12,  # 9th
     ]
 
     def _sign_strength(sign: int) -> float:
@@ -677,16 +779,18 @@ def compute_trikona_dasha(
     periods = []
     current = birth_date
     for i in range(12):
-        sign  = (start_sign + i * step) % 12
+        sign = (start_sign + i * step) % 12
         years = _chara_duration(sign, direction, planet_lons)
-        end   = current + timedelta(days=years * 365.25)
-        periods.append({
-            "sign":      sign,
-            "sign_name": SIGN_NAMES[sign],
-            "years":     years,
-            "start":     _format_date(current),
-            "end":       _format_date(end),
-        })
+        end = current + timedelta(days=years * 365.25)
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "years": years,
+                "start": _format_date(current),
+                "end": _format_date(end),
+            }
+        )
         current = end
 
     return {
@@ -704,12 +808,13 @@ def compute_trikona_dasha(
 # ACTIVE DASHA FINDER (shared utility)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def get_active_period(periods: List[Dict], on_date: datetime) -> Optional[Dict]:
     """Return the active period dict for the given date (from Shoola/Niryana/etc.)."""
     for p in periods:
         try:
             start = datetime.strptime(p["start"], "%Y-%m-%d")
-            end   = datetime.strptime(p["end"],   "%Y-%m-%d")
+            end = datetime.strptime(p["end"], "%Y-%m-%d")
             if start <= on_date < end:
                 return p
         except Exception:
@@ -720,6 +825,7 @@ def get_active_period(periods: List[Dict], on_date: datetime) -> Optional[Dict]:
 # ═══════════════════════════════════════════════════════════════════════════════
 # DEATH TIMING RULE (Shoola Dasha — SUTRA 9)
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def check_death_timing_window(
     active_shoola_sign: int,
@@ -735,30 +841,31 @@ def check_death_timing_window(
       2. Shoola Antar = 6th/7th/8th/12th from Dasha sign or Arudha Lagna.
     Both must be true for HIGH risk window.
     """
-    trishoola = {rudra_sign, (rudra_sign+4)%12, (rudra_sign+8)%12}
+    trishoola = {rudra_sign, (rudra_sign + 4) % 12, (rudra_sign + 8) % 12}
     maha_is_trishoola = active_shoola_sign in trishoola
 
     # Antar from Dasha sign
     antar_from_dasha = ((shoola_antar_sign - active_shoola_sign) % 12) + 1
     # Antar from AL
-    antar_from_al    = ((shoola_antar_sign - al_sign) % 12) + 1
+    antar_from_al = ((shoola_antar_sign - al_sign) % 12) + 1
 
     critical_houses = {6, 7, 8, 12}
-    antar_critical = (antar_from_dasha in critical_houses or antar_from_al in critical_houses)
+    antar_critical = antar_from_dasha in critical_houses or antar_from_al in critical_houses
 
     flag = maha_is_trishoola and antar_critical
     risk_level = "CRITICAL" if flag else ("ELEVATED" if maha_is_trishoola else "NORMAL")
 
     return {
-        "death_risk_flag":        flag,
-        "risk_level":             risk_level,
-        "maha_is_trishoola":      maha_is_trishoola,
+        "death_risk_flag": flag,
+        "risk_level": risk_level,
+        "maha_is_trishoola": maha_is_trishoola,
         "antar_critical_position": antar_critical,
-        "antar_from_dasha":       antar_from_dasha,
-        "antar_from_al":          antar_from_al,
-        "note":                   (
+        "antar_from_dasha": antar_from_dasha,
+        "antar_from_al": antar_from_al,
+        "note": (
             "SUTRA 9: Critical mortality window. Confirm with Sthira Karaka antardasha analysis."
-            if flag else "No critical mortality convergence at this time."
+            if flag
+            else "No critical mortality convergence at this time."
         ),
     }
 
@@ -768,9 +875,9 @@ def check_death_timing_window(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # Odd-footed (Visama Pada) signs → progression moves FORWARD
-_ODD_FOOT = frozenset({0, 1, 2, 6, 7, 8})        # Aries,Tau,Gem,Lib,Sco,Sag
+_ODD_FOOT = frozenset({0, 1, 2, 6, 7, 8})  # Aries,Tau,Gem,Lib,Sco,Sag
 # Even-footed (Sama Pada) signs → progression moves BACKWARD
-_EVEN_FOOT = frozenset({3, 4, 5, 9, 10, 11})     # Can,Leo,Vir,Cap,Aqu,Pis
+_EVEN_FOOT = frozenset({3, 4, 5, 9, 10, 11})  # Can,Leo,Vir,Cap,Aqu,Pis
 
 # Dual sign sequence offsets (relative to start) — forward traversal
 # Pattern: Dharma(1-5-9), Artha(10-2-6), Kama(7-11-3), Moksha(4-8-12)
@@ -778,8 +885,9 @@ _DUAL_FWD_OFFSETS = [0, 4, 8, 9, 1, 5, 6, 10, 2, 3, 7, 11]
 _DUAL_BWD_OFFSETS = [0, 8, 4, 3, 7, 11, 6, 2, 10, 9, 5, 1]
 
 
-def _narayana_duration(dasha_sign: int, lord: str, planet_signs: Dict[str, int],
-                        forward: bool) -> int:
+def _narayana_duration(
+    dasha_sign: int, lord: str, planet_signs: Dict[str, int], forward: bool
+) -> int:
     """
     Duration for Narayana sign dasha:
     - Count signs from dasha_sign to lord's sign in the chosen direction.
@@ -808,8 +916,9 @@ def _narayana_duration(dasha_sign: int, lord: str, planet_signs: Dict[str, int],
     return max(1, min(12, duration))
 
 
-def _narayana_sequence(start: int, modality: str, forward: bool,
-                        has_saturn: bool, has_ketu: bool) -> List[int]:
+def _narayana_sequence(
+    start: int, modality: str, forward: bool, has_saturn: bool, has_ketu: bool
+) -> List[int]:
     """
     Generate 12-sign Narayana Dasha sequence from start sign.
     Saturn override: forces adjacent-sign progression.
@@ -829,7 +938,7 @@ def _narayana_sequence(start: int, modality: str, forward: bool,
         step = 1 if fwd else 11
         return [(start + step * i) % 12 for i in range(12)]
     elif modality == "fixed":
-        step = 5 if fwd else 7   # 6th house forward = +5; backward = +7
+        step = 5 if fwd else 7  # 6th house forward = +5; backward = +7
         return [(start + step * i) % 12 for i in range(12)]
     else:  # dual
         offsets = _DUAL_FWD_OFFSETS if fwd else _DUAL_BWD_OFFSETS
@@ -866,16 +975,19 @@ def _narayana_start_sign(lagna_sign: int, planet_lons: Dict[str, float]) -> int:
         return False
 
     def modality_strength(s: int) -> int:
-        if s in _DUAL: return 2
-        if s in _FIXED: return 1
+        if s in _DUAL:
+            return 2
+        if s in _FIXED:
+            return 1
         return 0  # movable
 
     def odd_even_lord_bonus(s: int) -> bool:
         lord = _SIGN_LORD.get(s, "")
-        if not lord: return False
+        if not lord:
+            return False
         lord_sign = planet_signs.get(lord, -1)
-        s_even = (s % 2 == 1)         # 0-based; Taurus(1)=even in 1-based
-        lord_odd = (lord_sign % 2 == 0)  # Aries(0)=odd in 1-based
+        s_even = s % 2 == 1  # 0-based; Taurus(1)=even in 1-based
+        lord_odd = lord_sign % 2 == 0  # Aries(0)=odd in 1-based
         # even sign + lord in odd sign → bonus
         # odd sign + lord in even sign → bonus
         return s_even == lord_odd
@@ -947,7 +1059,7 @@ def compute_narayana_dasha(
 
     # 4. Saturn/Ketu overrides in start sign
     has_saturn = planet_signs.get("SATURN") == start
-    has_ketu   = planet_signs.get("KETU")   == start
+    has_ketu = planet_signs.get("KETU") == start
 
     # 5. Build 12-sign dasha sequence
     sequence = _narayana_sequence(start, modality, forward, has_saturn, has_ketu)
@@ -972,16 +1084,18 @@ def compute_narayana_dasha(
         dur = _narayana_duration(sign, lord, planet_signs, forward)
         end_date = current_date + timedelta(days=dur * 365.25)
 
-        periods.append({
-            "sign":          sign,
-            "sign_name":     SIGN_NAMES[sign],
-            "lord":          lord,
-            "duration_years": dur,
-            "start_date":    current_date.isoformat(),
-            "end_date":      end_date.isoformat(),
-            "modality":      modality,
-            "direction":     "forward" if forward else "backward",
-        })
+        periods.append(
+            {
+                "sign": sign,
+                "sign_name": SIGN_NAMES[sign],
+                "lord": lord,
+                "duration_years": dur,
+                "start_date": current_date.isoformat(),
+                "end_date": end_date.isoformat(),
+                "modality": modality,
+                "direction": "forward" if forward else "backward",
+            }
+        )
         current_date = end_date
 
     return periods
@@ -992,7 +1106,7 @@ def get_active_narayana(periods: List[Dict], on_date: datetime) -> Dict:
     for p in periods:
         try:
             start = datetime.fromisoformat(p["start_date"])
-            end   = datetime.fromisoformat(p["end_date"])
+            end = datetime.fromisoformat(p["end_date"])
             if start <= on_date < end:
                 return p
         except Exception:

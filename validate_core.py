@@ -19,8 +19,18 @@ from vedic_engine.data.loader import build_chart_swe
 from vedic_engine.prediction.engine import PredictionEngine
 
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 print("=" * 60)
@@ -28,8 +38,13 @@ print("BUILDING CHART: Nehru, 1889-11-14, 23:26:00, Allahabad")
 print("=" * 60)
 
 chart = build_chart_swe(
-    'Nehru', '1889-11-14', '23:26:00', 'Allahabad',
-    25.4358, 81.8463, 5.5,
+    "Nehru",
+    "1889-11-14",
+    "23:26:00",
+    "Allahabad",
+    25.4358,
+    81.8463,
+    5.5,
 )
 
 print("Chart built. Running analyze_static()...")
@@ -130,7 +145,7 @@ for ref_p in ref_planets:
     check(f"{name} house", our_planet.house_num, ref_house)
 
     # Nakshatra check (fuzzy string match — reference may abbreviate)
-    our_nak = our_planet.nakshatra_name if hasattr(our_planet, 'nakshatra_name') else "?"
+    our_nak = our_planet.nakshatra_name if hasattr(our_planet, "nakshatra_name") else "?"
     # Some nakshatras may be abbreviated differently; do prefix match
     nak_match = (
         str(our_nak).upper().startswith(str(ref_nak).upper()[:5])
@@ -168,6 +183,7 @@ ref_dashas = REFERENCE["SECTION_2_dasha_periods_vimshottari"]["mahadasha_sequenc
 # We access them from the dynamic analysis or compute directly
 try:
     from vedic_engine.timing.vimshottari import compute_mahadasha_periods
+
     birth_dt = datetime.fromisoformat("1889-11-14T23:26:00")
     moon_lon = chart.planets["MOON"].longitude
     our_vim_periods = compute_mahadasha_periods(moon_lon, birth_dt, levels=1)
@@ -309,8 +325,10 @@ if not our_karakamsha_sign:
     our_jaimini_ext = static.get("jaimini_extended", {})
     our_karakamsha_data = our_jaimini_ext.get("karakamsha", {})
     if isinstance(our_karakamsha_data, dict):
-        our_karakamsha_sign = our_karakamsha_data.get("karakamsha_sign",
-            our_karakamsha_data.get("sign", our_karakamsha_data.get("sign_name", "")))
+        our_karakamsha_sign = our_karakamsha_data.get(
+            "karakamsha_sign",
+            our_karakamsha_data.get("sign", our_karakamsha_data.get("sign_name", "")),
+        )
         if not our_karakamsha_sign:
             ks_idx = our_karakamsha_data.get("sign_index")
             if ks_idx is not None and 0 <= ks_idx < 12:
@@ -355,7 +373,9 @@ total_checks = results["pass"] + results["fail"]
 accuracy = (results["pass"] / total_checks * 100) if total_checks > 0 else 0.0
 
 print("\n" + "=" * 60)
-print(f"VALIDATION SUMMARY: {results['pass']} PASS / {results['fail']} FAIL / {results['skip']} SKIP")
+print(
+    f"VALIDATION SUMMARY: {results['pass']} PASS / {results['fail']} FAIL / {results['skip']} SKIP"
+)
 print(f"Accuracy: {accuracy:.1f}%  ({results['pass']}/{total_checks})")
 print("=" * 60)
 
@@ -368,7 +388,9 @@ if fails:
 
 # ── Save full report to content42_core_validation.txt ────────────────────────
 with open("content42_core_validation.txt", "w", encoding="utf-8") as f:
-    f.write(f"CORE VALIDATION: {results['pass']} PASS / {results['fail']} FAIL / {results['skip']} SKIP\n")
+    f.write(
+        f"CORE VALIDATION: {results['pass']} PASS / {results['fail']} FAIL / {results['skip']} SKIP\n"
+    )
     f.write(f"Accuracy: {accuracy:.1f}%  ({results['pass']}/{total_checks})\n")
     f.write(f"Reference: AstroSage | Nehru 1889-11-14 23:26:00 Allahabad\n")
     f.write(f"Timestamp: {datetime.now().isoformat()}\n")

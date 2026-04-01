@@ -68,8 +68,8 @@ Status: SCAFFOLD — structure complete, engine wiring pending.
 from __future__ import annotations
 
 import logging
-import random
 import math
+import random
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -78,44 +78,47 @@ logger = logging.getLogger(__name__)
 
 # ─── Configuration ────────────────────────────────────────────────────────────
 
-BTR_DEFAULT_WINDOW_MINUTES  = 20    # ± minutes around stated birth time
-BTR_DEFAULT_N_SIMULATIONS   = 200   # number of Monte Carlo samples
-BTR_DEFAULT_PARALLEL_JOBS   = 4     # concurrent.futures thread pool size
-BTR_BRITTLENESS_THRESHOLD   = 0.30  # p90-p10 / mean; above = unstable
+BTR_DEFAULT_WINDOW_MINUTES = 20  # ± minutes around stated birth time
+BTR_DEFAULT_N_SIMULATIONS = 200  # number of Monte Carlo samples
+BTR_DEFAULT_PARALLEL_JOBS = 4  # concurrent.futures thread pool size
+BTR_BRITTLENESS_THRESHOLD = 0.30  # p90-p10 / mean; above = unstable
 
 
 # ─── Data structures ──────────────────────────────────────────────────────────
 
+
 @dataclass
 class BTRSample:
     """Result of running the engine for one simulated birth time."""
-    birth_dt:   datetime
-    confidence: float                    # domain confidence 0–1
-    domain:     str
-    prediction_level: str               # e.g. "STRONG", "MODERATE"
-    details:    Dict[str, Any] = field(default_factory=dict)
+
+    birth_dt: datetime
+    confidence: float  # domain confidence 0–1
+    domain: str
+    prediction_level: str  # e.g. "STRONG", "MODERATE"
+    details: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
 class BTRResult:
     """Aggregate statistics over all Monte Carlo samples."""
-    domain:             str
-    base_birth_dt:      datetime
-    window_minutes:     int
-    n_simulations:      int
-    n_successful:       int
-    samples:            List[BTRSample] = field(default_factory=list)
+
+    domain: str
+    base_birth_dt: datetime
+    window_minutes: int
+    n_simulations: int
+    n_successful: int
+    samples: List[BTRSample] = field(default_factory=list)
 
     # Statistics (populated by _compute_stats)
-    mean_confidence:    float = 0.0
-    std_confidence:     float = 0.0
-    p10:                float = 0.0
-    p90:                float = 0.0
-    min_confidence:     float = 0.0
-    max_confidence:     float = 0.0
-    brittleness_score:  float = 0.0
-    is_brittle:         bool  = False
-    stable_level:       Optional[str] = None   # modal prediction_level
+    mean_confidence: float = 0.0
+    std_confidence: float = 0.0
+    p10: float = 0.0
+    p90: float = 0.0
+    min_confidence: float = 0.0
+    max_confidence: float = 0.0
+    brittleness_score: float = 0.0
+    is_brittle: bool = False
+    stable_level: Optional[str] = None  # modal prediction_level
 
     def compute_stats(self) -> None:
         """Populate statistical fields from samples list."""
@@ -123,19 +126,20 @@ class BTRResult:
             return
         confs = sorted(s.confidence for s in self.samples)
         n = len(confs)
-        self.mean_confidence   = sum(confs) / n
-        self.min_confidence    = confs[0]
-        self.max_confidence    = confs[-1]
-        self.p10               = confs[int(n * 0.10)]
-        self.p90               = confs[int(n * 0.90)]
+        self.mean_confidence = sum(confs) / n
+        self.min_confidence = confs[0]
+        self.max_confidence = confs[-1]
+        self.p10 = confs[int(n * 0.10)]
+        self.p90 = confs[int(n * 0.90)]
         variance = sum((c - self.mean_confidence) ** 2 for c in confs) / n
-        self.std_confidence    = math.sqrt(variance)
+        self.std_confidence = math.sqrt(variance)
         if self.mean_confidence > 0:
             self.brittleness_score = (self.p90 - self.p10) / self.mean_confidence
-        self.is_brittle        = self.brittleness_score > BTR_BRITTLENESS_THRESHOLD
+        self.is_brittle = self.brittleness_score > BTR_BRITTLENESS_THRESHOLD
 
         # Modal prediction level
         from collections import Counter
+
         levels = [s.prediction_level for s in self.samples if s.prediction_level]
         if levels:
             self.stable_level = Counter(levels).most_common(1)[0][0]
@@ -158,30 +162,31 @@ class BTRResult:
 
     def to_dict(self) -> Dict[str, Any]:
         return {
-            "domain":           self.domain,
-            "base_birth_dt":    self.base_birth_dt.isoformat(),
-            "window_minutes":   self.window_minutes,
-            "n_simulations":    self.n_simulations,
-            "n_successful":     self.n_successful,
-            "mean_confidence":  round(self.mean_confidence, 4),
-            "std_confidence":   round(self.std_confidence, 4),
-            "p10":              round(self.p10, 4),
-            "p90":              round(self.p90, 4),
+            "domain": self.domain,
+            "base_birth_dt": self.base_birth_dt.isoformat(),
+            "window_minutes": self.window_minutes,
+            "n_simulations": self.n_simulations,
+            "n_successful": self.n_successful,
+            "mean_confidence": round(self.mean_confidence, 4),
+            "std_confidence": round(self.std_confidence, 4),
+            "p10": round(self.p10, 4),
+            "p90": round(self.p90, 4),
             "brittleness_score": round(self.brittleness_score, 4),
-            "is_brittle":       self.is_brittle,
-            "stable_level":     self.stable_level,
+            "is_brittle": self.is_brittle,
+            "stable_level": self.stable_level,
         }
 
 
 # ─── Core simulation ──────────────────────────────────────────────────────────
 
+
 def run_btr_simulation(
-    base_chart,                 # VedicChart
+    base_chart,  # VedicChart
     domain: str,
     window_minutes: int = BTR_DEFAULT_WINDOW_MINUTES,
-    n_simulations: int  = BTR_DEFAULT_N_SIMULATIONS,
+    n_simulations: int = BTR_DEFAULT_N_SIMULATIONS,
     engine_fn: Optional[Callable] = None,
-    parallel_jobs: int  = BTR_DEFAULT_PARALLEL_JOBS,
+    parallel_jobs: int = BTR_DEFAULT_PARALLEL_JOBS,
     seed: Optional[int] = None,
 ) -> BTRResult:
     """
@@ -231,8 +236,7 @@ def run_btr_simulation(
 
     # Generate random birth times
     offsets_sec = [
-        random.uniform(-window_minutes * 60, window_minutes * 60)
-        for _ in range(n_simulations)
+        random.uniform(-window_minutes * 60, window_minutes * 60) for _ in range(n_simulations)
     ]
 
     # ── Parallel execution (stdlib, no extra deps) ────────────────────────
@@ -245,11 +249,15 @@ def run_btr_simulation(
             # Rebuild chart dict with new birth time
             sim_dict = {
                 "birth_info": {
-                    "name": bi.name, "date": sim_dt.strftime("%Y-%m-%d"),
+                    "name": bi.name,
+                    "date": sim_dt.strftime("%Y-%m-%d"),
                     "time": sim_dt.strftime("%H:%M:%S"),
-                    "place": bi.place, "latitude": bi.latitude,
-                    "longitude": bi.longitude, "timezone": bi.timezone,
-                    "ayanamsa": bi.ayanamsa, "ayanamsa_model": bi.ayanamsa_model,
+                    "place": bi.place,
+                    "latitude": bi.latitude,
+                    "longitude": bi.longitude,
+                    "timezone": bi.timezone,
+                    "ayanamsa": bi.ayanamsa,
+                    "ayanamsa_model": bi.ayanamsa_model,
                 }
             }
 
@@ -286,6 +294,7 @@ def run_btr_simulation(
 
 
 # ─── Sensitivity analysis ─────────────────────────────────────────────────────
+
 
 def lagna_sensitivity(
     base_birth_dt: datetime,
@@ -325,14 +334,39 @@ def lagna_sensitivity(
 
     try:
         from vedic_engine.config import SIGN_NAMES
-        sign_names = list(SIGN_NAMES) if hasattr(SIGN_NAMES, '__iter__') else [
-            "Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-            "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"
-        ]
+
+        sign_names = (
+            list(SIGN_NAMES)
+            if hasattr(SIGN_NAMES, "__iter__")
+            else [
+                "Aries",
+                "Taurus",
+                "Gemini",
+                "Cancer",
+                "Leo",
+                "Virgo",
+                "Libra",
+                "Scorpio",
+                "Sagittarius",
+                "Capricorn",
+                "Aquarius",
+                "Pisces",
+            ]
+        )
     except Exception:
         sign_names = [
-            "Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-            "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"
+            "Aries",
+            "Taurus",
+            "Gemini",
+            "Cancer",
+            "Leo",
+            "Virgo",
+            "Libra",
+            "Scorpio",
+            "Sagittarius",
+            "Capricorn",
+            "Aquarius",
+            "Pisces",
         ]
 
     # Compute base Lagna (stub — would call our engine in real version)
@@ -341,17 +375,19 @@ def lagna_sensitivity(
     for offset in offsets:
         sim_dt = base_birth_dt + timedelta(minutes=offset)
         sim_lagna = (base_lagna_deg + offset * ASC_RATE_DEG_PER_MIN) % 360.0
-        sign_idx  = int(sim_lagna / 30)
+        sign_idx = int(sim_lagna / 30)
         deg_in_sign = sim_lagna % 30
 
-        results.append({
-            "minutes_offset":  offset,
-            "birth_time":      sim_dt.strftime("%H:%M:%S"),
-            "lagna_approx_deg": round(sim_lagna, 3),
-            "lagna_sign":      sign_names[sign_idx % 12],
-            "degree_in_sign":  round(deg_in_sign, 3),
-            "sign_changed":    (sign_idx != int(base_lagna_deg / 30)),
-        })
+        results.append(
+            {
+                "minutes_offset": offset,
+                "birth_time": sim_dt.strftime("%H:%M:%S"),
+                "lagna_approx_deg": round(sim_lagna, 3),
+                "lagna_sign": sign_names[sign_idx % 12],
+                "degree_in_sign": round(deg_in_sign, 3),
+                "sign_changed": (sign_idx != int(base_lagna_deg / 30)),
+            }
+        )
 
     return results
 
@@ -365,17 +401,17 @@ def lagna_sensitivity(
 # krura) could flip on a 2-minute birth time error, so predictions relying on
 # D60 spiritual/karmic refinement should be flagged as brittle.
 
-D60_DEG_PER_SEGMENT      = 0.5        # each D60 segment = 0.5° ecliptic
-D10_DEG_PER_SEGMENT      = 3.0        # each D10 segment = 3°
-D9_DEG_PER_SEGMENT       = 10.0 / 3   # each D9 segment = 3°20' ≈ 3.333°
+D60_DEG_PER_SEGMENT = 0.5  # each D60 segment = 0.5° ecliptic
+D10_DEG_PER_SEGMENT = 3.0  # each D10 segment = 3°
+D9_DEG_PER_SEGMENT = 10.0 / 3  # each D9 segment = 3°20' ≈ 3.333°
 
 # Ascendant average drift: 1° per 4 minutes = 0.25°/min = 15°/hour
 # In seconds: 1° per 240 seconds
-ASC_DEG_PER_SECOND       = 1.0 / 240.0  # degrees per second of real time
+ASC_DEG_PER_SECOND = 1.0 / 240.0  # degrees per second of real time
 
 # Brittleness thresholds (seconds)
-D60_HIGH_BRITTLE_SEC     = 120   # < 2 minutes → HIGH brittleness
-D60_MEDIUM_BRITTLE_SEC   = 300   # < 5 minutes → MEDIUM brittleness
+D60_HIGH_BRITTLE_SEC = 120  # < 2 minutes → HIGH brittleness
+D60_MEDIUM_BRITTLE_SEC = 300  # < 5 minutes → MEDIUM brittleness
 
 
 def compute_brittleness_score(
@@ -430,13 +466,17 @@ def compute_brittleness_score(
         within_d10_seg = lon % D10_DEG_PER_SEGMENT
         dist_to_d10_bdry = min(within_d10_seg, D10_DEG_PER_SEGMENT - within_d10_seg)
         d10_sec = dist_to_d10_bdry / ASC_DEG_PER_SECOND
-        d10_level = "HIGH" if d10_sec < 720 else ("MEDIUM" if d10_sec < 1800 else "LOW")  # 12/30-min thresholds
+        d10_level = (
+            "HIGH" if d10_sec < 720 else ("MEDIUM" if d10_sec < 1800 else "LOW")
+        )  # 12/30-min thresholds
 
         # ── D9 boundary proximity ──────────────────────────────────────────
         within_d9_seg = lon % D9_DEG_PER_SEGMENT
         dist_to_d9_bdry = min(within_d9_seg, D9_DEG_PER_SEGMENT - within_d9_seg)
         d9_sec = dist_to_d9_bdry / ASC_DEG_PER_SECOND
-        d9_level = "HIGH" if d9_sec < 800 else ("MEDIUM" if d9_sec < 2000 else "LOW")  # ~13/33-min thresholds
+        d9_level = (
+            "HIGH" if d9_sec < 800 else ("MEDIUM" if d9_sec < 2000 else "LOW")
+        )  # ~13/33-min thresholds
 
         # Composite worst-level for this planet
         levels = [d60_level, d10_level, d9_level]
@@ -445,18 +485,18 @@ def compute_brittleness_score(
             overall_worst = planet_worst
 
         results[name] = {
-            "lon":               round(lon, 4),
+            "lon": round(lon, 4),
             "d60_sec_to_boundary": round(d60_sec, 1),
-            "d60_brittleness":   d60_level,
+            "d60_brittleness": d60_level,
             "d10_sec_to_boundary": round(d10_sec, 1),
-            "d10_brittleness":   d10_level,
+            "d10_brittleness": d10_level,
             "d9_sec_to_boundary": round(d9_sec, 1),
-            "d9_brittleness":    d9_level,
+            "d9_brittleness": d9_level,
             "worst_brittleness": planet_worst,
         }
 
     # Build summary
-    high_items   = [n for n, v in results.items() if v["worst_brittleness"] == "HIGH"]
+    high_items = [n for n, v in results.items() if v["worst_brittleness"] == "HIGH"]
     medium_items = [n for n, v in results.items() if v["worst_brittleness"] == "MEDIUM"]
 
     advisory = ""
@@ -472,14 +512,16 @@ def compute_brittleness_score(
             "Use Monte Carlo time-jitter validation before finalising fine-grained predictions."
         )
     else:
-        advisory = "LOW BRITTLENESS: All planets well within divisional segments. Predictions are stable."
+        advisory = (
+            "LOW BRITTLENESS: All planets well within divisional segments. Predictions are stable."
+        )
 
     return {
         "overall_brittleness": overall_worst,
-        "details":             results,
-        "high_brittleness":    high_items,
-        "medium_brittleness":  medium_items,
-        "advisory":            advisory,
+        "details": results,
+        "high_brittleness": high_items,
+        "medium_brittleness": medium_items,
+        "advisory": advisory,
         "d60_threshold_high_sec": D60_HIGH_BRITTLE_SEC,
         "d60_threshold_medium_sec": D60_MEDIUM_BRITTLE_SEC,
     }

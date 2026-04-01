@@ -12,88 +12,134 @@ Usage:
     static = engine.analyze_static(chart)
     report = engine.predict(chart, domain="career", on_date=datetime.now())
 """
+
 from __future__ import annotations
+
 from datetime import datetime
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
-# ── Core & Strength ─────────────────────────────────────────────
-from vedic_engine.core.divisional import compute_all_vargas
-from vedic_engine.core.aspects    import compute_all_drik_bala, get_aspect_map
-from vedic_engine.strength.shadbala    import compute_all_shadbala
-from vedic_engine.strength.ashtakvarga import compute_full_ashtakvarga
-from vedic_engine.strength.bhavabala   import compute_all_bhavabala
-from vedic_engine.strength.vimshopak   import compute_all_vimshopak
-
-# ── Timing ──────────────────────────────────────────────────────
-from vedic_engine.timing.vimshottari  import compute_mahadasha_periods, get_active_dasha, detect_dasha_sandhi
-from vedic_engine.timing.yogini       import compute_yogini_periods, get_active_yogini
-from vedic_engine.timing.ashtottari   import ashtottari_details_on_date, ASHTOTTARI_YEARS
-from vedic_engine.timing.kp          import (
-    get_kp_layers, build_kp_significations, build_cusp_significations,
-    compute_ruling_planets,
+from vedic_engine.analysis.argala import compute_all_argala
+from vedic_engine.analysis.avasthas import compute_all_avasthas
+from vedic_engine.analysis.dispositor import analyze_dasha_lord_dispositor, compute_dispositor_graph
+from vedic_engine.analysis.functional import compute_functional_analysis
+from vedic_engine.analysis.graha_yuddha import apply_war_penalties, detect_planetary_wars
+from vedic_engine.analysis.karakas import analyze_karaka_relationships, compute_chara_karakas
+from vedic_engine.analysis.lunations import (
+    compute_upcoming_lunations,
+    get_eclipse_alerts,
+    get_high_significance_lunations,
 )
+from vedic_engine.analysis.remedial import get_remedies
+from vedic_engine.analysis.special_points import compute_all_special_points
+from vedic_engine.analysis.varga_analysis import compute_varga_report
 
 # ── Analysis ────────────────────────────────────────────────────
-from vedic_engine.analysis.yogas         import (
-    detect_all_yogas, compute_yoga_compounding,
-    compute_dhana_stacking_tier,
-    score_md_ad_relationship, get_manduka_gati_life_phase,
+from vedic_engine.analysis.yogas import (
     compute_all_extended_yogas,
+    compute_dhana_stacking_tier,
+    compute_yoga_compounding,
+    detect_all_yogas,
+    get_manduka_gati_life_phase,
+    score_md_ad_relationship,
 )
-from vedic_engine.analysis.karakas       import compute_chara_karakas, analyze_karaka_relationships
-from vedic_engine.analysis.functional    import compute_functional_analysis
-from vedic_engine.analysis.graha_yuddha  import detect_planetary_wars, apply_war_penalties
-from vedic_engine.analysis.special_points import compute_all_special_points
-from vedic_engine.analysis.avasthas      import compute_all_avasthas
-from vedic_engine.analysis.dispositor    import analyze_dasha_lord_dispositor, compute_dispositor_graph
-from vedic_engine.analysis.lunations     import compute_upcoming_lunations, get_eclipse_alerts, get_high_significance_lunations
+from vedic_engine.core.aspects import compute_all_drik_bala, get_aspect_map
+from vedic_engine.core.coordinates import sign_of
 
-# ── Prediction ──────────────────────────────────────────────────
-from vedic_engine.prediction.transits   import get_transit_positions, evaluate_all_transits, detect_sade_sati
-from vedic_engine.prediction.confidence import compute_confidence, multi_system_agreement
-from vedic_engine.prediction.fuzzy_confidence import compute_fuzzy_confidence, aggregate_for_fuzzy
+# ── Core & Strength ─────────────────────────────────────────────
+from vedic_engine.core.divisional import D4, D7, D9, D10, compute_all_vargas
+from vedic_engine.data.models import VedicChart
+from vedic_engine.prediction.aspect_transits import (
+    compute_natal_activation_score,
+    compute_transit_aspects,
+    top_transit_aspects,
+)
 from vedic_engine.prediction.bayesian_layer import compute_bayesian_confidence
+from vedic_engine.prediction.bridge_integration import compute_bridge_modifier
+from vedic_engine.prediction.calibration import calibrate_confidence
 from vedic_engine.prediction.classical_modifiers import (
-    DOMAIN_CONFIG,
     DASHA_WEIGHTS,
-    compute_classical_modifier,
+    DOMAIN_CONFIG,
     compute_bhava_effectiveness,
+    compute_classical_modifier,
     compute_dosha_modifier,
     compute_planet_effectiveness,
     compute_yoga_domain_boost,
     get_convergence_confidence,
     system_supports_domain,
 )
-from vedic_engine.prediction.domain_signal_weights import DOMAIN_SIGNALS
-from vedic_engine.prediction.prediction_overrides import check_master_overrides
-from vedic_engine.prediction.bridge_integration import compute_bridge_modifier
-from vedic_engine.prediction.dasha_transit  import analyze_dasha_lord_transit, compute_ingress_calendar, check_domain_double_transit, compute_domain_lord_transit_boost
-from vedic_engine.prediction.calibration    import calibrate_confidence
-from vedic_engine.prediction.timing_optimizer import find_best_windows, find_worst_windows
-from vedic_engine.analysis.remedial          import get_remedies
-from vedic_engine.analysis.varga_analysis    import compute_varga_report
-from vedic_engine.timing.muhurta             import find_muhurta_windows
-from vedic_engine.core.divisional            import D9, D10, D7, D4
-from vedic_engine.timing.panchanga          import compute_panchanga
-from vedic_engine.analysis.argala           import compute_all_argala
-from vedic_engine.prediction.aspect_transits import (
-    compute_transit_aspects, compute_natal_activation_score, top_transit_aspects,
+from vedic_engine.prediction.confidence import compute_confidence, multi_system_agreement
+from vedic_engine.prediction.dasha_transit import (
+    analyze_dasha_lord_transit,
+    check_domain_double_transit,
+    compute_domain_lord_transit_boost,
+    compute_ingress_calendar,
 )
+from vedic_engine.prediction.domain_signal_weights import DOMAIN_SIGNALS
+from vedic_engine.prediction.fuzzy_confidence import aggregate_for_fuzzy, compute_fuzzy_confidence
+from vedic_engine.prediction.prediction_overrides import check_master_overrides
+from vedic_engine.prediction.timing_optimizer import find_best_windows, find_worst_windows
+
+# ── Prediction ──────────────────────────────────────────────────
+from vedic_engine.prediction.transits import (
+    detect_sade_sati,
+    evaluate_all_transits,
+    get_transit_positions,
+)
+from vedic_engine.strength.ashtakvarga import compute_full_ashtakvarga
+from vedic_engine.strength.bhavabala import compute_all_bhavabala
+from vedic_engine.strength.shadbala import compute_all_shadbala
+from vedic_engine.strength.vimshopak import compute_all_vimshopak
+from vedic_engine.timing.ashtottari import ASHTOTTARI_YEARS, ashtottari_details_on_date
+from vedic_engine.timing.kp import (
+    build_cusp_significations,
+    build_kp_significations,
+    compute_ruling_planets,
+    get_kp_layers,
+)
+from vedic_engine.timing.muhurta import find_muhurta_windows
+from vedic_engine.timing.panchanga import compute_panchanga
 from vedic_engine.timing.progressions import (
-    compute_secondary_progressions, score_progression_activation, compute_solar_terms,
+    compute_secondary_progressions,
+    compute_solar_terms,
+    score_progression_activation,
 )
 
-from vedic_engine.core.coordinates import sign_of
-from vedic_engine.data.models import VedicChart
+# ── Timing ──────────────────────────────────────────────────────
+from vedic_engine.timing.vimshottari import (
+    compute_mahadasha_periods,
+    detect_dasha_sandhi,
+    get_active_dasha,
+)
+from vedic_engine.timing.yogini import compute_yogini_periods, get_active_yogini
 
 # ── Module-level sign name / lord lookup tables ─────────────────
 SIGN_NAMES_LIST = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 SIGN_LORDS_MAP: Dict[int, str] = {
-    0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON", 4: "SUN", 5: "MERCURY",
-    6: "VENUS", 7: "MARS", 8: "JUPITER", 9: "SATURN", 10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
 # ── Jaimini / new modules ───────────────────────────────────────
@@ -104,20 +150,24 @@ from vedic_engine.timing.chara_dasha import chara_dasha_details_on_date
 # ── Phase 1E: Transit systems ────────────────────────────────────
 try:
     from vedic_engine.timing.sudarshana import (
-        evaluate_sudarshana_all_planets, compute_sudarshana_dasha,
+        compute_sudarshana_dasha,
+        evaluate_sudarshana_all_planets,
     )
+
     _SUDARSHANA_AVAILABLE = True
 except ImportError:
     _SUDARSHANA_AVAILABLE = False
 
 try:
-    from vedic_engine.analysis.sarvatobhadra import construct_sbc_grid, check_sbc_vedha
+    from vedic_engine.analysis.sarvatobhadra import check_sbc_vedha, construct_sbc_grid
+
     _SBC_AVAILABLE = True
 except ImportError:
     _SBC_AVAILABLE = False
 
 try:
     from vedic_engine.analysis.kota_chakra import compute_kota_chakra, compute_kota_status
+
     _KOTA_AVAILABLE = True
 except ImportError:
     _KOTA_AVAILABLE = False
@@ -127,12 +177,14 @@ from vedic_engine.prediction.transits import check_vedha  # Phase 1E.1 standalon
 # ── Phase 1F: Longevity + Nadi Amsha ─────────────────────────────
 try:
     from vedic_engine.analysis.longevity import compute_longevity
+
     _LONGEVITY_AVAILABLE = True
 except ImportError:
     _LONGEVITY_AVAILABLE = False
 
 try:
     from vedic_engine.analysis.nadi_amsha import compute_nadi_amsha
+
     _NADI_AMSHA_AVAILABLE = True
 except ImportError:
     _NADI_AMSHA_AVAILABLE = False
@@ -140,38 +192,46 @@ except ImportError:
 # ── Deep Dive research modules (sliding scale combustion, career, marriage, badhaka)
 try:
     from vedic_engine.analysis.career_checklist import compute_career_checklist
+
     _CAREER_CHECKLIST_AVAILABLE = True
 except ImportError:
     _CAREER_CHECKLIST_AVAILABLE = False
 
 try:
     from vedic_engine.analysis.marriage_synthesis import compute_marriage_synthesis
+
     _MARRIAGE_SYNTHESIS_AVAILABLE = True
 except ImportError:
     _MARRIAGE_SYNTHESIS_AVAILABLE = False
 
 try:
     from vedic_engine.analysis.badhaka import (
-        get_badhaka_house, compute_badhaka_friction, apply_badhaka_to_confidence,
+        apply_badhaka_to_confidence,
+        compute_badhaka_friction,
+        get_badhaka_house,
     )
+
     _BADHAKA_AVAILABLE = True
 except ImportError:
     _BADHAKA_AVAILABLE = False
 
 try:
-    from vedic_engine.strength.vimshopak import compute_shadvarga_vimshopak, compute_all_shadvarga
+    from vedic_engine.strength.vimshopak import compute_all_shadvarga, compute_shadvarga_vimshopak
+
     _SHADVARGA_AVAILABLE = True
 except ImportError:
     _SHADVARGA_AVAILABLE = False
 
 try:
     from vedic_engine.strength.bhavabala import get_bhavabala_modifier_for_domain
+
     _BHAVABALA_DOMAIN_AVAILABLE = True
 except ImportError:
     _BHAVABALA_DOMAIN_AVAILABLE = False
 
 try:
     from vedic_engine.timing.vimshottari import analyze_retrograde_dasha_lord
+
     _RETRO_DASHA_AVAILABLE = True
 except ImportError:
     _RETRO_DASHA_AVAILABLE = False
@@ -179,9 +239,12 @@ except ImportError:
 # ── Promise Prerequisite Gate (Three Pillar Rule) ───────────────
 try:
     from vedic_engine.prediction.promise import (
-        compute_promise, check_marriage_promise,
-        check_career_promise, check_wealth_promise,
+        check_career_promise,
+        check_marriage_promise,
+        check_wealth_promise,
+        compute_promise,
     )
+
     _PROMISE_AVAILABLE = True
 except ImportError:
     _PROMISE_AVAILABLE = False
@@ -189,6 +252,7 @@ except ImportError:
 # ── Dasha Diagnostic Matrix ──────────────────────────────────────
 try:
     from vedic_engine.timing.vimshottari import dasha_diagnostic_matrix
+
     _DIAG_MATRIX_AVAILABLE = True
 except ImportError:
     _DIAG_MATRIX_AVAILABLE = False
@@ -196,6 +260,7 @@ except ImportError:
 # ── Yoga Compounding ─────────────────────────────────────────────
 try:
     from vedic_engine.analysis.yogas import compute_yoga_compounding
+
     _YOGA_COMPOUND_AVAILABLE = True
 except ImportError:
     _YOGA_COMPOUND_AVAILABLE = False
@@ -203,10 +268,11 @@ except ImportError:
 # ── Nakshatra Analysis (File 2) ───────────────────────────────────
 try:
     from vedic_engine.analysis.nakshatra_analysis import (
-        compute_full_nakshatra_analysis,
         check_dwisaptati_eligibility,
+        compute_full_nakshatra_analysis,
         get_pada_syllable,
     )
+
     _NAKSHATRA_ANALYSIS_AVAILABLE = True
 except ImportError:
     _NAKSHATRA_ANALYSIS_AVAILABLE = False
@@ -214,46 +280,67 @@ except ImportError:
 # ── Tajika Varshaphala (File 3) ───────────────────────────────────
 try:
     from vedic_engine.timing.varshaphala import compute_varsha_analysis
+
     _VARSHAPHALA_AVAILABLE = True
 except ImportError:
     _VARSHAPHALA_AVAILABLE = False
 
 # ── Jaimini Extended (File 4) ─────────────────────────────────────
 try:
-    from vedic_engine.analysis.sthira_karakas import compute_sthira_karakas
-    from vedic_engine.analysis.karakamsha import (
-        compute_svamsha, compute_karakamsha_lagna, analyze_karakamsha,
-        compute_jaimini_yogas, check_marriage_timing,
-        check_career_timing, analyze_al_ul_relationship,
-    )
-    from vedic_engine.timing.jaimini_dashas import (
-        compute_shoola_dasha, compute_niryana_shoola_dasha,
-        compute_brahma_dasha, compute_navamsha_dasha,
-        compute_sudasa, compute_drig_dasha, compute_trikona_dasha,
-        compute_sree_lagna, get_active_period,
-        compute_narayana_dasha, get_active_narayana,
-    )
     from vedic_engine.analysis.arudha_padas import compute_arudha_extended_analysis
+    from vedic_engine.analysis.karakamsha import (
+        analyze_al_ul_relationship,
+        analyze_karakamsha,
+        check_career_timing,
+        check_marriage_timing,
+        compute_jaimini_yogas,
+        compute_karakamsha_lagna,
+        compute_svamsha,
+    )
+    from vedic_engine.analysis.sthira_karakas import compute_sthira_karakas
+    from vedic_engine.timing.jaimini_dashas import (
+        compute_brahma_dasha,
+        compute_drig_dasha,
+        compute_narayana_dasha,
+        compute_navamsha_dasha,
+        compute_niryana_shoola_dasha,
+        compute_shoola_dasha,
+        compute_sree_lagna,
+        compute_sudasa,
+        compute_trikona_dasha,
+        get_active_narayana,
+        get_active_period,
+    )
+
     _JAIMINI_EXTENDED_AVAILABLE = True
 except ImportError as _je:
     _JAIMINI_EXTENDED_AVAILABLE = False
 
 # ── File 5: Prashna, Kalachakra, Medical, Conditional Dashas ─────
 try:
-    from vedic_engine.timing.kalachakra import (
-        compute_kalachakra_dasha, analyze_deha_jeeva_transits,
-    )
     from vedic_engine.analysis.medical_astrology import compute_medical_analysis
     from vedic_engine.timing.conditional_dashas import (
         check_all_conditional_eligibility,
-        compute_shodashottari, compute_dwadasottari, compute_panchottari,
-        compute_shatabdika, compute_chaturaashiti, compute_dwisaptati,
-        compute_shat_trimsa, compute_moola_dasha, compute_tara_dasha,
+        compute_chaturaashiti,
+        compute_dwadasottari,
+        compute_dwisaptati,
+        compute_moola_dasha,
+        compute_panchottari,
+        compute_shat_trimsa,
+        compute_shatabdika,
+        compute_shodashottari,
+        compute_tara_dasha,
+    )
+    from vedic_engine.timing.kalachakra import (
+        analyze_deha_jeeva_transits,
+        compute_kalachakra_dasha,
     )
     from vedic_engine.timing.kp import (
-        compute_prashna_panchaka, analyze_ithasala_yoga,
+        analyze_ithasala_yoga,
+        compute_prashna_panchaka,
         resolve_prashna_query,
     )
+
     _FILE5_AVAILABLE = True
 except ImportError as _f5e:
     _FILE5_AVAILABLE = False
@@ -261,12 +348,13 @@ except ImportError as _f5e:
 # ── GPT accuracy layer (graceful fallback if openai not installed) ──
 try:
     from vedic_engine.ai.gpt_reasoner import (
-        resolve_yoga_fructification,
+        analyze_multi_dasha_consensus,
+        apply_yoga_fructification,
         resolve_dasha_conflict,
         resolve_kp_ambiguity,
-        apply_yoga_fructification,
-        analyze_multi_dasha_consensus,
+        resolve_yoga_fructification,
     )
+
     _GPT_REASONER_AVAILABLE = True
 except ImportError:
     _GPT_REASONER_AVAILABLE = False
@@ -274,6 +362,7 @@ except ImportError:
 # ── Phase 3A: Nadi Jyotish timing ───────────────────────────────
 try:
     from vedic_engine.timing.nadi_timing import compute_all_nadi_signals
+
     _NADI_TIMING_AVAILABLE = True
 except ImportError:
     _NADI_TIMING_AVAILABLE = False
@@ -281,6 +370,7 @@ except ImportError:
 # ── Phase 3B: Hellenistic timing ────────────────────────────────
 try:
     from vedic_engine.timing.hellenistic import compute_all_hellenistic_signals
+
     _HELLENISTIC_AVAILABLE = True
 except ImportError:
     _HELLENISTIC_AVAILABLE = False
@@ -288,8 +378,11 @@ except ImportError:
 # ── Phase 3E: Scientific correlations ────────────────────────────
 try:
     from vedic_engine.science.correlations import (
-        compute_lunar_phase, compute_birth_month_risk, compute_hora_chronotherapy,
+        compute_birth_month_risk,
+        compute_hora_chronotherapy,
+        compute_lunar_phase,
     )
+
     _SCIENCE_AVAILABLE = True
 except ImportError:
     _SCIENCE_AVAILABLE = False
@@ -297,10 +390,17 @@ except ImportError:
 # ── Phase 4: Classical Doshas ────────────────────────────────────
 try:
     from vedic_engine.analysis.doshas import (
-        detect_kala_sarpa, detect_manglik_dosha, detect_pitru_dosha,
-        compute_combustion, compute_gandanta_detailed, compute_trisphutam,
-        is_pushkara_navamsha, is_pushkara_bhaga, is_abhijit_nakshatra,
+        compute_combustion,
+        compute_gandanta_detailed,
+        compute_trisphutam,
+        detect_kala_sarpa,
+        detect_manglik_dosha,
+        detect_pitru_dosha,
+        is_abhijit_nakshatra,
+        is_pushkara_bhaga,
+        is_pushkara_navamsha,
     )
+
     _DOSHAS_AVAILABLE = True
 except ImportError:
     _DOSHAS_AVAILABLE = False
@@ -308,10 +408,16 @@ except ImportError:
 # ── Phase 4: Varga Interpretations ──────────────────────────────
 try:
     from vedic_engine.core.varga_interpretations import (
-        analyze_d60_full, analyze_d30, compute_all_sapta_varga,
-        compute_all_dasha_varga, analyze_kashinath_hora,
+        analyze_d30,
+        analyze_d60_full,
+        analyze_kashinath_hora,
+        compute_all_dasha_varga,
+        compute_all_sapta_varga,
+    )
+    from vedic_engine.core.varga_interpretations import (
         is_vargottama as vi_is_vargottama,
     )
+
     _VARGA_INTERP_AVAILABLE = True
 except ImportError:
     _VARGA_INTERP_AVAILABLE = False
@@ -319,9 +425,11 @@ except ImportError:
 # ── Phase 4: Extended Nakshatra Analysis ─────────────────────────
 try:
     from vedic_engine.analysis.nakshatra_extended import (
-        get_nakshatra_classification, compute_tarabala_extended,
         compute_panchaka,
+        compute_tarabala_extended,
+        get_nakshatra_classification,
     )
+
     _NAKSHATRA_EXT_AVAILABLE = True
 except ImportError:
     _NAKSHATRA_EXT_AVAILABLE = False
@@ -329,10 +437,14 @@ except ImportError:
 # ── Phase 4: Muhurta Extended ────────────────────────────────────
 try:
     from vedic_engine.timing.muhurta_extended import (
-        compute_panchanga_shuddhi, compute_hora,
-        compute_abhijit_muhurta, compute_all_inauspicious_windows,
-        classify_tithi, get_vara_element,
+        classify_tithi,
+        compute_abhijit_muhurta,
+        compute_all_inauspicious_windows,
+        compute_hora,
+        compute_panchanga_shuddhi,
+        get_vara_element,
     )
+
     _MUHURTA_EXT_AVAILABLE = True
 except ImportError:
     _MUHURTA_EXT_AVAILABLE = False
@@ -340,11 +452,17 @@ except ImportError:
 # ── Phase 4: Medical Extended ────────────────────────────────────
 try:
     from vedic_engine.analysis.medical_extended import (
-        identify_marakas, detect_arishta_yoga, check_arishta_cancellation,
-        check_disease_yogas, detect_psychiatric_yogas,
-        compute_beeja_sphuta, compute_kshetra_sphuta,
-        get_triple_map, assess_dasha_disease_risk,
+        assess_dasha_disease_risk,
+        check_arishta_cancellation,
+        check_disease_yogas,
+        compute_beeja_sphuta,
+        compute_kshetra_sphuta,
+        detect_arishta_yoga,
+        detect_psychiatric_yogas,
+        get_triple_map,
+        identify_marakas,
     )
+
     _MEDICAL_EXT_AVAILABLE = True
 except ImportError:
     _MEDICAL_EXT_AVAILABLE = False
@@ -352,9 +470,12 @@ except ImportError:
 # ── Phase 4: Advanced Dashas ─────────────────────────────────────
 try:
     from vedic_engine.timing.advanced_dashas import (
-        compute_sudarshana_balance, compute_sudarshana_dasha_sequence,
-        compute_patyayini_dasha, compute_ashtaka_dasha,
+        compute_ashtaka_dasha,
+        compute_patyayini_dasha,
+        compute_sudarshana_balance,
+        compute_sudarshana_dasha_sequence,
     )
+
     _ADV_DASHAS_AVAILABLE = True
 except ImportError:
     _ADV_DASHAS_AVAILABLE = False
@@ -362,14 +483,23 @@ except ImportError:
 # ── Phase 4: Advanced Techniques ─────────────────────────────────
 try:
     from vedic_engine.analysis.advanced_techniques import (
-        lookup_bhrigu_all_planets, compute_nadi_amsa as compute_nadi_amsa_150,
-        compute_chaturthamsha, compute_parashari_drekkana,
-        compute_parivritta_drekkana, compute_somnath_drekkana,
-        compute_ashtamsha, check_neechabhanga_extended,
-        check_saptha_shalaka_vedha, check_theft_litigation,
-        check_travel_relocation, check_competition_success,
+        check_competition_success,
         check_jataka_tatva_arishta,
+        check_neechabhanga_extended,
+        check_saptha_shalaka_vedha,
+        check_theft_litigation,
+        check_travel_relocation,
+        compute_ashtamsha,
+        compute_chaturthamsha,
+        compute_parashari_drekkana,
+        compute_parivritta_drekkana,
+        compute_somnath_drekkana,
+        lookup_bhrigu_all_planets,
     )
+    from vedic_engine.analysis.advanced_techniques import (
+        compute_nadi_amsa as compute_nadi_amsa_150,
+    )
+
     _ADV_TECH_AVAILABLE = True
 except ImportError:
     _ADV_TECH_AVAILABLE = False
@@ -377,6 +507,7 @@ except ImportError:
 # ── Phase 5: Tithi Pravesh ───────────────────────────────────────
 try:
     from vedic_engine.timing.tithi_pravesh import compute_tithi_pravesh
+
     _TITHI_PRAVESH_AVAILABLE = True
 except ImportError:
     _TITHI_PRAVESH_AVAILABLE = False
@@ -384,6 +515,7 @@ except ImportError:
 # ── Phase 5: Pancha Pakshi ───────────────────────────────────────
 try:
     from vedic_engine.timing.pancha_pakshi import compute_pancha_pakshi
+
     _PANCHA_PAKSHI_AVAILABLE = True
 except ImportError:
     _PANCHA_PAKSHI_AVAILABLE = False
@@ -391,6 +523,7 @@ except ImportError:
 # ── Phase 5: Lal Kitab ──────────────────────────────────────────
 try:
     from vedic_engine.analysis.lal_kitab import compute_all_lalkitab
+
     _LALKITAB_AVAILABLE = True
 except ImportError:
     _LALKITAB_AVAILABLE = False
@@ -398,6 +531,7 @@ except ImportError:
 # ── Phase 5: Advanced Prashna ────────────────────────────────────
 try:
     from vedic_engine.prashna.prashna_advanced import compute_all_advanced_prashna
+
     _ADV_PRASHNA_AVAILABLE = True
 except ImportError:
     _ADV_PRASHNA_AVAILABLE = False
@@ -405,10 +539,14 @@ except ImportError:
 # ── Phase 5: Lookup Tables (Compatibility) ──────────────────────
 try:
     from vedic_engine.data.lookup_tables import (
-        compute_all_compatibility, check_surgical_contraindication,
-        compute_extended_saham, EXTENDED_SAHAMS, TAJIKA_YOGA_DEFINITIONS,
+        EXTENDED_SAHAMS,
         NARA_CHAKRA,
+        TAJIKA_YOGA_DEFINITIONS,
+        check_surgical_contraindication,
+        compute_all_compatibility,
+        compute_extended_saham,
     )
+
     _LOOKUP_TABLES_AVAILABLE = True
 except ImportError:
     _LOOKUP_TABLES_AVAILABLE = False
@@ -416,6 +554,7 @@ except ImportError:
 # ── Phase 5: Rare Dashas ────────────────────────────────────────
 try:
     from vedic_engine.timing.rare_dashas import compute_all_rare_dashas
+
     _RARE_DASHAS_AVAILABLE = True
 except ImportError:
     _RARE_DASHAS_AVAILABLE = False
@@ -423,8 +562,10 @@ except ImportError:
 # ── Phase 5: Advanced Yogas ─────────────────────────────────────
 try:
     from vedic_engine.analysis.advanced_yogas import (
-        compute_all_advanced_yogas, compute_jaimini_longevity,
+        compute_all_advanced_yogas,
+        compute_jaimini_longevity,
     )
+
     _ADV_YOGAS_AVAILABLE = True
 except ImportError:
     _ADV_YOGAS_AVAILABLE = False
@@ -432,6 +573,7 @@ except ImportError:
 # ── Phase 6: PyJHora Bridge (optional) ──────────────────────────
 try:
     from vedic_engine.bridges.pyjhora_bridge import compute_all_pyjhora
+
     _PYJHORA_AVAILABLE = True
 except ImportError:
     _PYJHORA_AVAILABLE = False
@@ -439,6 +581,7 @@ except ImportError:
 # ── Phase 6B: VedAstro Bridge (optional; isolated Python 3.12) ──
 try:
     from vedic_engine.bridges.vedastro_bridge import compute_all_vedastro
+
     _VEDASTRO_BRIDGE_AVAILABLE = True
 except ImportError:
     _VEDASTRO_BRIDGE_AVAILABLE = False
@@ -446,41 +589,42 @@ except ImportError:
 
 # ─── Domain definitions (KP-corrected) ──────────────────────────
 DOMAIN_HOUSES = {
-    "career":   [2, 6, 10, 11],        # 1/5/9 are NEGATORS for career
-    "finance":  [2, 6, 11],            # active income; use finance_invest for investments
-    "marriage": [2, 7, 11],            # 4 not in KP marriage set; 8 = duration only
-    "health":   [1, 6, 8, 12],         # crisis set (recovery = {1,11})
+    "career": [2, 6, 10, 11],  # 1/5/9 are NEGATORS for career
+    "finance": [2, 6, 11],  # active income; use finance_invest for investments
+    "marriage": [2, 7, 11],  # 4 not in KP marriage set; 8 = duration only
+    "health": [1, 6, 8, 12],  # crisis set (recovery = {1,11})
     "children": [2, 5, 11],
     "property": [4, 12],
-    "spiritual":[4, 8, 9, 12],
-    "travel":   [3, 9, 12],
+    "spiritual": [4, 8, 9, 12],
+    "travel": [3, 9, 12],
 }
 
 DOMAIN_NEGATORS = {
-    "career":   [1, 5, 9],
-    "finance":  [12],
+    "career": [1, 5, 9],
+    "finance": [12],
     "marriage": [1, 6, 10],
-    "health":   [],
+    "health": [],
     "children": [],
     "property": [],
-    "spiritual":[],
-    "travel":   [],
+    "spiritual": [],
+    "travel": [],
 }
 
 DOMAIN_PLANETS = {
-    "career":   ["SUN", "SATURN", "MERCURY", "MARS", "JUPITER"],
-    "finance":  ["VENUS", "JUPITER", "MERCURY", "MOON"],
+    "career": ["SUN", "SATURN", "MERCURY", "MARS", "JUPITER"],
+    "finance": ["VENUS", "JUPITER", "MERCURY", "MOON"],
     "marriage": ["VENUS", "JUPITER", "MOON", "MARS"],
-    "health":   ["MARS", "SUN", "SATURN", "MOON"],
+    "health": ["MARS", "SUN", "SATURN", "MOON"],
     "children": ["JUPITER", "VENUS", "MOON"],
     "property": ["MOON", "JUPITER", "MARS"],
-    "spiritual":["JUPITER", "SATURN", "KETU", "MOON"],
-    "travel":   ["MERCURY", "RAHU", "MARS", "SATURN"],
+    "spiritual": ["JUPITER", "SATURN", "KETU", "MOON"],
+    "travel": ["MERCURY", "RAHU", "MARS", "SATURN"],
 }
 
 
-def _planet_domain_map(planet_house_map: Dict[str, int],
-                       house_lords: Optional[Dict[int, str]] = None) -> Dict[str, List[str]]:
+def _planet_domain_map(
+    planet_house_map: Dict[str, int], house_lords: Optional[Dict[int, str]] = None
+) -> Dict[str, List[str]]:
     """Map each planet to domains whose houses it occupies OR lords.
 
     Classical rule: a planet signifies a domain through BOTH occupation
@@ -499,7 +643,8 @@ def _planet_domain_map(planet_house_map: Dict[str, int],
         planet_ruled_houses: Dict[str, List[int]] = {}
         for h_num, lord_name in house_lords.items():
             planet_ruled_houses.setdefault(lord_name, []).append(
-                h_num if isinstance(h_num, int) else int(h_num))
+                h_num if isinstance(h_num, int) else int(h_num)
+            )
         for planet, ruled in planet_ruled_houses.items():
             existing = set(result.get(planet, []))
             for d, houses in DOMAIN_HOUSES.items():
@@ -521,19 +666,19 @@ class PredictionEngine:
         Returns a rich dict of computed features.
         """
         # chart.planets is Dict[str, PlanetPosition]; fields: .planet, .longitude, .sign_index, .house_num, .is_retrograde
-        planet_lons  = {name: p.longitude for name, p in chart.planets.items()}
+        planet_lons = {name: p.longitude for name, p in chart.planets.items()}
         planet_signs = {name: p.sign_index for name, p in chart.planets.items()}
-        planet_houses= {name: p.house_num for name, p in chart.planets.items()}
-        retrogrades  = {name: p.is_retrograde for name, p in chart.planets.items()}
+        planet_houses = {name: p.house_num for name, p in chart.planets.items()}
+        retrogrades = {name: p.is_retrograde for name, p in chart.planets.items()}
         # cusp_lons as list for KP layers; as dict for Shadbala (expects {house: lon})
         cusp_lons_list = [h.longitude for h in sorted(chart.houses, key=lambda h: h.house_num)]
-        cusp_lons      = {i+1: lon for i, lon in enumerate(cusp_lons_list)}
+        cusp_lons = {i + 1: lon for i, lon in enumerate(cusp_lons_list)}
 
-        lagna_sign   = chart.lagna_sign   # VedicChart field name
-        moon_lon     = planet_lons.get("MOON", 0.0)
-        sun_lon      = planet_lons.get("SUN",  0.0)
-        rahu_lon     = planet_lons.get("RAHU", 0.0)
-        moon_sign    = sign_of(moon_lon)
+        lagna_sign = chart.lagna_sign  # VedicChart field name
+        moon_lon = planet_lons.get("MOON", 0.0)
+        sun_lon = planet_lons.get("SUN", 0.0)
+        rahu_lon = planet_lons.get("RAHU", 0.0)
+        moon_sign = sign_of(moon_lon)
         # BirthInfo has date/time strings; reconstruct datetime
         try:
             birth_dt = datetime.fromisoformat(f"{chart.birth_info.date}T{chart.birth_info.time}")
@@ -550,9 +695,15 @@ class PredictionEngine:
                 _bi = chart.birth_info
                 _b_dt = datetime.fromisoformat(f"{_bi.date}T{_bi.time}")
                 _pj = compute_all_pyjhora(
-                    year=_b_dt.year, month=_b_dt.month, day=_b_dt.day,
-                    hour=_b_dt.hour, minute=_b_dt.minute, second=_b_dt.second,
-                    lat=_bi.latitude, lon=_bi.longitude, tz=_bi.timezone,
+                    year=_b_dt.year,
+                    month=_b_dt.month,
+                    day=_b_dt.day,
+                    hour=_b_dt.hour,
+                    minute=_b_dt.minute,
+                    second=_b_dt.second,
+                    lat=_bi.latitude,
+                    lon=_bi.longitude,
+                    tz=_bi.timezone,
                 )
                 if isinstance(_pj, dict):
                     _p6_pyjhora["pyjhora"] = _pj
@@ -569,6 +720,7 @@ class PredictionEngine:
         # ── Bhava Chalit shift detection (Rashi vs cusp-based houses)
         try:
             from vedic_engine.core.swisseph_bridge import compute_chalit_shifts
+
             chalit_shifts = compute_chalit_shifts(planet_lons, cusp_lons_list)
         except Exception:
             chalit_shifts = []
@@ -576,7 +728,9 @@ class PredictionEngine:
         # ── Shadbala
         try:
             shadbala = compute_all_shadbala(
-                chart.planets, birth_dt, cusp_lons,
+                chart.planets,
+                birth_dt,
+                cusp_lons,
                 latitude=chart.birth_info.latitude,
                 longitude=chart.birth_info.longitude,
                 tz_offset=chart.birth_info.timezone,
@@ -611,7 +765,9 @@ class PredictionEngine:
             vimshopak = {"error": str(e)}
 
         # ── Yogas
-        from vedic_engine.config import SIGN_LORDS, Sign as _Sign
+        from vedic_engine.config import SIGN_LORDS
+        from vedic_engine.config import Sign as _Sign
+
         house_lords = {}
         for house_num in range(1, 13):
             sign_of_house = (lagna_sign + house_num - 1) % 12
@@ -621,8 +777,11 @@ class PredictionEngine:
 
         retro_set = {name for name, val in retrogrades.items() if val}
         yogas = detect_all_yogas(
-            planet_houses, planet_lons, shadbala_ratios,
-            house_lords, asp_map,
+            planet_houses,
+            planet_lons,
+            shadbala_ratios,
+            house_lords,
+            asp_map,
             lagna_sign=lagna_sign,
             retrograde_planets=retro_set,
         )
@@ -632,23 +791,33 @@ class PredictionEngine:
         # Check debilitation, great enemy, combustion in D9 (penalties),
         # and Vargottama/exaltation in D9 (boosts).
         _D9_DEBIL = {
-            "SUN": 6, "MOON": 7, "MARS": 3, "MERCURY": 11,
-            "JUPITER": 9, "VENUS": 5, "SATURN": 0,
+            "SUN": 6,
+            "MOON": 7,
+            "MARS": 3,
+            "MERCURY": 11,
+            "JUPITER": 9,
+            "VENUS": 5,
+            "SATURN": 0,
         }
         _D9_EXALT = {
-            "SUN": 0, "MOON": 1, "MARS": 9, "MERCURY": 5,
-            "JUPITER": 3, "VENUS": 11, "SATURN": 6,
+            "SUN": 0,
+            "MOON": 1,
+            "MARS": 9,
+            "MERCURY": 5,
+            "JUPITER": 3,
+            "VENUS": 11,
+            "SATURN": 6,
         }
         # Great enemy signs: sign ruled by a planet's great enemy
         # Map: planet → set of sign indices where planet is in great enemy territory
         _D9_GREAT_ENEMY = {
-            "SUN":     {1, 6},   # Taurus(Venus), Libra(Venus), + Capricorn/Aquarius(Saturn)
-            "MOON":    set(),    # Moon has no natural enemies
-            "MARS":    {2, 5},   # Gemini(Mercury), Virgo(Mercury)
-            "MERCURY": {3},      # Cancer(Moon)
+            "SUN": {1, 6},  # Taurus(Venus), Libra(Venus), + Capricorn/Aquarius(Saturn)
+            "MOON": set(),  # Moon has no natural enemies
+            "MARS": {2, 5},  # Gemini(Mercury), Virgo(Mercury)
+            "MERCURY": {3},  # Cancer(Moon)
             "JUPITER": {2, 5, 1, 6},  # Gemini/Virgo(Mercury), Taurus/Libra(Venus)
-            "VENUS":   {4, 3},   # Leo(Sun), Cancer(Moon)
-            "SATURN":  {0, 4, 7},  # Aries(Mars), Leo(Sun), Scorpio(Mars)
+            "VENUS": {4, 3},  # Leo(Sun), Cancer(Moon)
+            "SATURN": {0, 4, 7},  # Aries(Mars), Leo(Sun), Scorpio(Mars)
         }
         for y in yogas:
             if not y.detected or not y.planets:
@@ -706,15 +875,16 @@ class PredictionEngine:
             if _d9_notes:
                 _existing = y.cancellation_reason or ""
                 _combined = "; ".join(_d9_notes)
-                y.cancellation_reason = (
-                    f"{_existing}; {_combined}" if _existing else _combined
-                )
+                y.cancellation_reason = f"{_existing}; {_combined}" if _existing else _combined
 
         # ── Phase 1D: Extended unified yoga output ────────────────
         try:
             _extended_yogas = compute_all_extended_yogas(
-                planet_houses, planet_lons, shadbala_ratios,
-                house_lords, asp_map,
+                planet_houses,
+                planet_lons,
+                shadbala_ratios,
+                house_lords,
+                asp_map,
                 lagna_sign=lagna_sign,
                 retrograde_planets=retro_set,
             )
@@ -747,51 +917,49 @@ class PredictionEngine:
                 # Convert basic yogas not already in extended to fallback dicts
                 _basic_gap_dicts = [
                     {
-                        "name":         getattr(y, "name", str(y)),
-                        "type":         getattr(y, "category", "general"),
-                        "planets":      list(getattr(y, "planets", [])),
-                        "grade":        "C",
-                        "score":        0.25,
-                        "domain":       "general",
-                        "active":       not bool(getattr(y, "cancellation_reason", None)),
+                        "name": getattr(y, "name", str(y)),
+                        "type": getattr(y, "category", "general"),
+                        "planets": list(getattr(y, "planets", [])),
+                        "grade": "C",
+                        "score": 0.25,
+                        "domain": "general",
+                        "active": not bool(getattr(y, "cancellation_reason", None)),
                         "cancellation": getattr(y, "cancellation_reason", None),
                     }
                     for y in yogas
-                    if getattr(y, "detected", True)
-                    and getattr(y, "name", str(y)) not in ext_names
+                    if getattr(y, "detected", True) and getattr(y, "name", str(y)) not in ext_names
                 ]
                 yogas = _extended_yogas + _basic_gap_dicts
             else:
                 # Fallback: convert YogaResult list to uniform dict format
                 yogas = [
                     {
-                        "name":         getattr(y, "name", str(y)),
-                        "type":         getattr(y, "category", "general"),
-                        "planets":      list(getattr(y, "planets", [])),
-                        "grade":        "C",
-                        "score":        0.25,
-                        "domain":       "general",
-                        "active":       not bool(getattr(y, "cancellation_reason", None)),
+                        "name": getattr(y, "name", str(y)),
+                        "type": getattr(y, "category", "general"),
+                        "planets": list(getattr(y, "planets", [])),
+                        "grade": "C",
+                        "score": 0.25,
+                        "domain": "general",
+                        "active": not bool(getattr(y, "cancellation_reason", None)),
                         "cancellation": getattr(y, "cancellation_reason", None),
                     }
-                    for y in yogas if getattr(y, "detected", True)
+                    for y in yogas
+                    if getattr(y, "detected", True)
                 ]
         except Exception:
             pass  # If merge fails, keep yogas as-is (YogaResult list); confidence handles both
 
         # ── Karakas
         karakas_list = compute_chara_karakas(planet_lons)
-        karaka_analysis = analyze_karaka_relationships(
-            karakas_list, planet_houses, shadbala_ratios
-        )
+        karaka_analysis = analyze_karaka_relationships(karakas_list, planet_houses, shadbala_ratios)
         karakas = {"list": karakas_list, "analysis": karaka_analysis}
 
         # Extract AK (Atmakaraka) and DK (Dara Karaka) for Chara dasha enrichment
         ak_planet: Optional[str] = None
         dk_planet: Optional[str] = None
-        karakas_dict: Dict[str, str] = {}        # {role: planet_name}
+        karakas_dict: Dict[str, str] = {}  # {role: planet_name}
         try:
-            for item in (karakas_list or []):
+            for item in karakas_list or []:
                 if isinstance(item, dict):
                     role = str(item.get("role", item.get("karaka", ""))).upper()
                     planet = str(item.get("planet", ""))
@@ -817,14 +985,18 @@ class PredictionEngine:
             wars = []
 
         # ── Special points (Gulika, Hora/Ghati Lagna, Varnada, Pranapada, Sri, Sahams…)
-        _is_daytime_static = (6 <= birth_dt.hour < 18)
+        _is_daytime_static = 6 <= birth_dt.hour < 18
         _lagna_lord_name_static = SIGN_LORDS_MAP.get(lagna_sign, "MARS")
         _lagna_lord_lon_static = planet_lons.get(_lagna_lord_name_static, 0.0)
         try:
             lagna_lon_val = chart.lagna_degree
             special_pts = compute_all_special_points(
-                birth_dt, lagna_lon_val, moon_lon, house_lords,
-                sun_lon=sun_lon, rahu_lon=rahu_lon,
+                birth_dt,
+                lagna_lon_val,
+                moon_lon,
+                house_lords,
+                sun_lon=sun_lon,
+                rahu_lon=rahu_lon,
                 latitude=chart.birth_info.latitude,
                 longitude=chart.birth_info.longitude,
                 tz_offset=chart.birth_info.timezone,
@@ -838,13 +1010,20 @@ class PredictionEngine:
 
         # ── Avasthas (Baladi, Shayanadi, Deeptadi) [Phase 1B 2026-03-02]
         try:
-            _pdig = {pn: getattr(getattr(chart.planets.get(pn, None), "dignity", None), "name", "NEUTRAL")
-                     for pn in planet_lons}
+            _pdig = {
+                pn: getattr(
+                    getattr(chart.planets.get(pn, None), "dignity", None), "name", "NEUTRAL"
+                )
+                for pn in planet_lons
+            }
             _malefic_conj = {}
             _MALEFICS = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
             for pn, h in planet_houses.items():
-                _malefic_conj[pn] = [p2 for p2, h2 in planet_houses.items()
-                                      if p2 != pn and h2 == h and p2 in _MALEFICS]
+                _malefic_conj[pn] = [
+                    p2
+                    for p2, h2 in planet_houses.items()
+                    if p2 != pn and h2 == h and p2 in _MALEFICS
+                ]
             avasthas = compute_all_avasthas(
                 planet_lons=planet_lons,
                 planet_dignities=_pdig,
@@ -862,11 +1041,11 @@ class PredictionEngine:
         # ── KP Significations
         # Build KP layers for each planet by longitude
         kp_layers_all = {pname: get_kp_layers(lon) for pname, lon in planet_lons.items()}
-        kp_sigs = build_kp_significations(planet_houses, kp_layers_all,
-                                          house_lords, lagna_sign)
+        kp_sigs = build_kp_significations(planet_houses, kp_layers_all, house_lords, lagna_sign)
         # Build KP layers for each house cusp by cusp longitude (uses list indexing)
-        cusp_kp_layers = {i+1: get_kp_layers(cusp_lons_list[i])
-                          for i in range(min(12, len(cusp_lons_list)))}
+        cusp_kp_layers = {
+            i + 1: get_kp_layers(cusp_lons_list[i]) for i in range(min(12, len(cusp_lons_list)))
+        }
         cusp_sigs = build_cusp_significations(cusp_kp_layers, planet_houses, house_lords)
 
         # ── Arudha Padas (Jaimini) ──────────────
@@ -909,10 +1088,10 @@ class PredictionEngine:
         if _BADHAKA_AVAILABLE:
             try:
                 badhaka_info = get_badhaka_house(lagna_sign)
-                _badhakesh       = badhaka_info.get("badhakesh", "")
+                _badhakesh = badhaka_info.get("badhakesh", "")
                 _badhakesh_house = planet_houses.get(_badhakesh, 0)
-                _is_malefic      = _badhakesh.upper() in {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
-                _shad_ratio      = shadbala_ratios.get(_badhakesh, 1.0)
+                _is_malefic = _badhakesh.upper() in {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
+                _shad_ratio = shadbala_ratios.get(_badhakesh, 1.0)
                 badhaka_info["friction"] = compute_badhaka_friction(
                     lagna_sign=lagna_sign,
                     badhakesh_house=_badhakesh_house,
@@ -931,6 +1110,7 @@ class PredictionEngine:
         special_degrees: Dict = {}
         try:
             from vedic_engine.analysis.special_degrees import compute_all_special_degrees
+
             # Include Lagna longitude as a checkable point
             _sd_lons = dict(planet_lons)
             _sd_lons["LAGNA"] = chart.lagna_degree
@@ -970,22 +1150,29 @@ class PredictionEngine:
         if _VARSHAPHALA_AVAILABLE:
             try:
                 _birth_dt = birth_dt
-                _completed_years = max(0, _birth_dt.year - _birth_dt.year) if not hasattr(chart, "age") else getattr(chart, "age", 0)
+                _completed_years = (
+                    max(0, _birth_dt.year - _birth_dt.year)
+                    if not hasattr(chart, "age")
+                    else getattr(chart, "age", 0)
+                )
                 # Derive completed_years from birth datetime vs. now
                 _now = datetime.now()
-                _cy = (_now.year - _birth_dt.year
-                       - ((_now.month, _now.day) < (_birth_dt.month, _birth_dt.day)))
+                _cy = (
+                    _now.year
+                    - _birth_dt.year
+                    - ((_now.month, _now.day) < (_birth_dt.month, _birth_dt.day))
+                )
                 _cy = max(0, _cy)
                 _is_day = 6 <= _birth_dt.hour < 18
                 varshaphala = compute_varsha_analysis(
-                    planet_lons      = planet_lons,
-                    planet_speeds    = {p: 0.0 for p in planet_lons},
-                    lagna_lon        = chart.lagna_degree,
-                    natal_lagna_sign = lagna_sign,
-                    natal_moon_lon   = moon_lon,
-                    completed_years  = _cy,
-                    is_day_chart     = _is_day,
-                    return_date      = _now,
+                    planet_lons=planet_lons,
+                    planet_speeds={p: 0.0 for p in planet_lons},
+                    lagna_lon=chart.lagna_degree,
+                    natal_lagna_sign=lagna_sign,
+                    natal_moon_lon=moon_lon,
+                    completed_years=_cy,
+                    is_day_chart=_is_day,
+                    return_date=_now,
                 )
             except Exception:
                 varshaphala = {}
@@ -997,13 +1184,18 @@ class PredictionEngine:
                 # D9 signs for all planets
                 try:
                     from vedic_engine.core.divisional import D9 as _d9f
-                    _planet_d9_signs = {p: _d9f(lon) for p, lon in planet_lons.items()}
-                    _d9_lagna        = _d9f(chart.lagna_degree)
-                except Exception:
-                    _planet_d9_signs = {p: int(lon % 360 / 30) % 12 for p, lon in planet_lons.items()}
-                    _d9_lagna        = int(chart.lagna_degree % 360 / 30) % 12
 
-                _ak_d9_sign = _planet_d9_signs.get(ak_planet, lagna_sign) if ak_planet else lagna_sign
+                    _planet_d9_signs = {p: _d9f(lon) for p, lon in planet_lons.items()}
+                    _d9_lagna = _d9f(chart.lagna_degree)
+                except Exception:
+                    _planet_d9_signs = {
+                        p: int(lon % 360 / 30) % 12 for p, lon in planet_lons.items()
+                    }
+                    _d9_lagna = int(chart.lagna_degree % 360 / 30) % 12
+
+                _ak_d9_sign = (
+                    _planet_d9_signs.get(ak_planet, lagna_sign) if ak_planet else lagna_sign
+                )
                 _ak_d1_sign = planet_signs.get(ak_planet, lagna_sign) if ak_planet else lagna_sign
                 _seventh_sign = (lagna_sign + 6) % 12
 
@@ -1012,8 +1204,10 @@ class PredictionEngine:
 
                 # Karakamsha + Svamsha
                 _karakamsha = analyze_karakamsha(
-                    ak_d9_sign=_ak_d9_sign, planet_signs=planet_signs,
-                    lagna_sign=lagna_sign, planet_lons=planet_lons,
+                    ak_d9_sign=_ak_d9_sign,
+                    planet_signs=planet_signs,
+                    lagna_sign=lagna_sign,
+                    planet_lons=planet_lons,
                     shadbala_ratios=shadbala_ratios,
                 )
                 _svamsha = compute_svamsha(_ak_d9_sign)
@@ -1034,39 +1228,66 @@ class PredictionEngine:
                     return {k: (v[:5] if k == "periods" else v) for k, v in d.items()}
 
                 # Additional Jaimini Dasha systems
-                _shoola  = _trim(compute_shoola_dasha(
-                    lagna_sign, _seventh_sign, planet_lons, birth_dt, shadbala_ratios))
-                _niryana = _trim(compute_niryana_shoola_dasha(
-                    lagna_sign, _seventh_sign, planet_lons, birth_dt, shadbala_ratios))
-                _brahma  = _trim(compute_brahma_dasha(
-                    lagna_sign, _seventh_sign, _ak_d1_sign, planet_lons, birth_dt, shadbala_ratios))
-                _navm    = _trim(compute_navamsha_dasha(
-                    _d9_lagna, _planet_d9_signs, planet_lons, birth_dt))
-                _sudasa  = _trim(compute_sudasa(
-                    planet_lons.get("MOON", 90.0), chart.lagna_degree,
-                    planet_lons, birth_dt, shadbala_ratios))
-                _drig    = _trim(compute_drig_dasha(lagna_sign, birth_dt))
-                _trikona = _trim(compute_trikona_dasha(
-                    lagna_sign, planet_lons, birth_dt, planet_houses, shadbala_ratios))
+                _shoola = _trim(
+                    compute_shoola_dasha(
+                        lagna_sign, _seventh_sign, planet_lons, birth_dt, shadbala_ratios
+                    )
+                )
+                _niryana = _trim(
+                    compute_niryana_shoola_dasha(
+                        lagna_sign, _seventh_sign, planet_lons, birth_dt, shadbala_ratios
+                    )
+                )
+                _brahma = _trim(
+                    compute_brahma_dasha(
+                        lagna_sign,
+                        _seventh_sign,
+                        _ak_d1_sign,
+                        planet_lons,
+                        birth_dt,
+                        shadbala_ratios,
+                    )
+                )
+                _navm = _trim(
+                    compute_navamsha_dasha(_d9_lagna, _planet_d9_signs, planet_lons, birth_dt)
+                )
+                _sudasa = _trim(
+                    compute_sudasa(
+                        planet_lons.get("MOON", 90.0),
+                        chart.lagna_degree,
+                        planet_lons,
+                        birth_dt,
+                        shadbala_ratios,
+                    )
+                )
+                _drig = _trim(compute_drig_dasha(lagna_sign, birth_dt))
+                _trikona = _trim(
+                    compute_trikona_dasha(
+                        lagna_sign, planet_lons, birth_dt, planet_houses, shadbala_ratios
+                    )
+                )
 
                 # Narayana Dasha (Phase 1C 2026-03-02)
                 _narayana_periods = compute_narayana_dasha(birth_dt, lagna_sign, planet_lons)
-                _narayana_active  = get_active_narayana(_narayana_periods, birth_dt)
+                _narayana_active = get_active_narayana(_narayana_periods, birth_dt)
 
                 jaimini_extended = {
-                    "sthira_karakas":   _sthira_k,
-                    "karakamsha":       _karakamsha,
-                    "svamsha":          _svamsha,
-                    "jaimini_yogas":    _j_yogas,
-                    "arudha_extended":  _arudha_ext,
-                    "shoola_dasha":     _shoola,
-                    "niryana_shoola":   _niryana,
-                    "brahma_dasha":     _brahma,
-                    "navamsha_dasha":   _navm,
-                    "sudasa":           _sudasa,
-                    "drig_dasha":       _drig,
-                    "trikona_dasha":    _trikona,
-                    "narayana_dasha":   {"periods": _narayana_periods[:12], "active": _narayana_active},
+                    "sthira_karakas": _sthira_k,
+                    "karakamsha": _karakamsha,
+                    "svamsha": _svamsha,
+                    "jaimini_yogas": _j_yogas,
+                    "arudha_extended": _arudha_ext,
+                    "shoola_dasha": _shoola,
+                    "niryana_shoola": _niryana,
+                    "brahma_dasha": _brahma,
+                    "navamsha_dasha": _navm,
+                    "sudasa": _sudasa,
+                    "drig_dasha": _drig,
+                    "trikona_dasha": _trikona,
+                    "narayana_dasha": {
+                        "periods": _narayana_periods[:12],
+                        "active": _narayana_active,
+                    },
                 }
             except Exception:
                 jaimini_extended = {}
@@ -1083,12 +1304,21 @@ class PredictionEngine:
                 )
 
                 # Deha/Jeeva transit analysis (Saturn and Rahu current signs)
-                _sat_sign = SIGN_NAMES_LIST[planet_signs.get("SATURN", 0)] if isinstance(planet_signs.get("SATURN"), int) else planet_signs.get("SATURN", "Aries")
-                _rahu_sign = SIGN_NAMES_LIST[planet_signs.get("RAHU", 0)] if isinstance(planet_signs.get("RAHU"), int) else planet_signs.get("RAHU", "Aries")
+                _sat_sign = (
+                    SIGN_NAMES_LIST[planet_signs.get("SATURN", 0)]
+                    if isinstance(planet_signs.get("SATURN"), int)
+                    else planet_signs.get("SATURN", "Aries")
+                )
+                _rahu_sign = (
+                    SIGN_NAMES_LIST[planet_signs.get("RAHU", 0)]
+                    if isinstance(planet_signs.get("RAHU"), int)
+                    else planet_signs.get("RAHU", "Aries")
+                )
                 _djt = analyze_deha_jeeva_transits(
                     _kalach.get("deha_sign", "Aries"),
                     _kalach.get("jeeva_sign", "Aries"),
-                    _sat_sign, _rahu_sign,
+                    _sat_sign,
+                    _rahu_sign,
                 )
 
                 # Medical Analysis
@@ -1098,6 +1328,7 @@ class PredictionEngine:
                 _vargottama_ps: List[str] = []
                 try:
                     from vedic_engine.core.divisional import D9 as _d9fv
+
                     for _pname, _plon in planet_lons.items():
                         if _pname in ("RAHU", "KETU"):
                             continue
@@ -1139,7 +1370,9 @@ class PredictionEngine:
                 )
 
                 # Conditional Dashas — check eligibility
-                _d9_lagna_name = SIGN_NAMES_LIST[_d9_lagna % 12] if "_d9_lagna" in dir() else "Aries"
+                _d9_lagna_name = (
+                    SIGN_NAMES_LIST[_d9_lagna % 12] if "_d9_lagna" in dir() else "Aries"
+                )
                 _lagna_name = SIGN_NAMES_LIST[lagna_sign % 12]
                 _lagna_hora = "sun" if lagna_sign % 2 == 0 else "moon"
 
@@ -1147,8 +1380,11 @@ class PredictionEngine:
                 try:
                     from vedic_engine.core.sunrise_utils import (
                         compute_is_daytime as _calc_daytime,
+                    )
+                    from vedic_engine.core.sunrise_utils import (
                         compute_paksha as _calc_paksha,
                     )
+
                     _is_daytime = _calc_daytime(
                         latitude=chart.birth_info.latitude,
                         longitude=chart.birth_info.longitude,
@@ -1157,8 +1393,8 @@ class PredictionEngine:
                     )
                     _paksha = _calc_paksha(sun_lon, moon_lon)
                 except Exception:
-                    _is_daytime = True    # safe fallback
-                    _paksha = "shukla"   # safe fallback
+                    _is_daytime = True  # safe fallback
+                    _paksha = "shukla"  # safe fallback
 
                 _lagna_lord = SIGN_LORDS_MAP.get(lagna_sign, "MARS")
                 _seventh_lord = SIGN_LORDS_MAP.get((lagna_sign + 6) % 12, "VENUS")
@@ -1225,9 +1461,12 @@ class PredictionEngine:
                     _hora_lagna_sign = _hl_raw.get("sign") or _hl_raw.get("sign_index")
                 elif isinstance(_hl_raw, (int, float)):
                     _hora_lagna_sign = int(_hl_raw)
-                _pdig2 = {pn: getattr(getattr(chart.planets.get(pn, None),
-                                              "dignity", None), "name", "NEUTRAL")
-                          for pn in planet_lons}
+                _pdig2 = {
+                    pn: getattr(
+                        getattr(chart.planets.get(pn, None), "dignity", None), "name", "NEUTRAL"
+                    )
+                    for pn in planet_lons
+                }
                 _retro_bool = {p: bool(v) for p, v in retrogrades.items()}
                 _longevity = compute_longevity(
                     planet_lons=planet_lons,
@@ -1276,8 +1515,8 @@ class PredictionEngine:
         _hellen_3b: Dict = {}
         if _HELLENISTIC_AVAILABLE:
             try:
-                _is_day_3b = (6 <= birth_dt.hour < 18)
-                _age_3b    = max(0, int((datetime.now() - birth_dt).days / 365.25))
+                _is_day_3b = 6 <= birth_dt.hour < 18
+                _age_3b = max(0, int((datetime.now() - birth_dt).days / 365.25))
                 _hellen_3b = compute_all_hellenistic_signals(
                     natal_asc_lon=chart.lagna_degree,
                     natal_asc_sign=lagna_sign,
@@ -1312,10 +1551,10 @@ class PredictionEngine:
                 _rahu_h = planet_houses.get("RAHU", 1)
                 _ketu_lon = planet_lons.get("KETU", (rahu_lon + 180) % 360)
                 # Only 7 classical planets for KSY check
-                _seven_lons = {p: l for p, l in planet_lons.items()
-                               if p not in ("RAHU", "KETU")}
+                _seven_lons = {p: l for p, l in planet_lons.items() if p not in ("RAHU", "KETU")}
                 _p4_computed["kala_sarpa"] = detect_kala_sarpa(
-                    _seven_lons, rahu_lon, _ketu_lon, _rahu_h)
+                    _seven_lons, rahu_lon, _ketu_lon, _rahu_h
+                )
             except Exception:
                 _p4_computed["kala_sarpa"] = {}
 
@@ -1330,7 +1569,11 @@ class PredictionEngine:
                 _venus_sign = planet_signs.get("VENUS", 0)
                 _mars_from_venus = ((_mars_h - _venus_h) % 12) + 1
                 _kendra_set = {1, 4, 7, 10}
-                _jup_asp_mars = asp_map.get("JUPITER", {}).get("MARS", False) if isinstance(asp_map, dict) else False
+                _jup_asp_mars = (
+                    asp_map.get("JUPITER", {}).get("MARS", False)
+                    if isinstance(asp_map, dict)
+                    else False
+                )
                 _age_static = max(0, int((datetime.now() - birth_dt).days / 365.25))
                 _p4_computed["manglik"] = detect_manglik_dosha(
                     mars_house_lagna=_mars_h,
@@ -1351,13 +1594,13 @@ class PredictionEngine:
 
             try:
                 _p4_computed["pitru_dosha"] = detect_pitru_dosha(
-                    planet_houses, planet_signs, planet_lons, lagna_sign, asp_map)
+                    planet_houses, planet_signs, planet_lons, lagna_sign, asp_map
+                )
             except Exception:
                 _p4_computed["pitru_dosha"] = {}
 
             try:
-                _p4_computed["combustion"] = compute_combustion(
-                    planet_lons, sun_lon, retrogrades)
+                _p4_computed["combustion"] = compute_combustion(planet_lons, sun_lon, retrogrades)
             except Exception:
                 _p4_computed["combustion"] = {}
 
@@ -1365,8 +1608,7 @@ class PredictionEngine:
                 _gandanta_all: Dict[str, Any] = {}
                 for _gp, _gl in planet_lons.items():
                     _gandanta_all[_gp] = compute_gandanta_detailed(_gl, _gp)
-                _gandanta_all["LAGNA"] = compute_gandanta_detailed(
-                    chart.lagna_degree, "LAGNA")
+                _gandanta_all["LAGNA"] = compute_gandanta_detailed(chart.lagna_degree, "LAGNA")
                 _p4_computed["gandanta"] = _gandanta_all
             except Exception:
                 _p4_computed["gandanta"] = {}
@@ -1380,7 +1622,8 @@ class PredictionEngine:
                 elif isinstance(_gul, (int, float)):
                     _gulika_lon = float(_gul)
                 _p4_computed["trisphutam"] = compute_trisphutam(
-                    chart.lagna_degree, moon_lon, _gulika_lon)
+                    chart.lagna_degree, moon_lon, _gulika_lon
+                )
             except Exception:
                 _p4_computed["trisphutam"] = {}
 
@@ -1478,12 +1721,12 @@ class PredictionEngine:
                 _p4_computed["panchanga_shuddhi"] = {}
             try:
                 _p4_computed["birth_tithi_class"] = classify_tithi(
-                    int(((moon_lon - sun_lon) % 360) / 12) + 1)
+                    int(((moon_lon - sun_lon) % 360) / 12) + 1
+                )
             except Exception:
                 _p4_computed["birth_tithi_class"] = {}
             try:
-                _p4_computed["birth_vara_element"] = get_vara_element(
-                    (birth_dt.weekday() + 1) % 7)
+                _p4_computed["birth_vara_element"] = get_vara_element((birth_dt.weekday() + 1) % 7)
             except Exception:
                 _p4_computed["birth_vara_element"] = {}
 
@@ -1491,8 +1734,7 @@ class PredictionEngine:
         if _MEDICAL_EXT_AVAILABLE:
             try:
                 _lagna_name_p4 = SIGN_NAMES_LIST[lagna_sign % 12]
-                _p4_computed["marakas"] = identify_marakas(
-                    _lagna_name_p4, planet_houses)
+                _p4_computed["marakas"] = identify_marakas(_lagna_name_p4, planet_houses)
             except Exception:
                 _p4_computed["marakas"] = {}
             try:
@@ -1524,14 +1766,24 @@ class PredictionEngine:
             try:
                 _p_signs_str_p4: Dict[str, str] = {}
                 for _pp4, _ps4 in planet_signs.items():
-                    _p_signs_str_p4[_pp4] = SIGN_NAMES_LIST[_ps4 % 12] if isinstance(_ps4, int) else str(_ps4)
+                    _p_signs_str_p4[_pp4] = (
+                        SIGN_NAMES_LIST[_ps4 % 12] if isinstance(_ps4, int) else str(_ps4)
+                    )
                 # Find debilitated planets
                 _DEBIL_MAP_P4 = {
-                    "SUN": 6, "MOON": 7, "MARS": 3, "MERCURY": 11,
-                    "JUPITER": 9, "VENUS": 5, "SATURN": 0,
+                    "SUN": 6,
+                    "MOON": 7,
+                    "MARS": 3,
+                    "MERCURY": 11,
+                    "JUPITER": 9,
+                    "VENUS": 5,
+                    "SATURN": 0,
                 }
-                _debil_p4 = [p for p, s in planet_signs.items()
-                             if isinstance(s, int) and _DEBIL_MAP_P4.get(p, -1) == s]
+                _debil_p4 = [
+                    p
+                    for p, s in planet_signs.items()
+                    if isinstance(s, int) and _DEBIL_MAP_P4.get(p, -1) == s
+                ]
                 _lagna_lord_name_p4 = house_lords.get(1, "MARS")
                 _p4_computed["disease_yogas"] = check_disease_yogas(
                     planet_houses=planet_houses,
@@ -1559,30 +1811,33 @@ class PredictionEngine:
                 _p4_computed["psychiatric_yogas"] = []
             try:
                 _p4_computed["beeja_sphuta"] = compute_beeja_sphuta(
-                    sun_lon, planet_lons.get("JUPITER", 0.0), planet_lons.get("VENUS", 0.0))
+                    sun_lon, planet_lons.get("JUPITER", 0.0), planet_lons.get("VENUS", 0.0)
+                )
             except Exception:
                 _p4_computed["beeja_sphuta"] = {}
             try:
                 _p4_computed["kshetra_sphuta"] = compute_kshetra_sphuta(
-                    moon_lon, planet_lons.get("MARS", 0.0), planet_lons.get("JUPITER", 0.0))
+                    moon_lon, planet_lons.get("MARS", 0.0), planet_lons.get("JUPITER", 0.0)
+                )
             except Exception:
                 _p4_computed["kshetra_sphuta"] = {}
 
         # ── 4.6 Advanced Dashas ────────────────────────────────────
         if _ADV_DASHAS_AVAILABLE:
             try:
-                _p4_computed["sudarshana_balance"] = compute_sudarshana_balance(
-                    chart.lagna_degree)
+                _p4_computed["sudarshana_balance"] = compute_sudarshana_balance(chart.lagna_degree)
             except Exception:
                 _p4_computed["sudarshana_balance"] = {}
             try:
                 _p4_computed["sudarshana_sequence"] = compute_sudarshana_dasha_sequence(
-                    lagna_sign, moon_sign, sun_sign=int(sun_lon / 30) % 12)
+                    lagna_sign, moon_sign, sun_sign=int(sun_lon / 30) % 12
+                )
             except Exception:
                 _p4_computed["sudarshana_sequence"] = {}
             try:
                 _p4_computed["patyayini_dasha"] = compute_patyayini_dasha(
-                    planet_lons, chart.lagna_degree)
+                    planet_lons, chart.lagna_degree
+                )
             except Exception:
                 _p4_computed["patyayini_dasha"] = {}
             try:
@@ -1597,7 +1852,9 @@ class PredictionEngine:
                         _row = _bp_av.get("bav") or _bp_av.get("bindus")
                         if isinstance(_row, (list, tuple)) and len(_row) > _bp_sign_idx:
                             _bav_scores[_bp] = int(_row[_bp_sign_idx])
-                        elif isinstance(_bp_av, dict) and isinstance(_bp_av.get("total"), (int, float)):
+                        elif isinstance(_bp_av, dict) and isinstance(
+                            _bp_av.get("total"), (int, float)
+                        ):
                             _bav_scores[_bp] = int(_bp_av["total"] / 12)
                         else:
                             _bav_scores[_bp] = 4  # default
@@ -1605,9 +1862,10 @@ class PredictionEngine:
                         _bav_scores[_bp] = 4
                 _p_signs_str_ad: Dict[str, str] = {}
                 for _pi, _si in planet_signs.items():
-                    _p_signs_str_ad[_pi] = SIGN_NAMES_LIST[_si % 12] if isinstance(_si, int) else str(_si)
-                _p4_computed["ashtaka_dasha"] = compute_ashtaka_dasha(
-                    _bav_scores, _p_signs_str_ad)
+                    _p_signs_str_ad[_pi] = (
+                        SIGN_NAMES_LIST[_si % 12] if isinstance(_si, int) else str(_si)
+                    )
+                _p4_computed["ashtaka_dasha"] = compute_ashtaka_dasha(_bav_scores, _p_signs_str_ad)
             except Exception:
                 _p4_computed["ashtaka_dasha"] = {}
 
@@ -1652,8 +1910,13 @@ class PredictionEngine:
             try:
                 # Check extended Neechabhanga for debilitated planets
                 _DEBIL_SIGNS_P4 = {
-                    "SUN": 6, "MOON": 7, "MARS": 3, "MERCURY": 11,
-                    "JUPITER": 9, "VENUS": 5, "SATURN": 0,
+                    "SUN": 6,
+                    "MOON": 7,
+                    "MARS": 3,
+                    "MERCURY": 11,
+                    "JUPITER": 9,
+                    "VENUS": 5,
+                    "SATURN": 0,
                 }
                 _neecha_results: Dict[str, Any] = {}
                 _other_debil: Dict[str, int] = {}
@@ -1664,6 +1927,7 @@ class PredictionEngine:
                     _d9_sign_p4 = -1
                     try:
                         from vedic_engine.core.divisional import D9 as _d9_p4
+
                         _d9_sign_p4 = _d9_p4(planet_lons.get(_np4, 0.0))
                     except Exception:
                         pass
@@ -1681,18 +1945,44 @@ class PredictionEngine:
             try:
                 # Saptha Shalaka: need Moon nakshatra name
                 _NAKSHATRA_NAMES_28 = [
-                    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira",
-                    "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha",
-                    "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra",
-                    "Swati", "Vishakha", "Anuradha", "Jyeshtha", "Mula",
-                    "Purva Ashadha", "Uttara Ashadha", "Abhijit", "Shravana",
-                    "Dhanishta", "Shatabhisha", "Purva Bhadrapada",
-                    "Uttara Bhadrapada", "Revati",
+                    "Ashwini",
+                    "Bharani",
+                    "Krittika",
+                    "Rohini",
+                    "Mrigashira",
+                    "Ardra",
+                    "Punarvasu",
+                    "Pushya",
+                    "Ashlesha",
+                    "Magha",
+                    "Purva Phalguni",
+                    "Uttara Phalguni",
+                    "Hasta",
+                    "Chitra",
+                    "Swati",
+                    "Vishakha",
+                    "Anuradha",
+                    "Jyeshtha",
+                    "Mula",
+                    "Purva Ashadha",
+                    "Uttara Ashadha",
+                    "Abhijit",
+                    "Shravana",
+                    "Dhanishta",
+                    "Shatabhisha",
+                    "Purva Bhadrapada",
+                    "Uttara Bhadrapada",
+                    "Revati",
                 ]
                 _moon_nak_idx_p4 = int(moon_lon / (360.0 / 27))
-                _janma_nak = _NAKSHATRA_NAMES_28[_moon_nak_idx_p4 % 28] if _moon_nak_idx_p4 < 27 else "Revati"
+                _janma_nak = (
+                    _NAKSHATRA_NAMES_28[_moon_nak_idx_p4 % 28]
+                    if _moon_nak_idx_p4 < 27
+                    else "Revati"
+                )
                 _p4_computed["saptha_shalaka"] = check_saptha_shalaka_vedha(
-                    janma_nakshatra=_janma_nak)
+                    janma_nakshatra=_janma_nak
+                )
             except Exception:
                 _p4_computed["saptha_shalaka"] = {}
             try:
@@ -1713,8 +2003,10 @@ class PredictionEngine:
                 _12lord_h2 = planet_houses.get(house_lords.get(12, ""), 0)
                 _9th_lord_n = house_lords.get(9, "")
                 _12th_lord_n = house_lords.get(12, "")
-                _9_12_pariv = (planet_houses.get(_9th_lord_n, 0) == 12 and
-                               planet_houses.get(_12th_lord_n, 0) == 9)
+                _9_12_pariv = (
+                    planet_houses.get(_9th_lord_n, 0) == 12
+                    and planet_houses.get(_12th_lord_n, 0) == 9
+                )
                 _p4_computed["travel_relocation"] = check_travel_relocation(
                     third_lord_house=_3lord_h,
                     ninth_lord_house=_9lord_h,
@@ -1951,61 +2243,68 @@ class PredictionEngine:
             "yogas": yogas,
             "karakas": karakas,
             "kp": {"planet_sigs": kp_sigs, "cusp_sigs": cusp_sigs},
-            "domain_map":       domain_map,
-            "house_lords":      house_lords,
-            "functional":       func_analysis,
-            "graha_yuddha":     wars,
-            "special_points":   special_pts,
-            "avasthas":         avasthas,
-            "special_degrees":  special_degrees,
+            "domain_map": domain_map,
+            "house_lords": house_lords,
+            "functional": func_analysis,
+            "graha_yuddha": wars,
+            "special_points": special_pts,
+            "avasthas": avasthas,
+            "special_degrees": special_degrees,
             "dispositor_graph": _compute_dispositor_graph_safe(planet_signs, shadbala_ratios),
-            "varga_report":     _compute_varga_report_safe(
-                                    planet_lons, vargas, chart.lagna_degree),
-            "remedies":         _compute_remedies_safe(
-                                    planet_signs, planet_houses, shadbala_ratios,
-                                    retrogrades, wars,
-                                    _p4_computed.get("combustion", {})),
-            "arudha_padas":     arudha,
-            "rashi_drishti":    rashi_drishti,
+            "varga_report": _compute_varga_report_safe(planet_lons, vargas, chart.lagna_degree),
+            "remedies": _compute_remedies_safe(
+                planet_signs,
+                planet_houses,
+                shadbala_ratios,
+                retrogrades,
+                wars,
+                _p4_computed.get("combustion", {}),
+            ),
+            "arudha_padas": arudha,
+            "rashi_drishti": rashi_drishti,
             "yoga_compounding": yoga_compounding,
-            "dhana_stacking":   dhana_stacking,
-            "ul_sign":          ul_sign,
-            "ak_planet":        ak_planet,
-            "dk_planet":        dk_planet,
-            "karakas_dict":     karakas_dict,
-            "badhaka":          badhaka_info,
+            "dhana_stacking": dhana_stacking,
+            "ul_sign": ul_sign,
+            "ak_planet": ak_planet,
+            "dk_planet": dk_planet,
+            "karakas_dict": karakas_dict,
+            "badhaka": badhaka_info,
             "nakshatra_analysis": nakshatra_analysis,
-            "varshaphala":      varshaphala,
+            "varshaphala": varshaphala,
             "jaimini_extended": jaimini_extended,
-            "file5_analysis":   file5_analysis,
+            "file5_analysis": file5_analysis,
             # ── Phase 1D-1F: unified computed outputs ──────────────
             "computed": {
-                "karakamsha_sign": jaimini_extended.get("karakamsha", {}).get("karakamsha_sign", "") if isinstance(jaimini_extended, dict) else "",
-                "yogas":       _extended_yogas,
+                "karakamsha_sign": jaimini_extended.get("karakamsha", {}).get("karakamsha_sign", "")
+                if isinstance(jaimini_extended, dict)
+                else "",
+                "yogas": _extended_yogas,
                 "kota_chakra": _kota_chakra,
-                "sbc_grid":    _sbc_grid,
-                "longevity":   _longevity,
-                "nadi_amsha":  _nadi_amsha,
+                "sbc_grid": _sbc_grid,
+                "longevity": _longevity,
+                "nadi_amsha": _nadi_amsha,
                 # ── Phase 3A: Nadi Jyotish
-                "bcp_active_house":              _nadi_3a.get("bcp_active_house"),
-                "bcp_active_planets":            _nadi_3a.get("bcp_active_planets", []),
-                "nadi_saturn_activated_planets": [x["planet"] for x in _nadi_3a.get("nadi_saturn_activated", [])],
-                "patel_marriage_candidates":     _nadi_3a.get("patel_marriage_candidates", []),
-                "bnn_graph":                     _nadi_3a.get("bnn_graph", []),
-                "bnn_connectivity_scores":       _nadi_3a.get("bnn_connectivity_scores", {}),
-                "spouse_career_sign":            _nadi_3a.get("spouse_career_sign"),
-                "spouse_career_sign_name":       _nadi_3a.get("spouse_career_sign_name"),
+                "bcp_active_house": _nadi_3a.get("bcp_active_house"),
+                "bcp_active_planets": _nadi_3a.get("bcp_active_planets", []),
+                "nadi_saturn_activated_planets": [
+                    x["planet"] for x in _nadi_3a.get("nadi_saturn_activated", [])
+                ],
+                "patel_marriage_candidates": _nadi_3a.get("patel_marriage_candidates", []),
+                "bnn_graph": _nadi_3a.get("bnn_graph", []),
+                "bnn_connectivity_scores": _nadi_3a.get("bnn_connectivity_scores", {}),
+                "spouse_career_sign": _nadi_3a.get("spouse_career_sign"),
+                "spouse_career_sign_name": _nadi_3a.get("spouse_career_sign_name"),
                 # ── Phase 3B: Hellenistic
-                "annual_profection":             _hellen_3b.get("annual_profection", {}),
-                "hellenistic_sect":              _hellen_3b.get("hellenistic_sect", {}),
-                "lot_of_fortune_lon":            _hellen_3b.get("lot_of_fortune_lon"),
-                "lot_of_spirit_lon":             _hellen_3b.get("lot_of_spirit_lon"),
-                "zodiacal_releasing_spirit":     _hellen_3b.get("zodiacal_releasing_spirit", {}),
-                "zodiacal_releasing_fortune":    _hellen_3b.get("zodiacal_releasing_fortune", {}),
-                "midpoints":                     _hellen_3b.get("midpoints", {}),
+                "annual_profection": _hellen_3b.get("annual_profection", {}),
+                "hellenistic_sect": _hellen_3b.get("hellenistic_sect", {}),
+                "lot_of_fortune_lon": _hellen_3b.get("lot_of_fortune_lon"),
+                "lot_of_spirit_lon": _hellen_3b.get("lot_of_spirit_lon"),
+                "zodiacal_releasing_spirit": _hellen_3b.get("zodiacal_releasing_spirit", {}),
+                "zodiacal_releasing_fortune": _hellen_3b.get("zodiacal_releasing_fortune", {}),
+                "midpoints": _hellen_3b.get("midpoints", {}),
                 # ── Phase 3E: Science
-                "birth_month_risk":              _sci_3e.get("birth_month_risk", {}),
-                "lunar_health_modifier":         None,  # populated in predict() with transit moon
+                "birth_month_risk": _sci_3e.get("birth_month_risk", {}),
+                "lunar_health_modifier": None,  # populated in predict() with transit moon
                 # ── Phase 4: Classical Doshas & Advanced Techniques
                 **_p4_computed,
                 # ── Phase 5: Final Modules
@@ -2018,15 +2317,16 @@ class PredictionEngine:
         }
 
     # ── 2. Dynamic Analysis ─────────────────────────────────────
-    def analyze_dynamic(self, chart: VedicChart,    static: Dict,
-                        on_date: Optional[datetime] = None) -> Dict[str, Any]:
+    def analyze_dynamic(
+        self, chart: VedicChart, static: Dict, on_date: Optional[datetime] = None
+    ) -> Dict[str, Any]:
         """
         Compute time-dependent features: dashas + transits for on_date.
         """
         if on_date is None:
             on_date = datetime.now()
 
-        moon_lon  = static["meta"]["moon_lon"]
+        moon_lon = static["meta"]["moon_lon"]
         moon_sign = static["meta"]["moon_sign"]
         try:
             birth_dt = datetime.fromisoformat(f"{chart.birth_info.date}T{chart.birth_info.time}")
@@ -2036,8 +2336,8 @@ class PredictionEngine:
         # ── Vimshottari dasha (3 levels)
         try:
             vim_periods = compute_mahadasha_periods(moon_lon, birth_dt, levels=3)
-            vim_active  = get_active_dasha(vim_periods, on_date)
-            vim_sandhi  = detect_dasha_sandhi(vim_periods, on_date)
+            vim_active = get_active_dasha(vim_periods, on_date)
+            vim_sandhi = detect_dasha_sandhi(vim_periods, on_date)
         except Exception as e:
             vim_periods, vim_active, vim_sandhi = [], {"error": str(e)}, {"in_sandhi": False}
 
@@ -2052,12 +2352,14 @@ class PredictionEngine:
                     _vim_ad = vim_active.get("antardasha", _vim_md)
                 elif isinstance(vim_active, list) and vim_active:
                     _vim_md = vim_active[0].get("planet", "")
-                    _vim_ad = vim_active[1].get("planet", _vim_md) if len(vim_active) > 1 else _vim_md
+                    _vim_ad = (
+                        vim_active[1].get("planet", _vim_md) if len(vim_active) > 1 else _vim_md
+                    )
                 if _vim_md:
                     _retro_dict = static.get("chart_raw", {}).get("retrogrades", {})
                     _retro_list = [p for p, r in _retro_dict.items() if r]
-                    _ls         = static.get("meta", {}).get("lagna_sign", 0)
-                    _hl_static  = {int(k): v for k, v in static.get("house_lords", {}).items()}
+                    _ls = static.get("meta", {}).get("lagna_sign", 0)
+                    _hl_static = {int(k): v for k, v in static.get("house_lords", {}).items()}
                     _lagna_lord = _hl_static.get(1, "")
                     dasha_diag = dasha_diagnostic_matrix(
                         dasha_planet=_vim_md,
@@ -2075,20 +2377,33 @@ class PredictionEngine:
 
         # ── Ashtottari dasha (conditional — Rahu in kendra/trikona from lagna lord)
         try:
-            _lagna_sign       = static["meta"].get("lagna_sign", 2)   # 0-indexed
-            _planet_signs     = static.get("chart_raw", {}).get("planet_signs", {})
-            _lagna_lord_map   = {2: "MERCURY", 0: "MARS", 1: "VENUS", 3: "MOON", 4: "SUN",
-                                 5: "MERCURY", 6: "VENUS", 7: "MARS", 8: "JUPITER",
-                                 9: "SATURN", 10: "SATURN", 11: "JUPITER"}
-            _lagna_lord_name  = _lagna_lord_map.get(_lagna_sign, "MERCURY")
-            _lagna_lord_sign  = _planet_signs.get(_lagna_lord_name, _lagna_sign)
-            _rahu_sign        = _planet_signs.get("RAHU", 1)  # default Taurus
+            _lagna_sign = static["meta"].get("lagna_sign", 2)  # 0-indexed
+            _planet_signs = static.get("chart_raw", {}).get("planet_signs", {})
+            _lagna_lord_map = {
+                2: "MERCURY",
+                0: "MARS",
+                1: "VENUS",
+                3: "MOON",
+                4: "SUN",
+                5: "MERCURY",
+                6: "VENUS",
+                7: "MARS",
+                8: "JUPITER",
+                9: "SATURN",
+                10: "SATURN",
+                11: "JUPITER",
+            }
+            _lagna_lord_name = _lagna_lord_map.get(_lagna_sign, "MERCURY")
+            _lagna_lord_sign = _planet_signs.get(_lagna_lord_name, _lagna_sign)
+            _rahu_sign = _planet_signs.get("RAHU", 1)  # default Taurus
             ashto = ashtottari_details_on_date(
-                moon_lon, birth_dt,
+                moon_lon,
+                birth_dt,
                 lagna_sign=_lagna_sign,
                 lagna_lord_sign=_lagna_lord_sign,
                 rahu_sign=_rahu_sign,
-                on_date=on_date, levels=2,
+                on_date=on_date,
+                levels=2,
             )
         except Exception as e:
             ashto = {"eligible": False, "active": {}, "error": str(e)}
@@ -2096,7 +2411,7 @@ class PredictionEngine:
         # ── Yogini dasha
         try:
             yog_periods = compute_yogini_periods(moon_lon, birth_dt)
-            yog_active  = get_active_yogini(yog_periods, on_date)
+            yog_active = get_active_yogini(yog_periods, on_date)
         except Exception as e:
             yog_periods, yog_active = [], {"error": str(e)}
 
@@ -2105,7 +2420,7 @@ class PredictionEngine:
             transit_pos = get_transit_positions(on_date)
             av_data = static.get("ashtakvarga", {})
             bhinna_av = av_data.get("bhinna", {}) if isinstance(av_data, dict) else {}
-            sarva_av  = av_data.get("sarva", None) if isinstance(av_data, dict) else None
+            sarva_av = av_data.get("sarva", None) if isinstance(av_data, dict) else None
 
             natal_moon_nak = int(moon_lon / (360.0 / 27))
             pav_data = av_data.get("pav", {}) if isinstance(av_data, dict) else {}
@@ -2127,21 +2442,19 @@ class PredictionEngine:
         sudarshana_eval: Dict = {}
         _sudarshana_valid = False
         try:
-            _t_signs = {p: int(lon % 360 / 30) % 12
-                        for p, lon in transit_pos.items()
-                        if isinstance(lon, (int, float))}
+            _t_signs = {
+                p: int(lon % 360 / 30) % 12
+                for p, lon in transit_pos.items()
+                if isinstance(lon, (int, float))
+            }
             _s_lagna = static.get("meta", {}).get("lagna_sign", 0)
-            _s_moon  = static.get("meta", {}).get("moon_sign", 0)
-            _s_sun   = int(
-                static.get("chart_raw", {}).get("planet_lons", {}).get("SUN", 0)
-                % 360 / 30
-            ) % 12
-            # Validity: all three anchors must occupy different signs
-            _sudarshana_valid = (
-                _s_lagna != _s_moon
-                and _s_lagna != _s_sun
-                and _s_moon != _s_sun
+            _s_moon = static.get("meta", {}).get("moon_sign", 0)
+            _s_sun = (
+                int(static.get("chart_raw", {}).get("planet_lons", {}).get("SUN", 0) % 360 / 30)
+                % 12
             )
+            # Validity: all three anchors must occupy different signs
+            _sudarshana_valid = _s_lagna != _s_moon and _s_lagna != _s_sun and _s_moon != _s_sun
             if not _sudarshana_valid:
                 sudarshana_eval = {
                     "skipped": True,
@@ -2151,13 +2464,11 @@ class PredictionEngine:
                     "moon_sign": _s_moon,
                 }
             else:
-                _sc_planets = evaluate_sudarshana_all_planets(
-                    _t_signs, _s_lagna, _s_moon, _s_sun
-                )
+                _sc_planets = evaluate_sudarshana_all_planets(_t_signs, _s_lagna, _s_moon, _s_sun)
                 # Convergence scoring: triple agreement = maximum kinetic realization
                 _triple_agree = 0
                 _total_sc = len(_sc_planets) if _sc_planets else 0
-                for _sc_e in (_sc_planets or []):
+                for _sc_e in _sc_planets or []:
                     if isinstance(_sc_e, dict):
                         _sc_fs = _sc_e.get("final_score", 0)
                         _sc_frames = [
@@ -2175,16 +2486,13 @@ class PredictionEngine:
                     "triple_agree_count": _triple_agree,
                 }
             try:
-                _birth_dt_s = datetime.fromisoformat(
-                    static.get("meta", {}).get("birth_dt", "")
-                )
+                _birth_dt_s = datetime.fromisoformat(static.get("meta", {}).get("birth_dt", ""))
                 _cy = (
-                    on_date.year - _birth_dt_s.year
+                    on_date.year
+                    - _birth_dt_s.year
                     - ((on_date.month, on_date.day) < (_birth_dt_s.month, _birth_dt_s.day))
                 )
-                sudarshana_eval["dasha"] = compute_sudarshana_dasha(
-                    _s_lagna, max(0, _cy)
-                )
+                sudarshana_eval["dasha"] = compute_sudarshana_dasha(_s_lagna, max(0, _cy))
             except Exception:
                 pass
         except Exception:
@@ -2194,7 +2502,7 @@ class PredictionEngine:
         sade_sati = {}
         if "SATURN" in transit_pos:
             sat_sign = sign_of(transit_pos["SATURN"])
-            sat_bav  = bhinna_av.get("SATURN") if isinstance(bhinna_av, dict) else None
+            sat_bav = bhinna_av.get("SATURN") if isinstance(bhinna_av, dict) else None
             sade_sati = detect_sade_sati(sat_sign, moon_sign, sat_bav)
 
         # ── Ruling planets (KP) — needs longitude not sign index
@@ -2206,7 +2514,7 @@ class PredictionEngine:
 
         # ── Panchanga (5 limbs of Vedic calendar for current date)
         try:
-            sun_transit  = transit_pos.get("SUN", 0.0)
+            sun_transit = transit_pos.get("SUN", 0.0)
             moon_transit = transit_pos.get("MOON", 0.0)
             panchanga = compute_panchanga(sun_transit, moon_transit, on_date)
         except Exception as e:
@@ -2214,7 +2522,7 @@ class PredictionEngine:
 
         # ── Dasha lord transit tracker
         try:
-            vim_active_here = dynamic_vim_active if 'dynamic_vim_active' in dir() else vim_active
+            vim_active_here = dynamic_vim_active if "dynamic_vim_active" in dir() else vim_active
             md_lord = "RAHU"
             ad_lord = "SATURN"
             if isinstance(vim_active, dict):
@@ -2243,7 +2551,8 @@ class PredictionEngine:
         try:
             natal_lons = static.get("chart_raw", {}).get("planet_lons", {})
             transit_aspects = compute_transit_aspects(
-                transit_pos, natal_lons,
+                transit_pos,
+                natal_lons,
                 natal_shadbala=static.get("shadbala_ratios"),
             )
         except Exception as e:
@@ -2269,13 +2578,13 @@ class PredictionEngine:
 
         # ── Jaimini Chara Dasha
         try:
-            _ps  = static.get("chart_raw", {}).get("planet_signs", {})
-            _pls = static.get("chart_raw", {}).get("planet_lons",  {})
-            _ls  = static.get("meta", {}).get("lagna_sign", 0)
+            _ps = static.get("chart_raw", {}).get("planet_signs", {})
+            _pls = static.get("chart_raw", {}).get("planet_lons", {})
+            _ls = static.get("meta", {}).get("lagna_sign", 0)
             # Pass Jaimini karakas + UL for marriage/AK enrichment
             _karakas_dict = static.get("karakas_dict", {})
-            _ul_sign      = static.get("ul_sign")
-            _dk_planet    = static.get("dk_planet")
+            _ul_sign = static.get("ul_sign")
+            _dk_planet = static.get("dk_planet")
             chara = chara_dasha_details_on_date(
                 lagna_sign=_ls,
                 planet_signs=_ps,
@@ -2299,10 +2608,15 @@ class PredictionEngine:
                 "retrograde_lords": {
                     lvl: pname
                     for lvl, pname in {
-                        "mahadasha":    vim_active.get("mahadasha", "") if isinstance(vim_active, dict) else "",
-                        "antardasha":   vim_active.get("antardasha", "") if isinstance(vim_active, dict) else "",
+                        "mahadasha": vim_active.get("mahadasha", "")
+                        if isinstance(vim_active, dict)
+                        else "",
+                        "antardasha": vim_active.get("antardasha", "")
+                        if isinstance(vim_active, dict)
+                        else "",
                     }.items()
-                    if pname and static.get("chart_raw", {}).get("retrogrades", {}).get(pname, False)
+                    if pname
+                    and static.get("chart_raw", {}).get("retrogrades", {}).get(pname, False)
                 },
             },
             "ashtottari": ashto,
@@ -2314,28 +2628,28 @@ class PredictionEngine:
             "panchanga": panchanga,
             "dasha_transit": dasha_transit_info,
             "ingress_calendar": ingress_calendar,
-            "transit_aspects":  transit_aspects,
+            "transit_aspects": transit_aspects,
             "bhrigu_bindu_transit": _compute_bb_transit_safe(transit_pos, static),
-            "progressions":     progressions,
-            "solar_terms":      solar_terms,
-            "chara_dasha":      chara,
-            "lunations":        _compute_lunations_safe(on_date, static, vim_periods, on_date),
-            "timing_windows":   _compute_timing_windows_safe(on_date, transit_pos, static),
+            "progressions": progressions,
+            "solar_terms": solar_terms,
+            "chara_dasha": chara,
+            "lunations": _compute_lunations_safe(on_date, static, vim_periods, on_date),
+            "timing_windows": _compute_timing_windows_safe(on_date, transit_pos, static),
             "dasha_diagnostic": dasha_diag,
-            "dasha_quality":    _compute_dasha_quality_safe(vim_active, static, on_date),
-            "retrograde_dasha": _compute_retrograde_dasha_safe(
-                vim_active, transit_pos, static
-            ),
-            "sudarshana":       sudarshana_eval,
+            "dasha_quality": _compute_dasha_quality_safe(vim_active, static, on_date),
+            "retrograde_dasha": _compute_retrograde_dasha_safe(vim_active, transit_pos, static),
+            "sudarshana": sudarshana_eval,
         }
 
     # ── 3+4. Full Prediction ─────────────────────────────────────
 
-    def predict(self,
-                chart: VedicChart,
-                domain: str = "career",
-                on_date: Optional[datetime] = None,
-                static: Optional[Dict] = None) -> Dict[str, Any]:
+    def predict(
+        self,
+        chart: VedicChart,
+        domain: str = "career",
+        on_date: Optional[datetime] = None,
+        static: Optional[Dict] = None,
+    ) -> Dict[str, Any]:
         """
         Full domain prediction with confidence scoring.
 
@@ -2360,7 +2674,11 @@ class PredictionEngine:
         try:
             _birth_dt_str = static.get("meta", {}).get("birth_dt", "")
             if _birth_dt_str:
-                _bd = datetime.fromisoformat(_birth_dt_str) if isinstance(_birth_dt_str, str) else _birth_dt_str
+                _bd = (
+                    datetime.fromisoformat(_birth_dt_str)
+                    if isinstance(_birth_dt_str, str)
+                    else _birth_dt_str
+                )
                 _native_age = max(0, int((on_date - _bd).days / 365.25))
         except Exception:
             pass
@@ -2369,7 +2687,7 @@ class PredictionEngine:
         vim_active = dynamic["vimshottari"].get("active", {})
         yog_active = dynamic["yogini"].get("active", {})
 
-        dasha_planet = "SATURN"       # fallback
+        dasha_planet = "SATURN"  # fallback
         antar_planet = "SATURN"
         if isinstance(vim_active, list) and vim_active:
             dasha_planet = vim_active[0].get("planet", dasha_planet)
@@ -2377,10 +2695,8 @@ class PredictionEngine:
                 antar_planet = vim_active[1].get("planet", antar_planet)
         elif isinstance(vim_active, dict):
             # Keys: mahadasha, antardasha, pratyantardasha
-            dasha_planet = vim_active.get("mahadasha",
-                           vim_active.get("planet", dasha_planet))
-            antar_planet = vim_active.get("antardasha",
-                           vim_active.get("planet", dasha_planet))
+            dasha_planet = vim_active.get("mahadasha", vim_active.get("planet", dasha_planet))
+            antar_planet = vim_active.get("antardasha", vim_active.get("planet", dasha_planet))
 
         # ── Pratyantardasha extraction (physical trigger layer) ─────────────
         # PD carries 20% temporal weight — the definitive physical catalyst.
@@ -2390,30 +2706,31 @@ class PredictionEngine:
         elif isinstance(vim_active, list) and len(vim_active) > 2:
             pratyantar_planet = vim_active[2].get("planet")
 
-        yogini_lord = (yog_active.get("major_planet",
-                        yog_active.get("planet")) if isinstance(yog_active, dict)
-                       else None) or dasha_planet
+        yogini_lord = (
+            yog_active.get("major_planet", yog_active.get("planet"))
+            if isinstance(yog_active, dict)
+            else None
+        ) or dasha_planet
 
-        av_data   = static.get("ashtakvarga", {})
-        sarva_av  = av_data.get("sarva") if isinstance(av_data, dict) else None
+        av_data = static.get("ashtakvarga", {})
+        sarva_av = av_data.get("sarva") if isinstance(av_data, dict) else None
         bhinna_av = av_data.get("bhinna", {}) if isinstance(av_data, dict) else {}
-        dp_bav    = bhinna_av.get(dasha_planet) if isinstance(bhinna_av, dict) else None
+        dp_bav = bhinna_av.get(dasha_planet) if isinstance(bhinna_av, dict) else None
 
         # ── Karaka-BAV data bundle for 3-signal AV blend (§AV upgrade) ──
         karaka_bav_data: Optional[Dict] = None
         if isinstance(bhinna_av, dict) and bhinna_av:
             _planet_signs_map = static.get("chart_raw", {}).get("planet_signs", {})
             if not _planet_signs_map and chart:
-                _planet_signs_map = {name: p.sign_index
-                                     for name, p in chart.planets.items()}
-            _house_lords_map  = {int(k): v for k, v in static.get("house_lords", {}).items()}
+                _planet_signs_map = {name: p.sign_index for name, p in chart.planets.items()}
+            _house_lords_map = {int(k): v for k, v in static.get("house_lords", {}).items()}
             karaka_bav_data = {
-                "bhinna":       bhinna_av,
+                "bhinna": bhinna_av,
                 "planet_signs": _planet_signs_map,
-                "house_lords":  _house_lords_map,
+                "house_lords": _house_lords_map,
             }
 
-        domain_houses  = DOMAIN_HOUSES.get(domain.lower(), [1, 10])
+        domain_houses = DOMAIN_HOUSES.get(domain.lower(), [1, 10])
         negator_houses = DOMAIN_NEGATORS.get(domain.lower(), [])
         domain_planets_list = DOMAIN_PLANETS.get(domain.lower(), [])
 
@@ -2437,7 +2754,7 @@ class PredictionEngine:
                 }
                 # Sudarshana scores: normalize final_score [-3,+3] → [0,1]
                 _suda_list = dynamic.get("sudarshana", {}).get("planets", []) or []
-                _suda_map  = {
+                _suda_map = {
                     _e["planet"]: min(1.0, max(0.0, (_e["final_score"] + 3.0) / 6.0))
                     for _e in _suda_list
                     if isinstance(_e, dict) and "planet" in _e and "final_score" in _e
@@ -2447,7 +2764,7 @@ class PredictionEngine:
                         transit_evals_adj[_pn] = _pd
                         continue
                     _entry = dict(_pd)  # shallow copy — never mutate original
-                    _net   = float(_entry.get("net_score", 0.3))
+                    _net = float(_entry.get("net_score", 0.3))
 
                     # 2C — Vedha: favorable transit obstructed → 80% reduction
                     _oth_h = {_k: _v for _k, _v in _all_h_from_moon.items() if _k != _pn}
@@ -2457,7 +2774,7 @@ class PredictionEngine:
                         other_planet_houses_from_moon=_oth_h,
                     )
                     if _vh.get("vedha_blocked"):
-                        _net = round(_net * 0.20, 4)   # 80% reduction
+                        _net = round(_net * 0.20, 4)  # 80% reduction
                         _entry["_vedha_blocked_2c"] = _vh["vedha_by"]
                     elif _vh.get("vipareeta"):
                         # Vipareeta: negative transit cancelled → lift toward neutral
@@ -2483,7 +2800,7 @@ class PredictionEngine:
             else:
                 transit_evals_adj = {}
         except Exception:
-            transit_evals_adj = dict(transit_evals)   # fallback: pass through unchanged
+            transit_evals_adj = dict(transit_evals)  # fallback: pass through unchanged
 
         # ── Phase 2I: Upagraha affliction + Phase 2K: Shodhya Pinda — second pass ───
         # 2I: Transit planets occupying the natal sign of a major aprakasha (shadow)
@@ -2506,9 +2823,7 @@ class PredictionEngine:
                         _malefic_upagraha_signs.add(int(_us["sign_idx"]))
 
             # Shodhya Pinda per planet (already in static[ashtakvarga])
-            _shodhya_pinda: dict = (
-                static.get("ashtakvarga", {}).get("shodhya_pinda", {}) or {}
-            )
+            _shodhya_pinda: dict = static.get("ashtakvarga", {}).get("shodhya_pinda", {}) or {}
             # Normalization reference: ~350 is a typical mid-strength chart value.
             # Factor is clamped to [0.80, 1.20] so the swing never exceeds ±20%.
             _SP_REF = 350.0
@@ -2521,7 +2836,7 @@ class PredictionEngine:
                 # 2I: Upagraha affliction — transiting into a malefic natal sign
                 _tr_sign = _pd2.get("transit_sign_idx", -1)
                 if isinstance(_tr_sign, (int, float)) and int(_tr_sign) in _malefic_upagraha_signs:
-                    _net2 = round(_net2 * 0.88, 4)   # 12% affliction penalty
+                    _net2 = round(_net2 * 0.88, 4)  # 12% affliction penalty
                     _pd2["_upagraha_afflicted_2i"] = True
 
                 # 2K: Shodhya Pinda scaling
@@ -2540,7 +2855,7 @@ class PredictionEngine:
                 _pd2["net_score"] = round(max(0.0, min(1.0, _net2)), 4)
                 transit_evals_adj[_pn2] = _pd2
         except Exception:
-            pass   # 2I/2K are best-effort; transit_evals_adj stays as-is
+            pass  # 2I/2K are best-effort; transit_evals_adj stays as-is
 
         kp_sigs = static.get("kp", {}).get("planet_sigs", {}) or {}
         # Transform Dict[str, Dict] → Dict[str, List[int]] (extract signified_houses)
@@ -2548,7 +2863,7 @@ class PredictionEngine:
             p: (data.get("signified_houses", []) if isinstance(data, dict) else [])
             for p, data in kp_sigs.items()
         }
-        yogas   = static.get("yogas", []) or []
+        yogas = static.get("yogas", []) or []
 
         # ── GPT accuracy layer (yoga fructification + KP ambiguity) ──
         gpt_adjustments: Dict = {}
@@ -2579,10 +2894,10 @@ class PredictionEngine:
                 gpt_adjustments["adjusted_kp_score"] = kp_ambi["adjusted_kp_score"]
 
         # ── Extract Dasha Diagnostic Matrix params for confidence gate ──
-        dasha_diag       = dynamic.get("dasha_diagnostic", {}) or {}
-        dasha_house      = dasha_diag.get("dasha_house", 0)
+        dasha_diag = dynamic.get("dasha_diagnostic", {}) or {}
+        dasha_house = dasha_diag.get("dasha_house", 0)
         antardasha_house = dasha_diag.get("antardasha_house", 0)
-        dasha_lord_combust    = bool(dasha_diag.get("dasha_lord_combust", False))
+        dasha_lord_combust = bool(dasha_diag.get("dasha_lord_combust", False))
         dasha_lord_retrograde = bool(dasha_diag.get("dasha_lord_retrograde", False))
 
         # ── Promise Prerequisite Gate (Three Pillar Rule) ──────────────
@@ -2590,10 +2905,10 @@ class PredictionEngine:
         if _PROMISE_AVAILABLE:
             try:
                 planet_houses_raw_for_pr = static.get("chart_raw", {}).get("planet_houses", {})
-                house_lords_for_pr        = {int(k): v for k, v in static.get("house_lords", {}).items()}
-                shadbala_for_pr           = static.get("shadbala_ratios", {})
-                vargas_for_pr             = static.get("vargas", {})
-                planet_lons_for_pr        = static.get("chart_raw", {}).get("planet_lons", {})
+                house_lords_for_pr = {int(k): v for k, v in static.get("house_lords", {}).items()}
+                shadbala_for_pr = static.get("shadbala_ratios", {})
+                vargas_for_pr = static.get("vargas", {})
+                planet_lons_for_pr = static.get("chart_raw", {}).get("planet_lons", {})
                 promise_result = compute_promise(
                     domain=domain,
                     planet_houses=planet_houses_raw_for_pr,
@@ -2601,11 +2916,17 @@ class PredictionEngine:
                     shadbala_ratios=shadbala_for_pr,
                     planet_lons=planet_lons_for_pr,
                     vargas=vargas_for_pr,
-                    retrograde_planets=_retro_list if isinstance(_retro_list, dict) else (
-                        {p: True for p in (_retro_list or [])} if isinstance(_retro_list, list) else None
+                    retrograde_planets=_retro_list
+                    if isinstance(_retro_list, dict)
+                    else (
+                        {p: True for p in (_retro_list or [])}
+                        if isinstance(_retro_list, list)
+                        else None
                     ),
                     combust_planets=static.get("combust_planets"),
-                    ashtakvarga_bindus=static.get("ashtakvarga", {}).get("planet_totals") if isinstance(static.get("ashtakvarga"), dict) else None,
+                    ashtakvarga_bindus=static.get("ashtakvarga", {}).get("planet_totals")
+                    if isinstance(static.get("ashtakvarga"), dict)
+                    else None,
                 )
             except Exception as _pe:
                 promise_result = None
@@ -2619,7 +2940,9 @@ class PredictionEngine:
                 "sade_sati": dynamic.get("sade_sati", {}),
                 "ashtakvarga": static.get("ashtakvarga", {}),
                 "moon_sign_index": static.get("meta", {}).get("moon_sign"),
-                "dasha_sandhi": bool((dynamic.get("vimshottari", {}).get("sandhi", {}) or {}).get("active", False)),
+                "dasha_sandhi": bool(
+                    (dynamic.get("vimshottari", {}).get("sandhi", {}) or {}).get("active", False)
+                ),
                 "active_dasha": {"lord": dasha_planet},
                 "yogas": static.get("yogas", []),
                 "vimshopak": static.get("vimshopak", {}),
@@ -2650,7 +2973,9 @@ class PredictionEngine:
             _c_align = 0.3
             if _chara_h and _chara_h in domain_houses:
                 _c_align = 0.75
-            elif _chara_h and any(abs(_chara_h - dh) <= 1 or abs(_chara_h - dh) == 11 for dh in domain_houses):
+            elif _chara_h and any(
+                abs(_chara_h - dh) <= 1 or abs(_chara_h - dh) == 11 for dh in domain_houses
+            ):
                 _c_align = 0.50
 
             # 2. Karakamsha score: check if karakamsha analysis shows benefic influences on domain
@@ -2670,13 +2995,18 @@ class PredictionEngine:
             # 3. Arudha alignment: relevant Arudha Pada well-placed?
             _a_align = 0.3
             _domain_arudha_key = {
-                "career": "A10", "finance": "A2", "marriage": "A7", "health": "A1",
+                "career": "A10",
+                "finance": "A2",
+                "marriage": "A7",
+                "health": "A1",
             }.get(domain.lower(), "A1")
             _a_pad = _arudha_data.get(_domain_arudha_key, {})
             if isinstance(_a_pad, dict):
                 _a_sign = _a_pad.get("sign", _a_pad.get("sign_index"))
                 if isinstance(_a_sign, int):
-                    _a_from_lagna = ((_a_sign - static.get("meta", {}).get("lagna_sign", 0)) % 12) + 1
+                    _a_from_lagna = (
+                        (_a_sign - static.get("meta", {}).get("lagna_sign", 0)) % 12
+                    ) + 1
                     if _a_from_lagna in {1, 4, 5, 7, 9, 10}:  # kendra/trikona
                         _a_align = 0.7
                     elif _a_from_lagna in {2, 11}:  # dhana houses
@@ -2715,28 +3045,38 @@ class PredictionEngine:
                 _p_signs_ak = static.get("chart_raw", {}).get("planet_signs", {})
                 _ak_sign_idx = _p_signs_ak.get(_ak_p)
                 if isinstance(_ak_sign_idx, int):
-                    _AK_DEBIL = {"SUN": 6, "MOON": 7, "MARS": 3, "MERCURY": 11,
-                                 "JUPITER": 9, "VENUS": 5, "SATURN": 0}
+                    _AK_DEBIL = {
+                        "SUN": 6,
+                        "MOON": 7,
+                        "MARS": 3,
+                        "MERCURY": 11,
+                        "JUPITER": 9,
+                        "VENUS": 5,
+                        "SATURN": 0,
+                    }
                     _ak_debilitated = _ak_sign_idx == _AK_DEBIL.get(_ak_p, -1)
                     _AK_ENEMY = {
-                        "SUN": {1, 6, 9, 10}, "MOON": set(),
-                        "MARS": {2, 5}, "MERCURY": {3},
-                        "JUPITER": {2, 5, 1, 6}, "VENUS": {4, 3},
+                        "SUN": {1, 6, 9, 10},
+                        "MOON": set(),
+                        "MARS": {2, 5},
+                        "MERCURY": {3},
+                        "JUPITER": {2, 5, 1, 6},
+                        "VENUS": {4, 3},
                         "SATURN": {0, 4, 7},
                     }
                     _ak_enemy_sign = _ak_sign_idx in _AK_ENEMY.get(_ak_p, set())
                 _ak_shadbala = static.get("shadbala_ratios", {}).get(_ak_p, 1.0)
 
             jaimini_data = {
-                "chara_alignment":     _c_align,
-                "karakamsha_score":    _k_score,
-                "arudha_alignment":    _a_align,
+                "chara_alignment": _c_align,
+                "karakamsha_score": _k_score,
+                "arudha_alignment": _a_align,
                 "rashi_drishti_score": _rd_score,
-                "ak_planet":           _ak_p,
-                "ak_combust":          _ak_combust,
-                "ak_debilitated":      _ak_debilitated,
-                "ak_enemy_sign":       _ak_enemy_sign,
-                "ak_shadbala":         _ak_shadbala,
+                "ak_planet": _ak_p,
+                "ak_combust": _ak_combust,
+                "ak_debilitated": _ak_debilitated,
+                "ak_enemy_sign": _ak_enemy_sign,
+                "ak_shadbala": _ak_shadbala,
             }
         except Exception:
             jaimini_data = None
@@ -2747,13 +3087,12 @@ class PredictionEngine:
         # that compute_confidence() does internally with the ratios.
         # Research: Mrita = 0.00 (nil), NO floor. Mercury is exempt (always 1.0)
         # via compute_baladi_avasthas overrides. Sun/Mars peak at Bala, Moon/Saturn at Vriddha.
-        _raw_shadbala   = static.get("shadbala_ratios", {})
-        _avasthas_data  = static.get("avasthas", {})
-        _baladi_map     = (_avasthas_data.get("baladi", {})
-                           if isinstance(_avasthas_data, dict) else {})
+        _raw_shadbala = static.get("shadbala_ratios", {})
+        _avasthas_data = static.get("avasthas", {})
+        _baladi_map = _avasthas_data.get("baladi", {}) if isinstance(_avasthas_data, dict) else {}
         _effective_shadbala: Dict[str, float] = {}
         for _p, _ratio in _raw_shadbala.items():
-            _b    = _baladi_map.get(_p, {})
+            _b = _baladi_map.get(_p, {})
             _mult = _b.get("multiplier", 1.0) if isinstance(_b, dict) else 1.0
             # Mrita = 0.00 strictly per BPHS. No artificial floor.
             _effective_shadbala[_p] = round(_ratio * _mult, 4)
@@ -2778,8 +3117,17 @@ class PredictionEngine:
                             if int(_bk) == _pre_sign:
                                 _pre_bav = int(_bv)
                                 break
-                _GOCHAR_BAV = {0: 0.40, 1: 0.45, 2: 0.55, 3: 0.70,
-                               4: 1.00, 5: 1.30, 6: 1.60, 7: 1.85, 8: 2.00}
+                _GOCHAR_BAV = {
+                    0: 0.40,
+                    1: 0.45,
+                    2: 0.55,
+                    3: 0.70,
+                    4: 1.00,
+                    5: 1.30,
+                    6: 1.60,
+                    7: 1.85,
+                    8: 2.00,
+                }
                 _bm = _GOCHAR_BAV.get(min(_pre_bav, 8), 1.0)
                 # Deviation from neutral (0.50), scaled by BAV, mapped to ±30%
                 _gochar_dev = (_pre_dlt - 0.50) * _bm * 0.40
@@ -2826,32 +3174,30 @@ class PredictionEngine:
         # vriddha is Baladi (age-based) — handled by Baladi modifier, not here.
         # Research: Avasthas are the FINAL multiplicative filter. Even a planet
         # with high retrograde strength outputs 0.00 if Mrita or Kopa.
-        _deeptadi_for_gate = (static.get("avasthas", {}) or {})
+        _deeptadi_for_gate = static.get("avasthas", {}) or {}
         if isinstance(_deeptadi_for_gate, dict):
             _deeptadi_for_gate = _deeptadi_for_gate.get("deeptadi", {})
         if isinstance(_deeptadi_for_gate, dict):
             _md_avastha_data = _deeptadi_for_gate.get(dasha_planet, {})
             if isinstance(_md_avastha_data, dict):
-                _md_state = str(_md_avastha_data.get(
-                    "state", _md_avastha_data.get("avastha", "normal")
-                )).lower()
+                _md_state = str(
+                    _md_avastha_data.get("state", _md_avastha_data.get("avastha", "normal"))
+                ).lower()
                 # Deeptadi-only gate multipliers (research-aligned coefficients)
                 _AVASTHA_GATE = {
-                    "mrita": 0.00,         # Dead: zero delivery — absolute
-                    "kopa": 0.00,          # Combust/furious: zero delivery
-                    "khala": 0.00,         # Wicked: zero delivery
-                    "vikala": 0.05,        # Crippled: near-zero
-                    "dukhita": 0.0625,     # Miserable: heavily reduced
-                    "dina": 0.125,         # Depressed: weak
-                    "shanta": 0.25,        # Calm: moderate
-                    "pramudita": 0.375,    # Joyful: good but not full
+                    "mrita": 0.00,  # Dead: zero delivery — absolute
+                    "kopa": 0.00,  # Combust/furious: zero delivery
+                    "khala": 0.00,  # Wicked: zero delivery
+                    "vikala": 0.05,  # Crippled: near-zero
+                    "dukhita": 0.0625,  # Miserable: heavily reduced
+                    "dina": 0.125,  # Depressed: weak
+                    "shanta": 0.25,  # Calm: moderate
+                    "pramudita": 0.375,  # Joyful: good but not full
                 }
                 _gate_mult = _AVASTHA_GATE.get(_md_state)
                 if _gate_mult is not None and isinstance(confidence, dict):
                     _old_overall = confidence.get("overall", 0.5)
-                    confidence["overall"] = round(
-                        max(0.01, _old_overall * _gate_mult), 4
-                    )
+                    confidence["overall"] = round(max(0.01, _old_overall * _gate_mult), 4)
                     confidence["avastha_gate"] = {
                         "state": _md_state,
                         "multiplier": _gate_mult,
@@ -2863,19 +3209,23 @@ class PredictionEngine:
         if _BADHAKA_AVAILABLE:
             try:
                 _bad_lagna = static.get("meta", {}).get("lagna_sign", 0)
-                _bad_info  = get_badhaka_house(_bad_lagna)
+                _bad_info = get_badhaka_house(_bad_lagna)
                 _bad_planet = _bad_info["badhakesh"]
-                _bad_planet_house = (static.get("chart_raw", {})
-                                     .get("planet_houses", {})
-                                     .get(_bad_planet, 0))
+                _bad_planet_house = (
+                    static.get("chart_raw", {}).get("planet_houses", {}).get(_bad_planet, 0)
+                )
                 _bad_sb_ratio = static.get("shadbala_ratios", {}).get(_bad_planet, 1.0)
                 # Functional benefic check from functional analysis
                 _func_an = static.get("functional", {})
                 _bad_is_benefic = False
                 if isinstance(_func_an, dict):
-                    _p_func = _func_an.get(_bad_planet, _func_an.get("planets", {}).get(_bad_planet, {}))
+                    _p_func = _func_an.get(
+                        _bad_planet, _func_an.get("planets", {}).get(_bad_planet, {})
+                    )
                     if isinstance(_p_func, dict):
-                        _bad_is_benefic = _p_func.get("yogakaraka", False) or _p_func.get("benefic", False)
+                        _bad_is_benefic = _p_func.get("yogakaraka", False) or _p_func.get(
+                            "benefic", False
+                        )
 
                 _bad_friction = compute_badhaka_friction(
                     lagna_sign=_bad_lagna,
@@ -2896,7 +3246,8 @@ class PredictionEngine:
                             _old_conf,
                             _bad_friction["friction_multiplier"],
                             _bad_friction.get("badhaka_active_in_dasha", False),
-                        ), 4
+                        ),
+                        4,
                     )
                     confidence["badhaka_friction"] = {
                         "badhakesh": _bad_planet,
@@ -2954,7 +3305,9 @@ class PredictionEngine:
         _computed_for_classical["transit_scores"] = transit_evals_adj
 
         # Fallback shape if shadbala table is empty but ratios exist.
-        if (not _computed_for_classical.get("shadbala")) and _computed_for_classical.get("shadbala_ratios"):
+        if (not _computed_for_classical.get("shadbala")) and _computed_for_classical.get(
+            "shadbala_ratios"
+        ):
             _computed_for_classical["shadbala"] = {
                 _p: {"ratio": _r}
                 for _p, _r in (_computed_for_classical.get("shadbala_ratios", {}) or {}).items()
@@ -2972,15 +3325,23 @@ class PredictionEngine:
             "pitru": _computed_for_classical.get("pitru_dosha", {}),
         }
 
-        _computed_for_classical["house_lords"] = {int(k): v for k, v in static.get("house_lords", {}).items()}
-        _computed_for_classical["planet_signs"] = static.get("chart_raw", {}).get("planet_signs", {})
+        _computed_for_classical["house_lords"] = {
+            int(k): v for k, v in static.get("house_lords", {}).items()
+        }
+        _computed_for_classical["planet_signs"] = static.get("chart_raw", {}).get(
+            "planet_signs", {}
+        )
 
         domain_norm = str(domain or "").lower()
         domain_cfg = DOMAIN_CONFIG.get(domain_norm, {})
         house_lords_map = _computed_for_classical.get("house_lords", {})
         karaka = str(domain_cfg.get("karaka", "SUN"))
-        house_lord_key = int(domain_cfg.get("house_lord_key", domain_cfg.get("primary_house", 10) or 10))
-        lord_planet = house_lords_map.get(house_lord_key, house_lords_map.get(str(house_lord_key), karaka))
+        house_lord_key = int(
+            domain_cfg.get("house_lord_key", domain_cfg.get("primary_house", 10) or 10)
+        )
+        lord_planet = house_lords_map.get(
+            house_lord_key, house_lords_map.get(str(house_lord_key), karaka)
+        )
 
         planet_eff = compute_planet_effectiveness(str(lord_planet), _computed_for_classical)
         bhava_eff = compute_bhava_effectiveness(
@@ -3084,7 +3445,7 @@ class PredictionEngine:
         # specific domain houses or their lords for a major event to manifest.
         # Generic benefic transit from Moon is kept as fallback only.
         _dt_info = dynamic.get("dasha_transit", {}) or {}
-        _dbl_tr  = _dt_info.get("double_transit", {}) or {}
+        _dbl_tr = _dt_info.get("double_transit", {}) or {}
         _generic_dt_active = bool(_dbl_tr.get("active"))
 
         # Domain-specific double transit (primary check)
@@ -3144,7 +3505,10 @@ class PredictionEngine:
                         f"domain_lord_transit_boost: +{_dl_total:.3f}"
                     )
         except Exception:
-            confidence["domain_lord_transit_boost"] = {"active": False, "error": "computation failed"}
+            confidence["domain_lord_transit_boost"] = {
+                "active": False,
+                "error": "computation failed",
+            }
 
         # ── Triple Transit Magnitude Escalation (Research: multiplicative) ──
         # Slow-moving planets exert exponential pressure — "like a magnifying
@@ -3161,9 +3525,14 @@ class PredictionEngine:
                     # boosted unequally.  Career/finance get highest factor;
                     # health/spiritual lower factor.
                     _RAHU_MULT = {
-                        "career": 1.25, "finance": 1.22, "property": 1.18,
-                        "travel": 1.18, "marriage": 1.12, "children": 1.10,
-                        "health": 1.05, "spiritual": 1.05,
+                        "career": 1.25,
+                        "finance": 1.22,
+                        "property": 1.18,
+                        "travel": 1.18,
+                        "marriage": 1.12,
+                        "children": 1.10,
+                        "health": 1.05,
+                        "spiritual": 1.05,
                     }
                     _tri_mult = _RAHU_MULT.get(_dom_lower, 1.15)
                     _new_tt = round(min(1.0, _cur_tt * _tri_mult), 3)
@@ -3201,7 +3570,9 @@ class PredictionEngine:
                 _dl_t_sign = int(_dl_t_lon / 30.0) % 12
                 _dl_bav_data = bhinna_av.get(dasha_planet, {})
                 if isinstance(_dl_bav_data, list):
-                    _dl_bav_bindus = int(_dl_bav_data[_dl_t_sign]) if _dl_t_sign < len(_dl_bav_data) else 4
+                    _dl_bav_bindus = (
+                        int(_dl_bav_data[_dl_t_sign]) if _dl_t_sign < len(_dl_bav_data) else 4
+                    )
                 elif isinstance(_dl_bav_data, dict):
                     for _bk, _bv in _dl_bav_data.items():
                         if int(_bk) == _dl_t_sign:
@@ -3216,9 +3587,9 @@ class PredictionEngine:
                 )
 
         # ── Multi-Dasha AND Consensus (Research Brief Block 3C) ──────────
-        chara_diag     = dynamic.get("chara_dasha", {}) or {}
+        chara_diag = dynamic.get("chara_dasha", {}) or {}
         chara_enrichment = chara_diag.get("enrichment", {}) or {}
-        chara_house    = chara_enrichment.get("house_from_lagna", 0)
+        chara_house = chara_enrichment.get("house_from_lagna", 0)
 
         # Determine which domains each system "supports" based on planet positioning
         dasha_planet_map = static.get("domain_map", {}).get(dasha_planet, [])
@@ -3228,7 +3599,7 @@ class PredictionEngine:
             chara_active_sign = chara_active_sign.get("mahadasha", "")
         chara_lord_name = str(chara_active_sign)
 
-        vim_supports   = domain.lower() in [d.lower() for d in dasha_planet_map]
+        vim_supports = domain.lower() in [d.lower() for d in dasha_planet_map]
         yogini_supports = domain.lower() in [d.lower() for d in yogini_planet_map]
         # Chara supports if dasha sign is in domain-relevant houses
         chara_supports = chara_house in domain_houses
@@ -3320,9 +3691,15 @@ class PredictionEngine:
                 _nara_sign = _nara_active.get("sign", _nara_active.get("mahadasha_sign", None))
                 if _nara_sign is not None:
                     try:
-                        _lagna_sign = int(static.get("chart_raw", {}).get(
-                            "planet_lons", {}).get("ASC", static.get("meta", {}).get(
-                            "lagna_lon", 0.0)) / 30) % 12
+                        _lagna_sign = (
+                            int(
+                                static.get("chart_raw", {})
+                                .get("planet_lons", {})
+                                .get("ASC", static.get("meta", {}).get("lagna_lon", 0.0))
+                                / 30
+                            )
+                            % 12
+                        )
                         _nara_house = (int(_nara_sign) - _lagna_sign) % 12 + 1
                         _dasha_signals.append(_nara_house in domain_houses)
                     except Exception:
@@ -3333,19 +3710,23 @@ class PredictionEngine:
             if _bcp_h is not None:
                 _dasha_signals.append(bool(_bcp_h in domain_houses))
             _prof_3f = _comp_3f.get("annual_profection", {})
-            _tl_3f   = _prof_3f.get("time_lord")
+            _tl_3f = _prof_3f.get("time_lord")
             if _tl_3f:
                 _dasha_signals.append(bool(_tl_3f in domain_planets_list))
             _zr_spirit_3f = _comp_3f.get("zodiacal_releasing_spirit", {})
-            _zr_cur_3f    = _zr_spirit_3f.get("current_period", {}) if isinstance(_zr_spirit_3f, dict) else {}
+            _zr_cur_3f = (
+                _zr_spirit_3f.get("current_period", {}) if isinstance(_zr_spirit_3f, dict) else {}
+            )
             if _zr_cur_3f:
-                _zr_sign_3f  = _zr_cur_3f.get("sign")
+                _zr_sign_3f = _zr_cur_3f.get("sign")
                 _lot_sign_3f = _zr_spirit_3f.get("lot_sign")
                 if _zr_sign_3f is not None and _lot_sign_3f is not None:
                     _dist_3f = (int(_zr_sign_3f) - int(_lot_sign_3f)) % 12
                     _dasha_signals.append(bool(_dist_3f in {0, 3, 6, 9}))
 
-            _dasha_conv = round(sum(_dasha_signals) / len(_dasha_signals), 3) if _dasha_signals else None
+            _dasha_conv = (
+                round(sum(_dasha_signals) / len(_dasha_signals), 3) if _dasha_signals else None
+            )
             confidence["dasha_convergence_2g"] = _dasha_conv
         except Exception:
             _dasha_conv = None
@@ -3368,22 +3749,22 @@ class PredictionEngine:
                 _vp_block = _varsha.get("varsha_pati", {})
                 if isinstance(_vp_block, dict):
                     _vp_planet = _vp_block.get("varsha_pati", "")
-                    _vp_pvb    = float(_vp_block.get("pvb", 0.0))
+                    _vp_pvb = float(_vp_block.get("pvb", 0.0))
                     if _vp_planet in domain_planets_list:
                         _vh_score += 0.12 if _vp_pvb >= 10 else 0.06
-                    elif _vp_pvb <= 5:   # Nirbali Varsha Pati → annual weakness
+                    elif _vp_pvb <= 5:  # Nirbali Varsha Pati → annual weakness
                         _vh_score -= 0.05
                 # Tajika yogas involving domain planets
-                for _ty in (_varsha.get("tajika_yogas", []) or []):
+                for _ty in _varsha.get("tajika_yogas", []) or []:
                     if not isinstance(_ty, dict):
                         continue
-                    _ty_quality  = _ty.get("quality", "")
-                    _ty_planets  = _ty.get("planets", [])
+                    _ty_quality = _ty.get("quality", "")
+                    _ty_planets = _ty.get("planets", [])
                     _ty_relevant = any(p in domain_planets_list for p in _ty_planets)
                     if _ty_relevant:
-                        if _ty_quality in ("good", "very_good"):        # Itthasala etc.
+                        if _ty_quality in ("good", "very_good"):  # Itthasala etc.
                             _vh_score += 0.08
-                        elif _ty_quality in ("bad", "very_bad"):        # Ishrafa / Rodha
+                        elif _ty_quality in ("bad", "very_bad"):  # Ishrafa / Rodha
                             _vh_score -= 0.05
                 _varsha_score = round(min(1.0, max(0.0, _vh_score)), 3)
                 confidence["varshaphala_score_2h"] = _varsha_score
@@ -3404,21 +3785,21 @@ class PredictionEngine:
             _bayes_components["strong_transit_planets"] = _strong_tp
 
             bayes_result = compute_bayesian_confidence(
-                _bayes_components, domain=domain,
-                dasha_convergence=_dasha_conv,      # Phase 2G: multi-dasha signal
-                varshaphala_score=_varsha_score,    # Phase 2H: annual chart quality
+                _bayes_components,
+                domain=domain,
+                dasha_convergence=_dasha_conv,  # Phase 2G: multi-dasha signal
+                varshaphala_score=_varsha_score,  # Phase 2H: annual chart quality
             )
             # Triple-blend: 25% linear + 35% fuzzy + 40% Bayesian posterior
             # Research: Bayesian foundational, linear heavily penalized for
             # double-counting and independence-assumption flaws.
-            fuzzy_score = confidence.get("fuzzy", {}).get("fuzzy_confidence",
-                                                           confidence["overall_boosted"])
+            fuzzy_score = confidence.get("fuzzy", {}).get(
+                "fuzzy_confidence", confidence["overall_boosted"]
+            )
             bayes_score = bayes_result["posterior_mean"]
-            triple_blend = round(min(1.0,
-                0.25 * boosted
-                + 0.35 * fuzzy_score
-                + 0.40 * bayes_score
-            ), 3)
+            triple_blend = round(
+                min(1.0, 0.25 * boosted + 0.35 * fuzzy_score + 0.40 * bayes_score), 3
+            )
             confidence["bayesian"] = bayes_result
             confidence["overall_boosted"] = triple_blend
         except Exception:
@@ -3429,7 +3810,7 @@ class PredictionEngine:
             vimshopak_data = static.get("vimshopak", {})
             if isinstance(vimshopak_data, dict) and dasha_planet in vimshopak_data:
                 vp = vimshopak_data[dasha_planet]
-                vp_pct = vp.get("percentage", 50.0) / 100.0      # 0-1 scale
+                vp_pct = vp.get("percentage", 50.0) / 100.0  # 0-1 scale
                 # Apply as small modifier: if dasha lord is strong across vargas,
                 # boost overall by up to +4%; if weak, penalize by up to -4%
                 vm_mod = (vp_pct - 0.5) * 0.08
@@ -3451,17 +3832,17 @@ class PredictionEngine:
 
             # Domain → relevant special lagna keys and their house-score maps
             _DOMAIN_LAGNA_KEYS = {
-                "career":   ["ghati_lagna"],
-                "finance":  ["hora_lagna", "indu_lagna", "sri_lagna"],
+                "career": ["ghati_lagna"],
+                "finance": ["hora_lagna", "indu_lagna", "sri_lagna"],
                 "marriage": ["varnada_lagna", "pranapada"],
-                "health":   ["varnada_lagna", "pranapada"],
+                "health": ["varnada_lagna", "pranapada"],
             }
             _lagna_keys = _DOMAIN_LAGNA_KEYS.get(domain.lower(), [])
             _auspicious_houses = {1, 4, 5, 7, 9, 10}
-            _dusthana_houses   = {6, 8, 12}
+            _dusthana_houses = {6, 8, 12}
 
             _j_points = 0.0
-            _j_count  = 0
+            _j_count = 0
             for _lkey in _lagna_keys:
                 _lobj = _sp_pts_j.get(_lkey, {})
                 if not isinstance(_lobj, dict):
@@ -3478,7 +3859,7 @@ class PredictionEngine:
                 _j_count += 1
 
             if _j_count:
-                _j_raw_mod = (_j_points / _j_count) * 0.04   # ±0.04 max
+                _j_raw_mod = (_j_points / _j_count) * 0.04  # ±0.04 max
                 _j_mod = round(min(0.04, max(-0.04, _j_raw_mod)), 4)
                 confidence["overall_boosted"] = round(
                     min(1.0, max(0.0, confidence["overall_boosted"] + _j_mod)), 3
@@ -3491,11 +3872,12 @@ class PredictionEngine:
         try:
             _sect_3f = static.get("computed", {}).get("hellenistic_sect", {})
             if isinstance(_sect_3f, dict):
-                _sb_3f    = _sect_3f.get("sect_benefics", []) or []
+                _sb_3f = _sect_3f.get("sect_benefics", []) or []
                 _sb_bonus = min(0.10, sum(0.05 for p in domain_planets_list if p in _sb_3f))
                 if _sb_bonus:
                     confidence["overall_boosted"] = round(
-                        min(1.0, confidence["overall_boosted"] + _sb_bonus), 3)
+                        min(1.0, confidence["overall_boosted"] + _sb_bonus), 3
+                    )
                     confidence["sect_bonus_3f"] = round(_sb_bonus, 4)
         except Exception:
             pass
@@ -3504,20 +3886,28 @@ class PredictionEngine:
         if domain.lower() == "health" and _SCIENCE_AVAILABLE:
             try:
                 _trans_pos_3f = dynamic.get("transit_positions", {})
-                _moon_obj_3f  = _trans_pos_3f.get("MOON", {})
-                _sun_obj_3f   = _trans_pos_3f.get("SUN", {})
-                _moon_lon_3f  = (float(_moon_obj_3f.get("longitude", 0.0))
-                                  if isinstance(_moon_obj_3f, dict) else float(_moon_obj_3f or 0.0))
-                _sun_lon_3f   = (float(_sun_obj_3f.get("longitude", 0.0))
-                                  if isinstance(_sun_obj_3f, dict) else float(_sun_obj_3f or 0.0))
+                _moon_obj_3f = _trans_pos_3f.get("MOON", {})
+                _sun_obj_3f = _trans_pos_3f.get("SUN", {})
+                _moon_lon_3f = (
+                    float(_moon_obj_3f.get("longitude", 0.0))
+                    if isinstance(_moon_obj_3f, dict)
+                    else float(_moon_obj_3f or 0.0)
+                )
+                _sun_lon_3f = (
+                    float(_sun_obj_3f.get("longitude", 0.0))
+                    if isinstance(_sun_obj_3f, dict)
+                    else float(_sun_obj_3f or 0.0)
+                )
                 # Approximate synodic phase from transit moon/sun positions
                 _phase_deg_3f = (_moon_lon_3f - _sun_lon_3f) % 360.0
                 # Use lunar phase calculation via direct formula (avoids extra import)
                 import math as _math
+
                 _lhm_mod = round(-0.03 * _math.cos(_math.radians(_phase_deg_3f)), 5)
                 if _lhm_mod:
                     confidence["overall_boosted"] = round(
-                        min(1.0, confidence["overall_boosted"] + _lhm_mod), 3)
+                        min(1.0, confidence["overall_boosted"] + _lhm_mod), 3
+                    )
                     confidence["lunar_health_mod_3f"] = _lhm_mod
             except Exception:
                 pass
@@ -3525,9 +3915,9 @@ class PredictionEngine:
         # ── Natal Argala modifier ──
         try:
             planet_houses_raw = static.get("chart_raw", {}).get("planet_houses", {})
-            shadbala_ratios   = static.get("shadbala_ratios", {})
-            dasha_lord_house  = planet_houses_raw.get(dasha_planet)
-            antar_lord_house  = planet_houses_raw.get(antar_planet)
+            shadbala_ratios = static.get("shadbala_ratios", {})
+            dasha_lord_house = planet_houses_raw.get(dasha_planet)
+            antar_lord_house = planet_houses_raw.get(antar_planet)
             argala_data = compute_all_argala(
                 planet_houses=planet_houses_raw,
                 lagna_house=1,
@@ -3546,26 +3936,29 @@ class PredictionEngine:
         # ── Transit-to-natal longitude aspects: weighted orb, applying/separating, [±5%]
         try:
             natal_lons_for_asp = static.get("chart_raw", {}).get("planet_lons", {})
-            trans_pos_for_asp  = dynamic.get("transit_positions", {})
+            trans_pos_for_asp = dynamic.get("transit_positions", {})
             aspect_transit_data = compute_transit_aspects(
-                trans_pos_for_asp, natal_lons_for_asp,
+                trans_pos_for_asp,
+                natal_lons_for_asp,
                 natal_shadbala=static.get("shadbala_ratios"),
             )
             asp_score = compute_natal_activation_score(aspect_transit_data, domain_planets_list)
-            asp_mod   = (asp_score - 0.5) * 0.10    # ±5% max modifier
+            asp_mod = (asp_score - 0.5) * 0.10  # ±5% max modifier
             confidence["overall_boosted"] = round(
                 min(1.0, max(0.0, confidence["overall_boosted"] + asp_mod)), 3
             )
             confidence["aspect_transit_score"] = round(asp_score, 3)
-            confidence["aspect_transit_mod"]   = round(asp_mod, 4)
+            confidence["aspect_transit_mod"] = round(asp_mod, 4)
         except Exception:
             aspect_transit_data = {}
             asp_score = 0.5
 
         # ── Secondary progressions + Solar arc activation boost [±8% cap]
         try:
-            prog_data  = dynamic.get("progressions", {})
-            prog_boost = prog_data.get("combined_boost", 0.0) if isinstance(prog_data, dict) else 0.0
+            prog_data = dynamic.get("progressions", {})
+            prog_boost = (
+                prog_data.get("combined_boost", 0.0) if isinstance(prog_data, dict) else 0.0
+            )
             if prog_boost:
                 confidence["overall_boosted"] = round(
                     min(1.0, max(0.0, confidence["overall_boosted"] + prog_boost)), 3
@@ -3575,12 +3968,15 @@ class PredictionEngine:
             prog_boost = 0.0
 
         # ── Domain-relevant transit summary
-        domain_transits = {p: transit_evals[p] for p in domain_planets_list
-                           if p in transit_evals}
-        favorable_transits = [p for p, t in domain_transits.items()
-                               if isinstance(t, dict) and t.get("is_favorable_gochar")]
-        vedha_blocked = [p for p, t in domain_transits.items()
-                         if isinstance(t, dict) and t.get("vedha_blocked")]
+        domain_transits = {p: transit_evals[p] for p in domain_planets_list if p in transit_evals}
+        favorable_transits = [
+            p
+            for p, t in domain_transits.items()
+            if isinstance(t, dict) and t.get("is_favorable_gochar")
+        ]
+        vedha_blocked = [
+            p for p, t in domain_transits.items() if isinstance(t, dict) and t.get("vedha_blocked")
+        ]
 
         # ── Active domain yogas
         domain_yoga_names = []
@@ -3595,19 +3991,28 @@ class PredictionEngine:
         # narrative text matches the displayed domain confidence percentages.
         narrative_score = confidence.get("overall_boosted", boosted)
         prediction_text = _generate_prediction_text(
-            domain, confidence["level"], narrative_score,
-            dasha_planet, antar_planet, yogini_lord,
-            favorable_transits, vedha_blocked, domain_yoga_names,
+            domain,
+            confidence["level"],
+            narrative_score,
+            dasha_planet,
+            antar_planet,
+            yogini_lord,
+            favorable_transits,
+            vedha_blocked,
+            domain_yoga_names,
         )
 
         # ── Dispositor chain for dasha lords
         try:
-            planet_signs  = static.get("chart_raw", {}).get("planet_signs", {})
+            planet_signs = static.get("chart_raw", {}).get("planet_signs", {})
             planet_houses_raw = static.get("chart_raw", {}).get("planet_houses", {})
-            shadbala_ratios   = static.get("shadbala_ratios", {})
+            shadbala_ratios = static.get("shadbala_ratios", {})
             dispositor_analysis = analyze_dasha_lord_dispositor(
-                dasha_planet, antar_planet,
-                planet_signs, planet_houses_raw, shadbala_ratios,
+                dasha_planet,
+                antar_planet,
+                planet_signs,
+                planet_houses_raw,
+                shadbala_ratios,
             )
         except Exception as e:
             dispositor_analysis = {"error": str(e)}
@@ -3632,8 +4037,7 @@ class PredictionEngine:
                 "maha_dasha": dasha_planet,
                 "antar_dasha": antar_planet,
                 "yogini_lord": yogini_lord,
-                "decanate_timing": _compute_decanate_timing(
-                    dasha_planet, antar_planet, static),
+                "decanate_timing": _compute_decanate_timing(dasha_planet, antar_planet, static),
             },
             "confidence": confidence,
             "calibrated_confidence": calibrated,
@@ -3648,55 +4052,51 @@ class PredictionEngine:
             "karakas": static.get("karakas", {}),
             "prediction": prediction_text,
             "dispositor": dispositor_analysis,
-            "panchanga":       dynamic.get("panchanga", {}),
-            "dasha_transit":   dynamic.get("dasha_transit", {}),
-            "ingress_calendar":dynamic.get("ingress_calendar", []),
-            "argala":          argala_data,
+            "panchanga": dynamic.get("panchanga", {}),
+            "dasha_transit": dynamic.get("dasha_transit", {}),
+            "ingress_calendar": dynamic.get("ingress_calendar", []),
+            "argala": argala_data,
             "transit_aspects": aspect_transit_data,
-            "progressions":    dynamic.get("progressions", {}),
-            "solar_terms":     dynamic.get("solar_terms", []),
-            "lunations":       dynamic.get("lunations", {}),
-            "timing_windows":  dynamic.get("timing_windows", {}).get(domain, {}),
-            "dispositor_graph":static.get("dispositor_graph", {}),
-            "varga_report":    static.get("varga_report", {}),
-            "remedies":        static.get("remedies", []),
+            "progressions": dynamic.get("progressions", {}),
+            "solar_terms": dynamic.get("solar_terms", []),
+            "lunations": dynamic.get("lunations", {}),
+            "timing_windows": dynamic.get("timing_windows", {}).get(domain, {}),
+            "dispositor_graph": static.get("dispositor_graph", {}),
+            "varga_report": static.get("varga_report", {}),
+            "remedies": static.get("remedies", []),
             # ── New promise / diagnostic / consensus layers ──
-            "promise":         promise_result or {},
-            "dasha_diagnostic":dasha_diag,
+            "promise": promise_result or {},
+            "dasha_diagnostic": dasha_diag,
             "multi_dasha_consensus": consensus_result,
-            "yoga_compounding":static.get("yoga_compounding", {}),
-            "chara_dasha":     dynamic.get("chara_dasha", {}),
-            "retrograde_dasha":dynamic.get("retrograde_dasha", {}),
+            "yoga_compounding": static.get("yoga_compounding", {}),
+            "chara_dasha": dynamic.get("chara_dasha", {}),
+            "retrograde_dasha": dynamic.get("retrograde_dasha", {}),
             # ── Deep Dive: Badhaka, Bhavabala domain, Career/Marriage synthesis ──
-            "badhaka": _compute_predict_badhaka(
-                static, domain, dasha_planet, antar_planet
+            "badhaka": _compute_predict_badhaka(static, domain, dasha_planet, antar_planet),
+            "bhavabala_domain_modifier": static.get("bhavabala_domain_modifiers", {}).get(
+                domain.lower(), {}
             ),
-            "bhavabala_domain_modifier": static.get(
-                "bhavabala_domain_modifiers", {}
-            ).get(domain.lower(), {}),
             "shadvarga_vimshopak": static.get("shadvarga_vimshopak", {}),
             "career_checklist": _compute_career_checklist_safe(static, dynamic, domain),
             # ── Yoga system enhancements ──
-            "graha_yuddha":    static.get("graha_yuddha", []),
-            "dhana_stacking":  static.get("dhana_stacking", {}),
+            "graha_yuddha": static.get("graha_yuddha", []),
+            "dhana_stacking": static.get("dhana_stacking", {}),
             # ── Nakshatra Analysis (File 2) ──
             "nakshatra_analysis": static.get("nakshatra_analysis", {}),
             "varshaphala": static.get("varshaphala", {}),
             # ── Jaimini Extended (File 4) ──
             "jaimini_extended": static.get("jaimini_extended", {}),
             # ── File 5: Prashna, Kalachakra, Medical, Conditional Dashas ──
-            "file5_analysis":   static.get("file5_analysis", {}),
+            "file5_analysis": static.get("file5_analysis", {}),
         }
 
-    def full_report(self,
-                    chart: VedicChart,
-                    on_date: Optional[datetime] = None) -> Dict[str, Any]:
+    def full_report(self, chart: VedicChart, on_date: Optional[datetime] = None) -> Dict[str, Any]:
         """
         Generate predictions for ALL domains in one call.
         """
         if on_date is None:
             on_date = datetime.now()
-        static  = self.analyze_static(chart)
+        static = self.analyze_static(chart)
         dynamic = self.analyze_dynamic(chart, static, on_date)
 
         reports = {}
@@ -3721,9 +4121,10 @@ class PredictionEngine:
 
 # ─── Safe wrappers for new modules ───────────────────────────────
 
+
 def _compute_dispositor_graph_safe(
-        planet_signs: dict,
-        shadbala_ratios: dict,
+    planet_signs: dict,
+    shadbala_ratios: dict,
 ) -> dict:
     try:
         return compute_dispositor_graph(planet_signs, shadbala_ratios)
@@ -3732,19 +4133,19 @@ def _compute_dispositor_graph_safe(
 
 
 def _compute_varga_report_safe(
-        planet_lons: dict,
-        vargas: dict,                 # {planet: {d_num: sign_idx}}
-        lagna_lon: float,
+    planet_lons: dict,
+    vargas: dict,  # {planet: {d_num: sign_idx}}
+    lagna_lon: float,
 ) -> dict:
     try:
-        d9_signs  = {p: vargas[p][9]  for p in vargas if 9  in vargas[p]}
+        d9_signs = {p: vargas[p][9] for p in vargas if 9 in vargas[p]}
         d10_signs = {p: vargas[p][10] for p in vargas if 10 in vargas[p]}
-        d7_signs  = {p: vargas[p][7]  for p in vargas if 7  in vargas[p]}
-        d4_signs  = {p: vargas[p][4]  for p in vargas if 4  in vargas[p]}
-        d9_lagna  = D9(lagna_lon)
+        d7_signs = {p: vargas[p][7] for p in vargas if 7 in vargas[p]}
+        d4_signs = {p: vargas[p][4] for p in vargas if 4 in vargas[p]}
+        d9_lagna = D9(lagna_lon)
         d10_lagna = D10(lagna_lon)
-        d7_lagna  = D7(lagna_lon)
-        d4_lagna  = D4(lagna_lon)
+        d7_lagna = D7(lagna_lon)
+        d4_lagna = D4(lagna_lon)
         return compute_varga_report(
             planet_d1_lons=planet_lons,
             planet_d9_signs=d9_signs,
@@ -3761,9 +4162,9 @@ def _compute_varga_report_safe(
 
 
 def _compute_decanate_timing(
-        dasha_planet: str,
-        antar_planet: str,
-        static: dict,
+    dasha_planet: str,
+    antar_planet: str,
+    static: dict,
 ) -> dict:
     """
     Classical decanate timing rule (Phaladeepika):
@@ -3800,12 +4201,12 @@ def _compute_decanate_timing(
 
 
 def _compute_remedies_safe(
-        planet_signs: dict,
-        planet_houses: dict,
-        shadbala_ratios: dict,
-        retrogrades: dict,
-        wars: list,
-        combustion_data: dict = None,
+    planet_signs: dict,
+    planet_houses: dict,
+    shadbala_ratios: dict,
+    retrogrades: dict,
+    wars: list,
+    combustion_data: dict = None,
 ) -> list:
     try:
         if combustion_data is None:
@@ -3815,13 +4216,13 @@ def _compute_remedies_safe(
         for planet, sign in planet_signs.items():
             _cdata = combustion_data.get(planet, {})
             planet_states[planet] = {
-                "sign_idx":        sign,
-                "house":           planet_houses.get(planet, 1),
-                "shadbala_ratio":  shadbala_ratios.get(planet, 1.0),
-                "retrograde":      retrogrades.get(planet, False),
-                "war_defeated":    planet in war_losers,
-                "malefic_aspects": 0,   # can be augmented later
-                "combust":         bool(_cdata.get("is_combust", False)),
+                "sign_idx": sign,
+                "house": planet_houses.get(planet, 1),
+                "shadbala_ratio": shadbala_ratios.get(planet, 1.0),
+                "retrograde": retrogrades.get(planet, False),
+                "war_defeated": planet in war_losers,
+                "malefic_aspects": 0,  # can be augmented later
+                "combust": bool(_cdata.get("is_combust", False)),
             }
         return get_remedies(planet_states, threshold=0.12)
     except Exception as e:
@@ -3829,10 +4230,10 @@ def _compute_remedies_safe(
 
 
 def _compute_lunations_safe(
-        on_date,
-        static: dict,
-        vim_periods: list,
-        analysis_date,
+    on_date,
+    static: dict,
+    vim_periods: list,
+    analysis_date,
 ) -> dict:
     try:
         planet_lons = static.get("chart_raw", {}).get("planet_lons", {})
@@ -3857,9 +4258,9 @@ def _compute_lunations_safe(
 
 
 def _compute_timing_windows_safe(
-        on_date,
-        transit_pos: dict,
-        static: dict,
+    on_date,
+    transit_pos: dict,
+    static: dict,
 ) -> dict:
     try:
         natal_moon_sign = static.get("meta", {}).get("moon_sign", 0)
@@ -3869,7 +4270,7 @@ def _compute_timing_windows_safe(
 
         results = {}
         for domain in ["career", "finance", "health", "relationships"]:
-            best  = find_best_windows(
+            best = find_best_windows(
                 base_transit_lons=transit_pos,
                 reference_date=on_date,
                 natal_moon_sign=natal_moon_sign,
@@ -3895,10 +4296,18 @@ def _compute_timing_windows_safe(
 
 # ─── Prediction text generator ───────────────────────────────────
 
+
 def _generate_prediction_text(
-        domain: str, level: str, score: float,
-        maha: str, antar: str, yogini: str,
-        favorable: List[str], blocked: List[str], yogas: List[str]) -> str:
+    domain: str,
+    level: str,
+    score: float,
+    maha: str,
+    antar: str,
+    yogini: str,
+    favorable: List[str],
+    blocked: List[str],
+    yogas: List[str],
+) -> str:
 
     lines = [
         f"DOMAIN: {domain.upper()} | Confidence: {level} ({score:.1%})",
@@ -3908,17 +4317,19 @@ def _generate_prediction_text(
     if favorable:
         lines.append(f"Supportive transits: {', '.join(favorable)}")
     if blocked:
-        lines.append(f"Vedha (transit obstruction) by: {', '.join(blocked)} — results may be delayed")
+        lines.append(
+            f"Vedha (transit obstruction) by: {', '.join(blocked)} — results may be delayed"
+        )
     if yogas:
         lines.append(f"Active yogas: {', '.join(yogas[:5])}")
 
     domain_advice = {
-        "career":   "Good period for professional assertion, visibility, and new responsibilities.",
-        "finance":  "Track income sources carefully; auspicious for investments when Jupiter supports.",
+        "career": "Good period for professional assertion, visibility, and new responsibilities.",
+        "finance": "Track income sources carefully; auspicious for investments when Jupiter supports.",
         "marriage": "Relationship harmony depends on Venus/Jupiter dasha strength.",
-        "health":   "Attend to vitality; Saturn transit periods require rest and discipline.",
-        "spiritual":"Ideal for inner work, retreats, study of philosophy and meditation.",
-        "travel":   "Foreign travel or relocation indicated; confirm timing via muhurtha.",
+        "health": "Attend to vitality; Saturn transit periods require rest and discipline.",
+        "spiritual": "Ideal for inner work, retreats, study of philosophy and meditation.",
+        "travel": "Foreign travel or relocation indicated; confirm timing via muhurtha.",
         "children": "Jupiter's significations are paramount; check 5th house strength.",
         "property": "4th house activity; Moon-Mars combination favourable for property.",
     }
@@ -3930,6 +4341,7 @@ def _compute_bb_transit_safe(transit_pos: dict, static: dict) -> dict:
     """Check if slow-movers transit over Bhrigu Bindu — karmic activation."""
     try:
         from vedic_engine.analysis.special_points import check_bhrigu_bindu_transit
+
         sp = static.get("special_points", {})
         bb_info = sp.get("bhrigu_bindu", {}) if isinstance(sp, dict) else {}
         bb_deg = bb_info.get("longitude") if isinstance(bb_info, dict) else None
@@ -3947,6 +4359,7 @@ def _compute_dasha_quality_safe(vim_active, static: dict, on_date) -> dict:
     """Compute Ishta/Kashta dasha quality score for the active Mahadasha lord."""
     try:
         from vedic_engine.timing.dasha_quality import dasha_quality_score
+
         _md = ""
         if isinstance(vim_active, str):
             _md = vim_active
@@ -3961,6 +4374,7 @@ def _compute_dasha_quality_safe(vim_active, static: dict, on_date) -> dict:
         _age = 30.0  # safe default
         if _bdate_str and on_date:
             from datetime import datetime as _dt
+
             try:
                 _bdate = _dt.strptime(str(_bdate_str), "%Y-%m-%d")
                 _age = (on_date - _bdate).days / 365.25
@@ -3984,9 +4398,9 @@ def _compute_dasha_quality_safe(vim_active, static: dict, on_date) -> dict:
 
 
 def _compute_retrograde_dasha_safe(
-        vim_active,
-        transit_pos: dict,
-        static: dict,
+    vim_active,
+    transit_pos: dict,
+    static: dict,
 ) -> dict:
     """
     Compute retrograde Dasha lord mechanics for the active Mahadasha lord.
@@ -3996,9 +4410,9 @@ def _compute_retrograde_dasha_safe(
         return {}
     try:
         _planet_lons = static.get("chart_raw", {}).get("planet_lons", {})
-        _retros      = static.get("chart_raw", {}).get("retrogrades", {})
-        _ph          = static.get("chart_raw", {}).get("planet_houses", {})
-        _ls          = static.get("meta", {}).get("lagna_sign", 0)
+        _retros = static.get("chart_raw", {}).get("retrogrades", {})
+        _ph = static.get("chart_raw", {}).get("planet_houses", {})
+        _ls = static.get("meta", {}).get("lagna_sign", 0)
 
         _md_lord = "SATURN"
         if isinstance(vim_active, dict):
@@ -4009,14 +4423,14 @@ def _compute_retrograde_dasha_safe(
         if not _retros.get(_md_lord, False):
             return {"is_retrograde": False, "planet": _md_lord}
 
-        _md_lon   = _planet_lons.get(_md_lord, 0.0)
+        _md_lon = _planet_lons.get(_md_lord, 0.0)
         _md_house = _ph.get(_md_lord, 0)
 
         # Detect station: if transit speed is near zero (sign change pending)
         _transit_lon = transit_pos.get(_md_lord, _md_lon)
-        _was_retro   = _retros.get(_md_lord, False)
+        _was_retro = _retros.get(_md_lord, False)
         # Use speed proxy: if transit lon differs direction from natal, likely direct now
-        _is_retro_now = _was_retro   # best approximation without live speed data
+        _is_retro_now = _was_retro  # best approximation without live speed data
 
         return analyze_retrograde_dasha_lord(
             dasha_planet=_md_lord,
@@ -4031,10 +4445,10 @@ def _compute_retrograde_dasha_safe(
 
 
 def _compute_predict_badhaka(
-        static: dict,
-        domain: str,
-        md_lord: str,
-        ad_lord: str,
+    static: dict,
+    domain: str,
+    md_lord: str,
+    ad_lord: str,
 ) -> dict:
     """Compute Badhaka friction for the predict() call's domain and active Dasha."""
     if not _BADHAKA_AVAILABLE:
@@ -4065,9 +4479,9 @@ def _compute_predict_badhaka(
 
 
 def _compute_career_checklist_safe(
-        static: dict,
-        dynamic: dict,
-        domain: str,
+    static: dict,
+    dynamic: dict,
+    domain: str,
 ) -> dict:
     """Run the 5-step career checklist — only when domain == 'career'."""
     if not _CAREER_CHECKLIST_AVAILABLE or domain.lower() != "career":
@@ -4081,10 +4495,10 @@ def _compute_career_checklist_safe(
 
         # Jaimini karakas
         _kd = static.get("karakas_dict", {})
-        _ak_planet  = _kd.get("AK", "SUN")
+        _ak_planet = _kd.get("AK", "SUN")
         _amk_planet = _kd.get("AmK", "SATURN")
-        _ak_sign    = _ps.get(_ak_planet, 0)
-        _amk_sign   = _ps.get(_amk_planet, 0)
+        _ak_sign = _ps.get(_ak_planet, 0)
+        _amk_sign = _ps.get(_amk_planet, 0)
 
         # D10 planet houses (from vargas dict)
         _vargas = static.get("vargas", {})
@@ -4097,15 +4511,26 @@ def _compute_career_checklist_safe(
                 _d10_planet_houses[_p] = ((_d10_sign - _d10_lagna_sign) % 12) + 1
 
         # D3 10th house occupants
-        _d3_tenth_lord_sign = (_ls + 9) % 12   # 10th from D3 lagna (approx = D1 lagna)
+        _d3_tenth_lord_sign = (_ls + 9) % 12  # 10th from D3 lagna (approx = D1 lagna)
         _d3_tenth_planets = [
-            _p for _p, _vg in _vargas.items()
+            _p
+            for _p, _vg in _vargas.items()
             if isinstance(_vg, dict) and _vg.get(3) == _d3_tenth_lord_sign
         ]
-        _d3_tenth_lord = {0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON",
-                          4: "SUN", 5: "MERCURY", 6: "VENUS", 7: "MARS",
-                          8: "JUPITER", 9: "SATURN", 10: "SATURN",
-                          11: "JUPITER"}.get(_d3_tenth_lord_sign, "SATURN")
+        _d3_tenth_lord = {
+            0: "MARS",
+            1: "VENUS",
+            2: "MERCURY",
+            3: "MOON",
+            4: "SUN",
+            5: "MERCURY",
+            6: "VENUS",
+            7: "MARS",
+            8: "JUPITER",
+            9: "SATURN",
+            10: "SATURN",
+            11: "JUPITER",
+        }.get(_d3_tenth_lord_sign, "SATURN")
         _d3_tenth_lord_house = _ph.get(_d3_tenth_lord, 0)
 
         # Active dasha lords
@@ -4126,6 +4551,7 @@ def _compute_career_checklist_safe(
         # Saturn and Jupiter transit houses from lagna
         _tp = dynamic.get("transit_positions", {})
         from vedic_engine.core.coordinates import sign_of as _so
+
         _sat_t_sign = _so(_tp.get("SATURN", 0.0))
         _jup_t_sign = _so(_tp.get("JUPITER", 0.0))
         _sat_t_house = ((_sat_t_sign - _ls) % 12) + 1
@@ -4152,4 +4578,3 @@ def _compute_career_checklist_safe(
         )
     except Exception as _e:
         return {"error": str(_e)}
-

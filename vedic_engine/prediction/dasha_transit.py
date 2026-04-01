@@ -28,62 +28,76 @@ Integration:
   It upgrades the simple "transit_support" average to a weighted approach
   where the dasha lord's own transit carries extra weight.
 """
+
 from __future__ import annotations
+
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
-
 
 # ─── Gochar rules: house from Moon for transiting Mahadasha lord ─────────────
 
 # Each house from natal Moon: (score, description)
 # Based on classical Gochar phala (transit results) for any planet
 GOCHAR_FROM_MOON = {
-    1:  (0.30, "Moderate — mental prominence, variable results"),
-    2:  (0.70, "Good — wealth, speech, family income flow"),
-    3:  (0.20, "Mixed — effort and courage required, no easy gains"),
-    4:  (0.10, "Challenging — domestic stress, property issues"),
-    5:  (0.80, "Excellent — intelligence, children, gains from past karma"),
-    6:  (-0.20,"Obstacle — enemies, illness, hidden opposition"),
-    7:  (0.40, "Moderate — partnerships activate, travel possible"),
-    8:  (-0.40,"Difficult — hidden obstacles, delays, health concerns"),
-    9:  (0.90, "Excellent — dharma activates, fortune, guru blessings"),
+    1: (0.30, "Moderate — mental prominence, variable results"),
+    2: (0.70, "Good — wealth, speech, family income flow"),
+    3: (0.20, "Mixed — effort and courage required, no easy gains"),
+    4: (0.10, "Challenging — domestic stress, property issues"),
+    5: (0.80, "Excellent — intelligence, children, gains from past karma"),
+    6: (-0.20, "Obstacle — enemies, illness, hidden opposition"),
+    7: (0.40, "Moderate — partnerships activate, travel possible"),
+    8: (-0.40, "Difficult — hidden obstacles, delays, health concerns"),
+    9: (0.90, "Excellent — dharma activates, fortune, guru blessings"),
     10: (0.60, "Good — career and status elevation, public recognition"),
     11: (1.00, "Best — gains, fulfillment, network benefits"),
-    12: (-0.30,"Loss — expenses, distant travel, isolation possible"),
+    12: (-0.30, "Loss — expenses, distant travel, isolation possible"),
 }
 
 # Refined scores by planet (some planets have different Gochar strength per house)
 # These are additive adjustments to the base score above
 PLANET_GOCHAR_ADJUSTMENTS = {
-    "SATURN": {1:-0.4, 2:-0.2, 4:-0.3, 8: 0.1, 12: 0.1},  # Sade Sati effect
-    "RAHU":   {3: 0.2, 6: 0.2, 11: 0.2},                    # Rahu favors 3/6/11
-    "KETU":   {3: 0.2, 6: 0.2, 12: 0.4},                    # Ketu favors moksha houses
-    "JUPITER":{2: 0.1, 5: 0.1, 7: 0.1, 9: 0.1, 11: 0.1},   # Jupiter universally beneficial
-    "VENUS":  {1: 0.1, 2: 0.1, 5: 0.1, 11: 0.1},
-    "MARS":   {3: 0.2, 6: 0.3, 11: 0.1},                    # Mars benefits 3/6
-    "MERCURY":{2: 0.1, 6: 0.1, 10: 0.1},
-    "SUN":    {1: 0.1, 10: 0.2, 11: 0.1},
-    "MOON":   {2: 0.1, 3: 0.1, 11: 0.2},
+    "SATURN": {1: -0.4, 2: -0.2, 4: -0.3, 8: 0.1, 12: 0.1},  # Sade Sati effect
+    "RAHU": {3: 0.2, 6: 0.2, 11: 0.2},  # Rahu favors 3/6/11
+    "KETU": {3: 0.2, 6: 0.2, 12: 0.4},  # Ketu favors moksha houses
+    "JUPITER": {2: 0.1, 5: 0.1, 7: 0.1, 9: 0.1, 11: 0.1},  # Jupiter universally beneficial
+    "VENUS": {1: 0.1, 2: 0.1, 5: 0.1, 11: 0.1},
+    "MARS": {3: 0.2, 6: 0.3, 11: 0.1},  # Mars benefits 3/6
+    "MERCURY": {2: 0.1, 6: 0.1, 10: 0.1},
+    "SUN": {1: 0.1, 10: 0.2, 11: 0.1},
+    "MOON": {2: 0.1, 3: 0.1, 11: 0.2},
 }
 
 # Mean daily motion (degrees/day) for next sign change estimate
 MEAN_SPEED_PER_DAY = {
-    "SUN":     0.9856,
-    "MOON":   13.1760,
-    "MARS":    0.5240,
+    "SUN": 0.9856,
+    "MOON": 13.1760,
+    "MARS": 0.5240,
     "MERCURY": 1.3870,
     "JUPITER": 0.0831,
-    "VENUS":   1.2000,
-    "SATURN":  0.0335,
-    "RAHU":   -0.0529,
-    "KETU":   -0.0529,
+    "VENUS": 1.2000,
+    "SATURN": 0.0335,
+    "RAHU": -0.0529,
+    "KETU": -0.0529,
 }
 
-SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-              "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+SIGN_NAMES = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+]
 
 
 # ─── Key functions ───────────────────────────────────────────────────────────
+
 
 def house_from_moon(planet_transit_lon: float, natal_moon_lon: float) -> int:
     """Calculate which house a transiting planet is in, counted from natal Moon."""
@@ -160,18 +174,24 @@ def check_natal_activation(
             continue
         diff = abs((transit_lon % 30.0) - (natal_lon % 30.0))
         if diff < threshold_deg:
-            activations.append({
-                "natal_planet": natal_planet,
-                "orb_degrees": round(diff, 2),
-                "significance": (
-                    "EXACT NATAL POSITION" if diff < 1.0 else
-                    "CLOSE ACTIVATION" if diff < 2.0 else "WITHIN ORB"
-                ),
-            })
+            activations.append(
+                {
+                    "natal_planet": natal_planet,
+                    "orb_degrees": round(diff, 2),
+                    "significance": (
+                        "EXACT NATAL POSITION"
+                        if diff < 1.0
+                        else "CLOSE ACTIVATION"
+                        if diff < 2.0
+                        else "WITHIN ORB"
+                    ),
+                }
+            )
     return activations
 
 
 # ─── Main tracker ─────────────────────────────────────────────────────────────
+
 
 def analyze_dasha_lord_transit(
     mahadasha_lord: str,
@@ -208,7 +228,7 @@ def analyze_dasha_lord_transit(
             continue
 
         score, gochar_desc = gochar_score(lord_name, transit_lon, natal_moon_lon)
-        h_moon  = house_from_moon(transit_lon, natal_moon_lon)
+        h_moon = house_from_moon(transit_lon, natal_moon_lon)
         h_lagna = house_from_lagna(transit_lon, natal_lagna_lon)
 
         # Check if dasha lord transits own natal position or AD lord's natal position
@@ -221,11 +241,13 @@ def analyze_dasha_lord_transit(
             diff = abs((transit_lon % 30.0) - (cross_lon % 30.0))
             cross_sign_match = int(transit_lon / 30.0) == int(cross_lon / 30.0)
             if cross_sign_match and diff < 3.0:
-                activations.append({
-                    "natal_planet": cross_planet,
-                    "orb_degrees": round(diff, 2),
-                    "significance": f"DASHA LORDS CONJUNCT IN TRANSIT (powerful!)",
-                })
+                activations.append(
+                    {
+                        "natal_planet": cross_planet,
+                        "orb_degrees": round(diff, 2),
+                        "significance": f"DASHA LORDS CONJUNCT IN TRANSIT (powerful!)",
+                    }
+                )
 
         # Ingress / sign change
         ingress = days_to_next_sign_change(lord_name, transit_lon, on_date)
@@ -244,7 +266,9 @@ def analyze_dasha_lord_transit(
                 "days": ingress[0] if ingress else None,
                 "sign": ingress[1] if ingress else None,
                 "date": ingress[2] if ingress else None,
-            } if ingress else None,
+            }
+            if ingress
+            else None,
         }
 
     # Double transit check (Jupiter + Saturn in key houses simultaneously)
@@ -292,8 +316,10 @@ def analyze_dasha_lord_transit(
                 "node": "RAHU",
                 "node_house": rahu_h,
                 "type": "RAHU TRIPLE TRANSIT",
-                "note": ("Rahu joins Guru-Shani configuration — explosive, "
-                         "unorthodox sudden elevation, massive non-linear event"),
+                "note": (
+                    "Rahu joins Guru-Shani configuration — explosive, "
+                    "unorthodox sudden elevation, massive non-linear event"
+                ),
             }
         elif ketu_joins:
             triple_transit = {
@@ -301,8 +327,10 @@ def analyze_dasha_lord_transit(
                 "node": "KETU",
                 "node_house": ketu_h,
                 "type": "KETU TRIPLE TRANSIT",
-                "note": ("Ketu joins Guru-Shani configuration — profound dissolution, "
-                         "spiritual withdrawal, forced letting-go of domain attachments"),
+                "note": (
+                    "Ketu joins Guru-Shani configuration — profound dissolution, "
+                    "spiritual withdrawal, forced letting-go of domain attachments"
+                ),
             }
         else:
             triple_transit = {
@@ -363,9 +391,9 @@ def analyze_dasha_lord_transit(
 # ─── Domain-specific double transit (classical Gopesh Kumar Ojha rule) ────────
 
 # Jupiter aspects: 5th, 7th, 9th from its position (plus conjunction = 1st)
-_JUP_ASPECTS = {0, 4, 6, 8}   # 0-indexed offsets: 1st/5th/7th/9th house from Jup
+_JUP_ASPECTS = {0, 4, 6, 8}  # 0-indexed offsets: 1st/5th/7th/9th house from Jup
 # Saturn aspects: 3rd, 7th, 10th from its position (plus conjunction = 1st)
-_SAT_ASPECTS = {0, 2, 6, 9}   # 0-indexed offsets: 1st/3rd/7th/10th house from Sat
+_SAT_ASPECTS = {0, 2, 6, 9}  # 0-indexed offsets: 1st/3rd/7th/10th house from Sat
 
 
 def check_domain_double_transit(
@@ -438,14 +466,17 @@ def check_domain_double_transit(
         "domain_target_signs": sorted(target_signs),
         "jupiter_influenced_signs": sorted(jup_influenced_signs),
         "saturn_influenced_signs": sorted(sat_influenced_signs),
-        "note": ("Domain double transit ACTIVE — Jupiter+Saturn both activate domain"
-                 if active else
-                 f"Incomplete: Jup={'YES' if jup_activates else 'NO'}, "
-                 f"Sat={'YES' if sat_activates else 'NO'}"),
+        "note": (
+            "Domain double transit ACTIVE — Jupiter+Saturn both activate domain"
+            if active
+            else f"Incomplete: Jup={'YES' if jup_activates else 'NO'}, "
+            f"Sat={'YES' if sat_activates else 'NO'}"
+        ),
     }
 
 
 # ─── Transit ingress calendar ─────────────────────────────────────────────────
+
 
 def compute_ingress_calendar(
     transit_positions: Dict[str, float],
@@ -467,13 +498,15 @@ def compute_ingress_calendar(
         result = days_to_next_sign_change(planet, lon, on_date)
         if result:
             days, next_sign, next_date = result
-            ingress_list.append({
-                "planet": planet,
-                "current_sign": SIGN_NAMES[int(lon / 30.0) % 12],
-                "next_sign": next_sign,
-                "days": days,
-                "date": next_date,
-            })
+            ingress_list.append(
+                {
+                    "planet": planet,
+                    "current_sign": SIGN_NAMES[int(lon / 30.0) % 12],
+                    "next_sign": next_sign,
+                    "days": days,
+                    "date": next_date,
+                }
+            )
 
     ingress_list.sort(key=lambda x: x["days"])
     return ingress_list
@@ -486,14 +519,14 @@ _KAKSHYA_LORDS = ["SATURN", "JUPITER", "MARS", "SUN", "VENUS", "MERCURY", "MOON"
 
 # Natural karakas for each domain (primary only)
 _DOMAIN_KARAKA: Dict[str, str] = {
-    "career":   "SUN",
-    "finance":  "JUPITER",
+    "career": "SUN",
+    "finance": "JUPITER",
     "marriage": "VENUS",
-    "health":   "SUN",
+    "health": "SUN",
     "children": "JUPITER",
     "property": "MOON",
-    "spiritual":"JUPITER",
-    "travel":   "MERCURY",
+    "spiritual": "JUPITER",
+    "travel": "MERCURY",
 }
 
 
@@ -539,8 +572,8 @@ def compute_domain_lord_transit_boost(
     total_boost, detail strings
     """
     details: List[str] = []
-    boost_a = 0.0   # domain lord/karaka BAV boost
-    boost_b = 0.0   # dasha lord own-house boost
+    boost_a = 0.0  # domain lord/karaka BAV boost
+    boost_b = 0.0  # dasha lord own-house boost
 
     # ── Helper: get BAV bindus for a planet in a sign ──
     def _bav_bindus(planet: str, sign_idx: int) -> int:
@@ -570,12 +603,15 @@ def compute_domain_lord_transit_boost(
     # BAV tiered contribution (exponential, not binary 4+ threshold)
     # 0-3: malefic/weak, 4: neutral equilibrium, 5: tipping point, 6-8: exponential
     _BAV_TIER: Dict[int, float] = {
-        0: -0.04, 1: -0.03, 2: -0.02, 3: -0.01,  # Resists domain activation
-        4: 0.02,                                    # Neutral equilibrium
-        5: 0.08,                                    # Tipping point — favorable
-        6: 0.14,                                    # Strong — exponential zone
-        7: 0.18,                                    # Very strong
-        8: 0.22,                                    # Maximum — effortless manifestation
+        0: -0.04,
+        1: -0.03,
+        2: -0.02,
+        3: -0.01,  # Resists domain activation
+        4: 0.02,  # Neutral equilibrium
+        5: 0.08,  # Tipping point — favorable
+        6: 0.14,  # Strong — exponential zone
+        7: 0.18,  # Very strong
+        8: 0.22,  # Maximum — effortless manifestation
     }
 
     for planet in check_planets:
@@ -584,10 +620,13 @@ def compute_domain_lord_transit_boost(
             continue
         t_sign = int(t_lon / 30.0) % 12
         bindus = _bav_bindus(planet, t_sign)
-        is_karaka = (planet == karaka)
-        is_lord = (planet in domain_lord_planets)
-        role = "domain-lord+karaka" if (is_lord and is_karaka) else (
-            "domain-karaka" if is_karaka else "domain-lord")
+        is_karaka = planet == karaka
+        is_lord = planet in domain_lord_planets
+        role = (
+            "domain-lord+karaka"
+            if (is_lord and is_karaka)
+            else ("domain-karaka" if is_karaka else "domain-lord")
+        )
         contribution = _BAV_TIER.get(min(bindus, 8), 0.0)
         boost_a += contribution
         details.append(

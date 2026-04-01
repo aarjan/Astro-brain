@@ -66,15 +66,17 @@ logger = logging.getLogger(__name__)
 # ─── Availability guards ──────────────────────────────────────────────────────
 
 try:
-    from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+    from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
     from langchain_core.prompts import ChatPromptTemplate
+
     _LC_AVAILABLE = True
 except ImportError:
     _LC_AVAILABLE = False
     logger.warning("[agent_swarm] langchain-core not installed.")
 
 try:
-    from langgraph.graph import StateGraph, END
+    from langgraph.graph import END, StateGraph
+
     _LG_AVAILABLE = True
 except ImportError:
     _LG_AVAILABLE = False
@@ -82,6 +84,7 @@ except ImportError:
 
 try:
     from langchain_openai import ChatOpenAI
+
     _OPENAI_AVAILABLE = True
 except ImportError:
     _OPENAI_AVAILABLE = False
@@ -89,33 +92,35 @@ except ImportError:
 
 # ─── Shared State (passed between all graph nodes) ─────────────────────────
 
+
 class SwarmState(TypedDict, total=False):
     """State flowing through the LangGraph agent network."""
+
     # Input: computed features from PredictionEngine
-    chart_summary:      str     # JSON string of key chart facts
-    domain:             str     # "career", "marriage", etc.
-    domain_houses:      List[int]
-    planet_positions:   Dict[str, float]
-    dashas:             Dict[str, Any]
-    transits:           Dict[str, Any]
-    yogas:              List[Dict]
-    kp_significators:   Dict[str, Any]
-    jaimini_data:       Dict[str, Any]
-    promise_result:     Dict[str, Any]
-    confidence_raw:     float
+    chart_summary: str  # JSON string of key chart facts
+    domain: str  # "career", "marriage", etc.
+    domain_houses: List[int]
+    planet_positions: Dict[str, float]
+    dashas: Dict[str, Any]
+    transits: Dict[str, Any]
+    yogas: List[Dict]
+    kp_significators: Dict[str, Any]
+    jaimini_data: Dict[str, Any]
+    promise_result: Dict[str, Any]
+    confidence_raw: float
 
     # Agent outputs
-    opinion_parashara:  str
-    opinion_kp:         str
-    opinion_jaimini:    str
-    opinion_medical:    str
+    opinion_parashara: str
+    opinion_kp: str
+    opinion_jaimini: str
+    opinion_medical: str
 
     # Final output
-    synthesis:          str
-    final_confidence:   float
-    final_level:        str     # "STRONG/MODERATE/WEAK/DENIED"
-    override_applied:   str     # which override rule was triggered
-    reasoning_trace:    List[str]
+    synthesis: str
+    final_confidence: float
+    final_level: str  # "STRONG/MODERATE/WEAK/DENIED"
+    override_applied: str  # which override rule was triggered
+    reasoning_trace: List[str]
 
 
 # ─── System prompts ────────────────────────────────────────────────────────────
@@ -192,6 +197,7 @@ Return structured JSON:
 
 # ─── Agent node functions ─────────────────────────────────────────────────────
 
+
 def _make_llm(model: str = "gpt-4o-mini", temperature: float = 0.1):
     """Create ChatOpenAI instance (requires OPENAI_API_KEY in environment)."""
     if not _OPENAI_AVAILABLE:
@@ -202,17 +208,21 @@ def _make_llm(model: str = "gpt-4o-mini", temperature: float = 0.1):
 def node_parashara(state: SwarmState) -> SwarmState:
     """Agent node: Parashara analysis."""
     if not _LC_AVAILABLE:
-        state["opinion_parashara"] = '{"conclusion":"MODERATE","confidence":0.5,"key_factors":["unavailable"]}'
+        state["opinion_parashara"] = (
+            '{"conclusion":"MODERATE","confidence":0.5,"key_factors":["unavailable"]}'
+        )
         return state
     try:
         llm = _make_llm()
         messages = [
             SystemMessage(content=SYSTEM_PARASHARA),
-            HumanMessage(content=f"Domain: {state.get('domain')}\n\n"
-                                  f"Chart Data:\n{state.get('chart_summary', 'N/A')}\n\n"
-                                  f"Active Dashas: {json.dumps(state.get('dashas', {}))}\n"
-                                  f"Promise: {json.dumps(state.get('promise_result', {}))}\n"
-                                  f"Yogas: {json.dumps(state.get('yogas', [])[:10])}")
+            HumanMessage(
+                content=f"Domain: {state.get('domain')}\n\n"
+                f"Chart Data:\n{state.get('chart_summary', 'N/A')}\n\n"
+                f"Active Dashas: {json.dumps(state.get('dashas', {}))}\n"
+                f"Promise: {json.dumps(state.get('promise_result', {}))}\n"
+                f"Yogas: {json.dumps(state.get('yogas', [])[:10])}"
+            ),
         ]
         response = llm.invoke(messages)
         state["opinion_parashara"] = response.content
@@ -230,10 +240,12 @@ def node_kp(state: SwarmState) -> SwarmState:
         llm = _make_llm()
         messages = [
             SystemMessage(content=SYSTEM_KP),
-            HumanMessage(content=f"Domain: {state.get('domain')}\n"
-                                  f"Domain Houses: {state.get('domain_houses')}\n"
-                                  f"KP Significators: {json.dumps(state.get('kp_significators', {}))}\n"
-                                  f"Active Dashas: {json.dumps(state.get('dashas', {}))}")
+            HumanMessage(
+                content=f"Domain: {state.get('domain')}\n"
+                f"Domain Houses: {state.get('domain_houses')}\n"
+                f"KP Significators: {json.dumps(state.get('kp_significators', {}))}\n"
+                f"Active Dashas: {json.dumps(state.get('dashas', {}))}"
+            ),
         ]
         response = llm.invoke(messages)
         state["opinion_kp"] = response.content
@@ -251,8 +263,10 @@ def node_jaimini(state: SwarmState) -> SwarmState:
         llm = _make_llm()
         messages = [
             SystemMessage(content=SYSTEM_JAIMINI),
-            HumanMessage(content=f"Domain: {state.get('domain')}\n"
-                                  f"Jaimini Data: {json.dumps(state.get('jaimini_data', {}))}")
+            HumanMessage(
+                content=f"Domain: {state.get('domain')}\n"
+                f"Jaimini Data: {json.dumps(state.get('jaimini_data', {}))}"
+            ),
         ]
         response = llm.invoke(messages)
         state["opinion_jaimini"] = response.content
@@ -264,13 +278,15 @@ def node_jaimini(state: SwarmState) -> SwarmState:
 def node_medical(state: SwarmState) -> SwarmState:
     """Agent node: Medical/Longevity guardrail."""
     if not _LC_AVAILABLE:
-        state["opinion_medical"] = '{"longevity_class":"Madhya","guardrail_active":false,"confidence_cap":1.0}'
+        state["opinion_medical"] = (
+            '{"longevity_class":"Madhya","guardrail_active":false,"confidence_cap":1.0}'
+        )
         return state
     try:
         llm = _make_llm()
         messages = [
             SystemMessage(content=SYSTEM_MEDICAL),
-            HumanMessage(content=f"Chart Summary:\n{state.get('chart_summary', 'N/A')}")
+            HumanMessage(content=f"Chart Summary:\n{state.get('chart_summary', 'N/A')}"),
         ]
         response = llm.invoke(messages)
         state["opinion_medical"] = response.content
@@ -287,7 +303,7 @@ def node_synthesizer(state: SwarmState) -> SwarmState:
         state["override_applied"] = "none"
         return state
     try:
-        llm = _make_llm(model="gpt-4o", temperature=0.0)   # use stronger model for synthesis
+        llm = _make_llm(model="gpt-4o", temperature=0.0)  # use stronger model for synthesis
         council_summary = (
             f"PARASHARA AGENT:\n{state.get('opinion_parashara', 'N/A')}\n\n"
             f"KP AGENT:\n{state.get('opinion_kp', 'N/A')}\n\n"
@@ -303,10 +319,12 @@ def node_synthesizer(state: SwarmState) -> SwarmState:
         response = llm.invoke(messages)
         try:
             parsed = json.loads(response.content)
-            state["final_confidence"]  = parsed.get("final_confidence", state.get("confidence_raw", 0.5))
-            state["final_level"]       = parsed.get("final_level", "MODERATE")
-            state["override_applied"]  = parsed.get("override_applied", "none")
-            state["synthesis"]         = parsed.get("synthesis_reasoning", "")
+            state["final_confidence"] = parsed.get(
+                "final_confidence", state.get("confidence_raw", 0.5)
+            )
+            state["final_level"] = parsed.get("final_level", "MODERATE")
+            state["override_applied"] = parsed.get("override_applied", "none")
+            state["synthesis"] = parsed.get("synthesis_reasoning", "")
         except json.JSONDecodeError:
             state["synthesis"] = response.content
             state["final_confidence"] = state.get("confidence_raw", 0.5)
@@ -320,6 +338,7 @@ def node_synthesizer(state: SwarmState) -> SwarmState:
 
 
 # ─── Graph construction ───────────────────────────────────────────────────────
+
 
 def build_swarm_graph():
     """
@@ -340,9 +359,9 @@ def build_swarm_graph():
 
     # Add specialist nodes
     graph.add_node("parashara", node_parashara)
-    graph.add_node("kp",        node_kp)
-    graph.add_node("jaimini",   node_jaimini)
-    graph.add_node("medical",   node_medical)
+    graph.add_node("kp", node_kp)
+    graph.add_node("jaimini", node_jaimini)
+    graph.add_node("medical", node_medical)
     graph.add_node("synthesize", node_synthesizer)
 
     # Entry point fans out to all 4 specialists
@@ -350,15 +369,16 @@ def build_swarm_graph():
 
     # Sequential for now (parallel fan-out requires conditional routing in LG)
     graph.add_edge("parashara", "kp")
-    graph.add_edge("kp",        "jaimini")
-    graph.add_edge("jaimini",   "medical")
-    graph.add_edge("medical",   "synthesize")
+    graph.add_edge("kp", "jaimini")
+    graph.add_edge("jaimini", "medical")
+    graph.add_edge("medical", "synthesize")
     graph.add_edge("synthesize", END)
 
     return graph.compile()
 
 
 # ─── Public API ───────────────────────────────────────────────────────────────
+
 
 def run_agent_swarm(
     domain: str,
@@ -423,14 +443,14 @@ def run_agent_swarm(
         final_state = compiled.invoke(initial_state)
         return {
             "final_confidence": final_state.get("final_confidence", confidence_raw),
-            "final_level":      final_state.get("final_level", "MODERATE"),
+            "final_level": final_state.get("final_level", "MODERATE"),
             "override_applied": final_state.get("override_applied", "none"),
-            "synthesis":        final_state.get("synthesis", ""),
+            "synthesis": final_state.get("synthesis", ""),
             "agent_opinions": {
                 "parashara": final_state.get("opinion_parashara", ""),
-                "kp":        final_state.get("opinion_kp", ""),
-                "jaimini":   final_state.get("opinion_jaimini", ""),
-                "medical":   final_state.get("opinion_medical", ""),
+                "kp": final_state.get("opinion_kp", ""),
+                "jaimini": final_state.get("opinion_jaimini", ""),
+                "medical": final_state.get("opinion_medical", ""),
             },
         }
     except Exception as e:

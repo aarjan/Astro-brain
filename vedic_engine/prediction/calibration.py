@@ -19,45 +19,46 @@ Usage:
     from vedic_engine.prediction.calibration import calibrate_confidence
     calibrated = calibrate_confidence(raw_score=0.72)
 """
+
 from __future__ import annotations
+
 import math
 from typing import Optional
-
 
 # ─── Calibration table ────────────────────────────────────────────────────────
 # (raw_confidence, empirical_accuracy) pairs.
 # Sources: traditional Vedic literature accuracy estimates + modern practitioners.
 # Raw scores produced by our fuzzy+Bayesian engine observed range.
 _CALIBRATION_PAIRS = [
-    (0.00, 0.03),   # near-zero signal → very low probability
+    (0.00, 0.03),  # near-zero signal → very low probability
     (0.10, 0.08),
     (0.20, 0.16),
     (0.25, 0.22),
-    (0.30, 0.28),   # weak signals
+    (0.30, 0.28),  # weak signals
     (0.35, 0.33),
-    (0.40, 0.38),   # dasha or transit only — partial activation
+    (0.40, 0.38),  # dasha or transit only — partial activation
     (0.45, 0.43),
-    (0.50, 0.48),   # exactly neutral
+    (0.50, 0.48),  # exactly neutral
     (0.55, 0.52),
-    (0.60, 0.58),   # moderate convergence
+    (0.60, 0.58),  # moderate convergence
     (0.65, 0.63),
-    (0.68, 0.67),   # dasha + transit agreement begins
+    (0.68, 0.67),  # dasha + transit agreement begins
     (0.72, 0.70),
-    (0.75, 0.73),   # good 3-system convergence
+    (0.75, 0.73),  # good 3-system convergence
     (0.78, 0.76),
-    (0.80, 0.78),   # strong dasha+transit+yoga
+    (0.80, 0.78),  # strong dasha+transit+yoga
     (0.83, 0.80),
     (0.85, 0.82),
     (0.88, 0.84),
-    (0.90, 0.85),   # very strong — all systems agree
+    (0.90, 0.85),  # very strong — all systems agree
     (0.93, 0.86),
     (0.95, 0.87),
     (0.98, 0.88),
-    (1.00, 0.90),   # maximum (no prediction is > 90% certain)
+    (1.00, 0.90),  # maximum (no prediction is > 90% certain)
 ]
 
 # Pre-extract for fast lookup
-_RAW  = [x[0] for x in _CALIBRATION_PAIRS]
+_RAW = [x[0] for x in _CALIBRATION_PAIRS]
 _TRUE = [x[1] for x in _CALIBRATION_PAIRS]
 
 
@@ -86,8 +87,8 @@ def _interpolate_isotonic(raw: float) -> float:
 
 
 def calibrate_confidence(
-        raw_score: float,
-        domain: Optional[str] = None,
+    raw_score: float,
+    domain: Optional[str] = None,
 ) -> dict:
     """
     Calibrate a raw confidence score using isotonic regression.
@@ -116,24 +117,33 @@ def calibrate_confidence(
     # Reliability band labels
     if cal >= 0.78:
         band = "Strong"
-        interp = ("Multiple major systems converge. High reliability. "
-                  "Significant events or themes are likely to manifest.")
+        interp = (
+            "Multiple major systems converge. High reliability. "
+            "Significant events or themes are likely to manifest."
+        )
     elif cal >= 0.65:
         band = "Moderate-Strong"
-        interp = ("Good convergence. Prediction reliable for strong themes; "
-                  "exact timing may vary by 2-4 weeks.")
+        interp = (
+            "Good convergence. Prediction reliable for strong themes; "
+            "exact timing may vary by 2-4 weeks."
+        )
     elif cal >= 0.52:
         band = "Moderate"
-        interp = ("Partial convergence. Broad trends identifiable; "
-                  "specifics require additional confirmers.")
+        interp = (
+            "Partial convergence. Broad trends identifiable; "
+            "specifics require additional confirmers."
+        )
     elif cal >= 0.38:
         band = "Weak"
-        interp = ("Limited signal strength. Tendency identified; "
-                  "outcome uncertain and subject to free will.")
+        interp = (
+            "Limited signal strength. Tendency identified; "
+            "outcome uncertain and subject to free will."
+        )
     else:
         band = "Insufficient"
-        interp = ("Systems contradict or lack activation. "
-                  "No strong prediction advisable for this period.")
+        interp = (
+            "Systems contradict or lack activation. No strong prediction advisable for this period."
+        )
 
     return {
         "raw": round(raw, 4),
@@ -145,7 +155,7 @@ def calibrate_confidence(
 
 
 def calibrate_all_domains(
-        raw_scores: dict,
+    raw_scores: dict,
 ) -> dict:
     """
     Calibrate confidence scores for multiple domains at once.
@@ -156,8 +166,7 @@ def calibrate_all_domains(
     Returns:
         Dict of {domain_name: calibration_result}
     """
-    return {domain: calibrate_confidence(score, domain)
-            for domain, score in raw_scores.items()}
+    return {domain: calibrate_confidence(score, domain) for domain, score in raw_scores.items()}
 
 
 def update_calibration_pair(raw: float, observed_accuracy: float) -> None:

@@ -12,6 +12,7 @@ Sources: Advanced Jyotish Algorithmic Encoding.txt (new4/ File 1)
 
 Architecture: Pure functions. No weights, no blending, no prediction logic.
 """
+
 from __future__ import annotations
 
 import math
@@ -20,13 +21,33 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 # ─── Sign / House helpers ─────────────────────────────────────────────────────
 
 _SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 _SIGN_LORDS = {
-    0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON", 4: "SUN", 5: "MERCURY",
-    6: "VENUS", 7: "MARS", 8: "JUPITER", 9: "SATURN", 10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
 _NATURAL_BENEFICS = {"JUPITER", "VENUS", "MERCURY", "MOON"}
@@ -38,25 +59,33 @@ _NATURAL_MALEFICS = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _KSY_VARIANTS = {
-    1:  "Anant",      2:  "Kulik",     3:  "Vasuki",
-    4:  "Shankhpal",  5:  "Padma",     6:  "Mahapadma",
-    7:  "Takshak",    8:  "Karkotak",  9:  "Shankhchood",
-    10: "Ghatak",     11: "Vishdhar",  12: "Sheshnag",
+    1: "Anant",
+    2: "Kulik",
+    3: "Vasuki",
+    4: "Shankhpal",
+    5: "Padma",
+    6: "Mahapadma",
+    7: "Takshak",
+    8: "Karkotak",
+    9: "Shankhchood",
+    10: "Ghatak",
+    11: "Vishdhar",
+    12: "Sheshnag",
 }
 
 _KSY_PREDICTIONS = {
-    "Anant":       "Self-worth struggles, delayed marriage, unstable partnerships.",
-    "Kulik":       "Sudden financial losses, familial disputes, health issues.",
-    "Vasuki":      "Fluctuating fortune, strained sibling relations, career blocks.",
-    "Shankhpal":   "Domestic friction, career instability, maternal health concerns.",
-    "Padma":       "Complications with progeny, academic distraction, speculative risks.",
-    "Mahapadma":   "Loss of mental clarity, chronic health issues, hidden debts.",
-    "Takshak":     "Severe marital delay or discord, litigation risk, divorce potential.",
-    "Karkotak":    "Sudden financial shocks, inheritance delays, accident proneness.",
+    "Anant": "Self-worth struggles, delayed marriage, unstable partnerships.",
+    "Kulik": "Sudden financial losses, familial disputes, health issues.",
+    "Vasuki": "Fluctuating fortune, strained sibling relations, career blocks.",
+    "Shankhpal": "Domestic friction, career instability, maternal health concerns.",
+    "Padma": "Complications with progeny, academic distraction, speculative risks.",
+    "Mahapadma": "Loss of mental clarity, chronic health issues, hidden debts.",
+    "Takshak": "Severe marital delay or discord, litigation risk, divorce potential.",
+    "Karkotak": "Sudden financial shocks, inheritance delays, accident proneness.",
     "Shankhchood": "Delayed fulfilment, disputes with father, spiritual blockages.",
-    "Ghatak":      "Professional ego clashes, strained mother relationship, legal trouble.",
-    "Vishdhar":    "Blocked income, elder sibling problems, creative suppression.",
-    "Sheshnag":    "Hidden enemies, overspending, prolonged spiritual emptiness.",
+    "Ghatak": "Professional ego clashes, strained mother relationship, legal trouble.",
+    "Vishdhar": "Blocked income, elder sibling problems, creative suppression.",
+    "Sheshnag": "Hidden enemies, overspending, prolonged spiritual emptiness.",
 }
 
 
@@ -139,7 +168,9 @@ def detect_kala_sarpa(
                 is_partial = True
                 direction = "viloma"
         else:
-            planets_outside = path_b_planets if len(path_a_planets) > len(path_b_planets) else path_a_planets
+            planets_outside = (
+                path_b_planets if len(path_a_planets) > len(path_b_planets) else path_a_planets
+            )
 
     # Cancellation: any planet conjunct Rahu or Ketu within orb
     cancelled = False
@@ -161,13 +192,13 @@ def detect_kala_sarpa(
     variant_pred = _KSY_PREDICTIONS.get(variant_name, "")
 
     return {
-        "is_kala_sarpa":       is_full_ksy,
-        "is_partial":          is_partial,
-        "variant_name":        variant_name if (is_full_ksy or is_partial) else "",
-        "variant_prediction":  variant_pred if (is_full_ksy or is_partial) else "",
-        "direction":           direction,
-        "planets_outside":     planets_outside,
-        "is_cancelled":        cancelled,
+        "is_kala_sarpa": is_full_ksy,
+        "is_partial": is_partial,
+        "variant_name": variant_name if (is_full_ksy or is_partial) else "",
+        "variant_prediction": variant_pred if (is_full_ksy or is_partial) else "",
+        "direction": direction,
+        "planets_outside": planets_outside,
+        "is_cancelled": cancelled,
         "cancellation_reason": cancel_reason,
         "severity_coefficient": 1.0 if is_full_ksy else (0.5 if is_partial else 0.0),
     }
@@ -182,9 +213,12 @@ _MANGLIK_HOUSES_STRICT = {1, 4, 7, 8, 12}  # Some texts omit 2nd house
 
 # Severity by house placement
 _MANGLIK_SEVERITY = {
-    7: "HIGH", 8: "HIGH",
-    1: "MEDIUM", 4: "MEDIUM",
-    2: "LOW", 12: "LOW",
+    7: "HIGH",
+    8: "HIGH",
+    1: "MEDIUM",
+    4: "MEDIUM",
+    2: "LOW",
+    12: "LOW",
 }
 
 
@@ -226,7 +260,7 @@ def detect_manglik_dosha(
     dosha_houses = _MANGLIK_HOUSES if include_2nd_house else _MANGLIK_HOUSES_STRICT
 
     from_lagna = mars_house_lagna in dosha_houses
-    from_moon  = mars_house_moon in dosha_houses
+    from_moon = mars_house_moon in dosha_houses
     from_venus = mars_house_venus in dosha_houses
 
     # Base detection: any reference triggers dosha
@@ -244,9 +278,9 @@ def detect_manglik_dosha(
         overall_severity = "NONE"
 
     # Per-reference severity
-    lagna_sev  = _MANGLIK_SEVERITY.get(mars_house_lagna, "NONE") if from_lagna else "NONE"
-    moon_sev   = _MANGLIK_SEVERITY.get(mars_house_moon, "NONE") if from_moon else "NONE"
-    venus_sev  = _MANGLIK_SEVERITY.get(mars_house_venus, "NONE") if from_venus else "NONE"
+    lagna_sev = _MANGLIK_SEVERITY.get(mars_house_lagna, "NONE") if from_lagna else "NONE"
+    moon_sev = _MANGLIK_SEVERITY.get(mars_house_moon, "NONE") if from_moon else "NONE"
+    venus_sev = _MANGLIK_SEVERITY.get(mars_house_venus, "NONE") if from_venus else "NONE"
 
     # ── Cancellation Rules ──
     cancellations: List[str] = []
@@ -321,27 +355,28 @@ def detect_manglik_dosha(
     net_status = "CANCELLED" if net_cancelled else ("ACTIVE" if is_manglik else "ABSENT")
 
     return {
-        "is_manglik":           is_manglik,
-        "from_lagna":           from_lagna,
-        "from_moon":            from_moon,
-        "from_venus":           from_venus,
-        "reference_count":      ref_count,
-        "overall_severity":     overall_severity,
-        "lagna_severity":       lagna_sev,
-        "moon_severity":        moon_sev,
-        "venus_severity":       venus_sev,
-        "cancellations":        cancellations,
-        "net_status":           net_status,
-        "age_note":             age_note,
-        "mars_house_lagna":     mars_house_lagna,
-        "mars_sign":            mars_sign,
-        "mars_sign_name":       _SIGN_NAMES[mars_sign],
+        "is_manglik": is_manglik,
+        "from_lagna": from_lagna,
+        "from_moon": from_moon,
+        "from_venus": from_venus,
+        "reference_count": ref_count,
+        "overall_severity": overall_severity,
+        "lagna_severity": lagna_sev,
+        "moon_severity": moon_sev,
+        "venus_severity": venus_sev,
+        "cancellations": cancellations,
+        "net_status": net_status,
+        "age_note": age_note,
+        "mars_house_lagna": mars_house_lagna,
+        "mars_sign": mars_sign,
+        "mars_sign_name": _SIGN_NAMES[mars_sign],
     }
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 3. PITRU DOSHA — ANCESTRAL AFFLICTION DETECTION
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def detect_pitru_dosha(
     planet_houses: Dict[str, int],
@@ -379,21 +414,21 @@ def detect_pitru_dosha(
     involved: Set[str] = set()
     severity = 0
 
-    sun_h   = planet_houses.get("SUN", 0)
-    moon_h  = planet_houses.get("MOON", 0)
-    rahu_h  = planet_houses.get("RAHU", 0)
-    ketu_h  = planet_houses.get("KETU", 0)
-    sat_h   = planet_houses.get("SATURN", 0)
-    mars_h  = planet_houses.get("MARS", 0)
-    jup_h   = planet_houses.get("JUPITER", 0)
+    sun_h = planet_houses.get("SUN", 0)
+    moon_h = planet_houses.get("MOON", 0)
+    rahu_h = planet_houses.get("RAHU", 0)
+    ketu_h = planet_houses.get("KETU", 0)
+    sat_h = planet_houses.get("SATURN", 0)
+    mars_h = planet_houses.get("MARS", 0)
+    jup_h = planet_houses.get("JUPITER", 0)
 
-    sun_lon   = planet_lons.get("SUN", 0.0)
-    rahu_lon  = planet_lons.get("RAHU", 0.0)
-    ketu_lon  = planet_lons.get("KETU", 0.0)
-    sat_lon   = planet_lons.get("SATURN", 0.0)
-    moon_lon  = planet_lons.get("MOON", 0.0)
-    jup_lon   = planet_lons.get("JUPITER", 0.0)
-    mars_lon  = planet_lons.get("MARS", 0.0)
+    sun_lon = planet_lons.get("SUN", 0.0)
+    rahu_lon = planet_lons.get("RAHU", 0.0)
+    ketu_lon = planet_lons.get("KETU", 0.0)
+    sat_lon = planet_lons.get("SATURN", 0.0)
+    moon_lon = planet_lons.get("MOON", 0.0)
+    jup_lon = planet_lons.get("JUPITER", 0.0)
+    mars_lon = planet_lons.get("MARS", 0.0)
 
     def _conjunct(lon_a: float, lon_b: float) -> bool:
         d = abs(lon_a - lon_b) % 360
@@ -415,11 +450,11 @@ def detect_pitru_dosha(
     # Actually: Aries=0(movable), Taurus=1(fixed), Gemini=2(dual),Cancer=3(movable)...
     _modality_map = {0: 0, 1: 1, 2: 2, 3: 0, 4: 1, 5: 2, 6: 0, 7: 1, 8: 2, 9: 0, 10: 1, 11: 2}
     mod = _modality_map.get(lagna_sign, 0)
-    if mod == 0:    # movable → 11th house
+    if mod == 0:  # movable → 11th house
         badhaka_house = 11
     elif mod == 1:  # fixed → 9th house
         badhaka_house = 9
-    else:           # dual → 7th house
+    else:  # dual → 7th house
         badhaka_house = 7
 
     # ── Trigger 1: Sun-Node conjunction ──
@@ -481,7 +516,7 @@ def detect_pitru_dosha(
         involved.add("MOON")
 
     # ── Sub-type: Brahma / Sarpa Shrapa ──
-    if (_conjunct(jup_lon, mars_lon) and rahu_h == 1 and fifth_lord_h in {6, 8, 12}):
+    if _conjunct(jup_lon, mars_lon) and rahu_h == 1 and fifth_lord_h in {6, 8, 12}:
         sub_types.append("Brahma/Sarpa Shrapa (Jupiter-Mars + Rahu in 1 + 5L in dusthana)")
         involved.update(["JUPITER", "MARS", "RAHU", fifth_lord])
         severity += 1
@@ -509,13 +544,13 @@ def detect_pitru_dosha(
         remedial = "Pitru Dosha present — Shradh rituals, Tripindi Shraddha advised."
 
     return {
-        "is_present":       is_present,
-        "severity":         severity,
-        "sub_types":        sub_types,
-        "triggers":         triggers,
+        "is_present": is_present,
+        "severity": severity,
+        "sub_types": sub_types,
+        "triggers": triggers,
         "planets_involved": sorted(involved),
-        "remedial_note":    remedial,
-        "badhaka_house":    badhaka_house,
+        "remedial_note": remedial,
+        "badhaka_house": badhaka_house,
     }
 
 
@@ -525,17 +560,17 @@ def detect_pitru_dosha(
 
 # (direct_orb, retrograde_orb, can_be_combust_while_retro)
 _COMBUSTION_TABLE: Dict[str, Tuple[float, float, bool]] = {
-    "MOON":    (12.0, 12.0, True),
-    "MARS":    (17.0, 17.0, False),   # Outer planet: geometrically impossible when Rx
-    "MERCURY": (14.0, 12.0, True),    # Inner planet: tighter orb when Rx
-    "JUPITER": (11.0, 11.0, False),   # Outer planet: impossible when Rx
-    "VENUS":   (10.0,  8.0, True),    # Inner planet: tighter orb when Rx
-    "SATURN":  (15.0, 15.0, False),   # Outer planet: impossible when Rx
+    "MOON": (12.0, 12.0, True),
+    "MARS": (17.0, 17.0, False),  # Outer planet: geometrically impossible when Rx
+    "MERCURY": (14.0, 12.0, True),  # Inner planet: tighter orb when Rx
+    "JUPITER": (11.0, 11.0, False),  # Outer planet: impossible when Rx
+    "VENUS": (10.0, 8.0, True),  # Inner planet: tighter orb when Rx
+    "SATURN": (15.0, 15.0, False),  # Outer planet: impossible when Rx
 }
 
 # Strength multipliers
-_COMBUST_STRENGTH_DIRECT = 0.25     # Severe loss
-_COMBUST_STRENGTH_RETRO  = 0.50     # Partial — retrograde combust less weakened
+_COMBUST_STRENGTH_DIRECT = 0.25  # Severe loss
+_COMBUST_STRENGTH_RETRO = 0.50  # Partial — retrograde combust less weakened
 
 
 def compute_combustion(
@@ -615,16 +650,23 @@ def compute_combustion(
 # Junction centres and severity weights
 _GANDANTA_JUNCTIONS = [
     # (junction_degree, water_range_start, fire_range_end, label, base_weight)
-    (120.0, 116.667, 123.333, "Ashlesha-Magha", 1.0),     # Cancer→Leo
-    (240.0, 236.667, 243.333, "Jyeshtha-Moola", 1.2),     # Scorpio→Sag (worst)
-    (0.0,   356.667, 3.333,   "Revati-Ashwini", 0.8),     # Pisces→Aries (mildest)
+    (120.0, 116.667, 123.333, "Ashlesha-Magha", 1.0),  # Cancer→Leo
+    (240.0, 236.667, 243.333, "Jyeshtha-Moola", 1.2),  # Scorpio→Sag (worst)
+    (0.0, 356.667, 3.333, "Revati-Ashwini", 0.8),  # Pisces→Aries (mildest)
 ]
 
 # Planet identity weight (Moon highest = 1.0, Sun = 0.8, Lagna = 0.7, others = 0.5)
 _GANDANTA_PLANET_WEIGHT = {
-    "MOON": 1.0, "SUN": 0.8, "LAGNA": 0.7,
-    "MARS": 0.5, "MERCURY": 0.5, "JUPITER": 0.5, "VENUS": 0.5, "SATURN": 0.5,
-    "RAHU": 0.4, "KETU": 0.4,
+    "MOON": 1.0,
+    "SUN": 0.8,
+    "LAGNA": 0.7,
+    "MARS": 0.5,
+    "MERCURY": 0.5,
+    "JUPITER": 0.5,
+    "VENUS": 0.5,
+    "SATURN": 0.5,
+    "RAHU": 0.4,
+    "KETU": 0.4,
 }
 
 
@@ -652,14 +694,14 @@ def compute_gandanta_detailed(
     """
     lon = longitude % 360
 
-    for (junction, ws, fe, label, base_w) in _GANDANTA_JUNCTIONS:
+    for junction, ws, fe, label, base_w in _GANDANTA_JUNCTIONS:
         # Check if longitude is in this Gandanta zone
         if label == "Revati-Ashwini":
-            in_zone = (lon >= 356.667 or lon <= 3.333)
+            in_zone = lon >= 356.667 or lon <= 3.333
             if in_zone:
                 dist = min(abs(lon - 360.0), abs(lon - 0.0))
         else:
-            in_zone = (ws <= lon <= fe)
+            in_zone = ws <= lon <= fe
             if in_zone:
                 dist = abs(lon - junction)
 
@@ -695,9 +737,9 @@ def compute_gandanta_detailed(
         if navamsha_sign is not None:
             # Boundary signs for each junction
             boundary_signs_map = {
-                "Ashlesha-Magha":  {3, 4},     # Cancer, Leo
-                "Jyeshtha-Moola":  {7, 8},     # Scorpio, Sagittarius
-                "Revati-Ashwini":  {11, 0},    # Pisces, Aries
+                "Ashlesha-Magha": {3, 4},  # Cancer, Leo
+                "Jyeshtha-Moola": {7, 8},  # Scorpio, Sagittarius
+                "Revati-Ashwini": {11, 0},  # Pisces, Aries
             }
             boundary = boundary_signs_map.get(label, set())
             if navamsha_sign in boundary:
@@ -706,34 +748,36 @@ def compute_gandanta_detailed(
 
         d9_factor = 10.0 * (d9_multiplier - 1.0) * 0.15  # 0 or ~0.75
 
-        weighted_severity = round(min(10.0, (degree_factor + planet_factor + d9_factor) * base_w), 1)
+        weighted_severity = round(
+            min(10.0, (degree_factor + planet_factor + d9_factor) * base_w), 1
+        )
 
         return {
-            "in_gandanta":        True,
-            "severity_10":        weighted_severity,
-            "base_severity":      base_severity,
-            "tier":               tier,
-            "tier_label":         tier_label,
-            "zone_label":         label,
+            "in_gandanta": True,
+            "severity_10": weighted_severity,
+            "base_severity": base_severity,
+            "tier": tier,
+            "tier_label": tier_label,
+            "zone_label": label,
             "distance_from_junction": round(dist, 4),
-            "planet":             planet_name,
-            "planet_weight":      planet_w,
-            "d9_multiplier":      d9_multiplier,
-            "base_zone_weight":   base_w,
+            "planet": planet_name,
+            "planet_weight": planet_w,
+            "d9_multiplier": d9_multiplier,
+            "base_zone_weight": base_w,
         }
 
     return {
-        "in_gandanta":        False,
-        "severity_10":        0.0,
-        "base_severity":      0,
-        "tier":               0,
-        "tier_label":         "",
-        "zone_label":         "",
+        "in_gandanta": False,
+        "severity_10": 0.0,
+        "base_severity": 0,
+        "tier": 0,
+        "tier_label": "",
+        "zone_label": "",
         "distance_from_junction": 0.0,
-        "planet":             planet_name,
-        "planet_weight":      0.0,
-        "d9_multiplier":      1.0,
-        "base_zone_weight":   0.0,
+        "planet": planet_name,
+        "planet_weight": 0.0,
+        "d9_multiplier": 1.0,
+        "base_zone_weight": 0.0,
     }
 
 
@@ -743,24 +787,60 @@ def compute_gandanta_detailed(
 
 # ── 6.1 Graha Shanti Japa Counts ──
 _GRAHA_SHANTI_JAPA: Dict[str, Dict[str, Any]] = {
-    "SUN":     {"base_japa": 7000,  "kali_yuga_multiplier": 4, "total": 28000,
-                "danger_trigger": "Sun in 6/8/12 or Sun conjunct Rahu/Ketu"},
-    "MOON":    {"base_japa": 11000, "kali_yuga_multiplier": 4, "total": 44000,
-                "danger_trigger": "Moon conjunct Rahu/Ketu (Chandra Grahan within orb)"},
-    "MARS":    {"base_japa": 10000, "kali_yuga_multiplier": 4, "total": 40000,
-                "danger_trigger": "Mars in Badhakasthana or conjunct Saturn/Rahu"},
-    "MERCURY": {"base_japa": 9000,  "kali_yuga_multiplier": 4, "total": 36000,
-                "danger_trigger": "Mercury in Gandanta or combust"},
-    "JUPITER": {"base_japa": 19000, "kali_yuga_multiplier": 4, "total": 76000,
-                "danger_trigger": "Jupiter debilitated or afflicted by Rahu (Chandal)"},
-    "VENUS":   {"base_japa": 16000, "kali_yuga_multiplier": 4, "total": 64000,
-                "danger_trigger": "Venus combust or in 6/8 from Lagna"},
-    "SATURN":  {"base_japa": 23000, "kali_yuga_multiplier": 4, "total": 92000,
-                "danger_trigger": "Saturn transit over natal Moon (Sade Sati) or in 8th"},
-    "RAHU":    {"base_japa": 18000, "kali_yuga_multiplier": 4, "total": 72000,
-                "danger_trigger": "Rahu transiting 8th/9th or conjunct Sun/Moon"},
-    "KETU":    {"base_japa": 17000, "kali_yuga_multiplier": 4, "total": 68000,
-                "danger_trigger": "Ketu transiting Lagna/8th or conjunct Mars"},
+    "SUN": {
+        "base_japa": 7000,
+        "kali_yuga_multiplier": 4,
+        "total": 28000,
+        "danger_trigger": "Sun in 6/8/12 or Sun conjunct Rahu/Ketu",
+    },
+    "MOON": {
+        "base_japa": 11000,
+        "kali_yuga_multiplier": 4,
+        "total": 44000,
+        "danger_trigger": "Moon conjunct Rahu/Ketu (Chandra Grahan within orb)",
+    },
+    "MARS": {
+        "base_japa": 10000,
+        "kali_yuga_multiplier": 4,
+        "total": 40000,
+        "danger_trigger": "Mars in Badhakasthana or conjunct Saturn/Rahu",
+    },
+    "MERCURY": {
+        "base_japa": 9000,
+        "kali_yuga_multiplier": 4,
+        "total": 36000,
+        "danger_trigger": "Mercury in Gandanta or combust",
+    },
+    "JUPITER": {
+        "base_japa": 19000,
+        "kali_yuga_multiplier": 4,
+        "total": 76000,
+        "danger_trigger": "Jupiter debilitated or afflicted by Rahu (Chandal)",
+    },
+    "VENUS": {
+        "base_japa": 16000,
+        "kali_yuga_multiplier": 4,
+        "total": 64000,
+        "danger_trigger": "Venus combust or in 6/8 from Lagna",
+    },
+    "SATURN": {
+        "base_japa": 23000,
+        "kali_yuga_multiplier": 4,
+        "total": 92000,
+        "danger_trigger": "Saturn transit over natal Moon (Sade Sati) or in 8th",
+    },
+    "RAHU": {
+        "base_japa": 18000,
+        "kali_yuga_multiplier": 4,
+        "total": 72000,
+        "danger_trigger": "Rahu transiting 8th/9th or conjunct Sun/Moon",
+    },
+    "KETU": {
+        "base_japa": 17000,
+        "kali_yuga_multiplier": 4,
+        "total": 68000,
+        "danger_trigger": "Ketu transiting Lagna/8th or conjunct Mars",
+    },
 }
 
 
@@ -790,16 +870,24 @@ def compute_agni_vasa(tithi_number: int, weekday: int) -> Dict[str, Any]:
     if result == 0:
         return {"agni_location": "Earth (Prithvi)", "is_permitted": True, "warning": ""}
     elif result == 1:
-        return {"agni_location": "Sky (Akasha)", "is_permitted": False,
-                "warning": "Fire in Sky — ritual execution risks loss of wealth"}
+        return {
+            "agni_location": "Sky (Akasha)",
+            "is_permitted": False,
+            "warning": "Fire in Sky — ritual execution risks loss of wealth",
+        }
     else:
-        return {"agni_location": "Underworld (Patala)", "is_permitted": False,
-                "warning": "Fire in Underworld — ritual execution risks physical danger"}
+        return {
+            "agni_location": "Underworld (Patala)",
+            "is_permitted": False,
+            "warning": "Fire in Underworld — ritual execution risks physical danger",
+        }
 
 
 # ── 6.3 Ashtamangala Prashna (Kerala) ──
 def compute_ashtamangala_number(
-    left_pile: int, center_pile: int, right_pile: int,
+    left_pile: int,
+    center_pile: int,
+    right_pile: int,
 ) -> Dict[str, Any]:
     """
     Compute Ashtamangala Prashna result from 3 shell piles.
@@ -812,8 +900,16 @@ def compute_ashtamangala_number(
     Returns:
         {"past": dict, "present": dict, "future": dict, "array": list}
     """
-    _PLANET_MAP = {1: "SUN", 2: "MOON", 3: "MARS", 4: "MERCURY",
-                   5: "JUPITER", 6: "VENUS", 7: "SATURN", 8: "RAHU"}
+    _PLANET_MAP = {
+        1: "SUN",
+        2: "MOON",
+        3: "MARS",
+        4: "MERCURY",
+        5: "JUPITER",
+        6: "VENUS",
+        7: "SATURN",
+        8: "RAHU",
+    }
 
     def _parse(pile: int) -> Dict:
         r = pile % 8
@@ -823,15 +919,15 @@ def compute_ashtamangala_number(
         quality = "AUSPICIOUS" if r % 2 == 1 else "INAUSPICIOUS"
         return {"remainder": r, "planet": planet, "quality": quality}
 
-    past    = _parse(left_pile)
+    past = _parse(left_pile)
     present = _parse(center_pile)
-    future  = _parse(right_pile)
+    future = _parse(right_pile)
 
     return {
-        "past":    past,
+        "past": past,
         "present": present,
-        "future":  future,
-        "array":   [past["remainder"], present["remainder"], future["remainder"]],
+        "future": future,
+        "array": [past["remainder"], present["remainder"], future["remainder"]],
         "total_shells": left_pile + center_pile + right_pile,
     }
 
@@ -841,8 +937,16 @@ def compute_tambula_lagna(betel_leaves: int) -> Dict[str, Any]:
     Compute Tambula Lagna from offered betel leaves.
     Formula: X = betel_leaves / 3; result = X mod 7 (1=Sun ... 7=Saturn)
     """
-    _WEEKDAY_PLANETS = {1: "SUN", 2: "MOON", 3: "MARS", 4: "MERCURY",
-                        5: "JUPITER", 6: "VENUS", 7: "SATURN", 0: "SATURN"}
+    _WEEKDAY_PLANETS = {
+        1: "SUN",
+        2: "MOON",
+        3: "MARS",
+        4: "MERCURY",
+        5: "JUPITER",
+        6: "VENUS",
+        7: "SATURN",
+        0: "SATURN",
+    }
     x = betel_leaves / 3.0
     idx = int(x) % 7
     if idx == 0:
@@ -852,7 +956,9 @@ def compute_tambula_lagna(betel_leaves: int) -> Dict[str, Any]:
 
 
 def compute_trisphutam(
-    udaya_lagna_lon: float, moon_lon: float, gulika_lon: float,
+    udaya_lagna_lon: float,
+    moon_lon: float,
+    gulika_lon: float,
 ) -> Dict[str, Any]:
     """
     Compute Trisphutam = Lagna + Moon + Gulika longitudes.
@@ -883,16 +989,25 @@ def compute_trisphutam(
 # Water signs (Cn/Sc/Pi): navamsha 1,3 → 0°00'-3°20', 6°40'-10°00'
 
 _PUSHKARA_NAVAMSHA_BY_ELEMENT = {
-    "fire":  [7, 9],   # navamsha indices (1-based)
+    "fire": [7, 9],  # navamsha indices (1-based)
     "earth": [1, 3],
-    "air":   [7, 9],
+    "air": [7, 9],
     "water": [1, 3],
 }
 
 _SIGN_ELEMENT = {
-    0: "fire", 1: "earth", 2: "air", 3: "water",
-    4: "fire", 5: "earth", 6: "air", 7: "water",
-    8: "fire", 9: "earth", 10: "air", 11: "water",
+    0: "fire",
+    1: "earth",
+    2: "air",
+    3: "water",
+    4: "fire",
+    5: "earth",
+    6: "air",
+    7: "water",
+    8: "fire",
+    9: "earth",
+    10: "air",
+    11: "water",
 }
 
 
@@ -939,6 +1054,7 @@ def is_pushkara_bhaga(longitude: float, orb: float = 1.0) -> Dict[str, Any]:
 
 
 # ── 6.5 Abhijit Nakshatra check ──
+
 
 def is_abhijit_nakshatra(longitude: float) -> Dict[str, Any]:
     """

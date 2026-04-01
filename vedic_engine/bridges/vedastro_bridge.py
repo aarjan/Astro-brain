@@ -3,13 +3,13 @@ VedAstro Bridge — wraps VedAstro Python library.
 VedAstro calls their remote API (needs internet).
 If unavailable, all functions return None gracefully.
 """
+
 from __future__ import annotations
 
 import json
 import os
 import subprocess
 from typing import Any, Dict, List, Optional, Tuple
-
 
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _VEDASTRO_PYTHON = os.path.join(_ROOT_DIR, "vedastro_isolated", ".venv", "Scripts", "python.exe")
@@ -35,7 +35,7 @@ def _extract_json(stdout: str) -> Optional[Any]:
     start_idx = stdout.find(_JSON_START)
     end_idx = stdout.rfind(_JSON_END)
     if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
-        payload = stdout[start_idx + len(_JSON_START):end_idx].strip()
+        payload = stdout[start_idx + len(_JSON_START) : end_idx].strip()
         if payload:
             try:
                 return json.loads(payload)
@@ -84,7 +84,9 @@ def _safe_call(script: str, timeout: int = 120) -> Optional[Any]:
     return _extract_json(proc.stdout)
 
 
-def _build_init_code(lat: float, lon: float, location_name: str, datetime_str: str, tz_str: str) -> str:
+def _build_init_code(
+    lat: float, lon: float, location_name: str, datetime_str: str, tz_str: str
+) -> str:
     """Build common VedAstro setup script body, defining `geo` and `bt`."""
     return (
         "from vedastro import *\n"

@@ -17,40 +17,41 @@ Key differences from the existing gochar (house-from-Moon) layer:
 This is the "Western-meets-Vedic" longitude aspect layer wired on top of
 the existing Vedic gochar system.
 """
-from __future__ import annotations
-from typing import Dict, List, Tuple
 
+from __future__ import annotations
+
+from typing import Dict, List, Tuple
 
 # ─── Aspect definitions ────────────────────────────────────────────────────────
 
 MAJOR_ASPECTS: Dict[int, str] = {
-    0:   "Conjunction",
-    60:  "Sextile",
-    90:  "Square",
+    0: "Conjunction",
+    60: "Sextile",
+    90: "Square",
     120: "Trine",
     180: "Opposition",
 }
 
 # Benefic(+1) or Malefic(−1) tendency of the aspect angle itself
 ASPECT_POLARITY: Dict[int, int] = {
-    0:   0,    # conjunction – evaluated via planet nature
-    60:  1,
-    90:  -1,
+    0: 0,  # conjunction – evaluated via planet nature
+    60: 1,
+    90: -1,
     120: 1,
     180: -1,
 }
 
 # Orb radius per transiting planet (degrees) — traditional table
 ORB_TABLE: Dict[str, float] = {
-    "SUN":     8.0,
-    "MOON":    8.0,
-    "MARS":    7.0,
+    "SUN": 8.0,
+    "MOON": 8.0,
+    "MARS": 7.0,
     "JUPITER": 7.0,
-    "SATURN":  7.0,
-    "VENUS":   6.0,
+    "SATURN": 7.0,
+    "VENUS": 6.0,
     "MERCURY": 6.0,
-    "RAHU":    5.0,
-    "KETU":    5.0,
+    "RAHU": 5.0,
+    "KETU": 5.0,
 }
 
 # Natural benefics → conjunction treated as benefic
@@ -59,19 +60,20 @@ NATURAL_MALEFIC = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
 
 # Mean motion deg/day — used to decide applying vs separating
 MEAN_SPEED: Dict[str, float] = {
-    "SUN":     0.9856,
-    "MOON":    13.1764,
-    "MARS":    0.5240,
+    "SUN": 0.9856,
+    "MOON": 13.1764,
+    "MARS": 0.5240,
     "MERCURY": 1.3833,
     "JUPITER": 0.0831,
-    "VENUS":   1.2022,
-    "SATURN":  0.0335,
-    "RAHU":    -0.0529,
-    "KETU":    -0.0529,
+    "VENUS": 1.2022,
+    "SATURN": 0.0335,
+    "RAHU": -0.0529,
+    "KETU": -0.0529,
 }
 
 
 # ─── Geometry helpers ──────────────────────────────────────────────────────────
+
 
 def _separation(lon_a: float, lon_b: float) -> float:
     """Minimal arc (0–180) between two ecliptic longitudes."""
@@ -89,20 +91,21 @@ def _is_applying(
     True when the transit planet is GETTING CLOSER to the exact aspect.
     Simulate position 2 hours ahead and compare orb.
     """
-    step = transit_speed * (2.0 / 24.0)          # 2-hour step in degrees
+    step = transit_speed * (2.0 / 24.0)  # 2-hour step in degrees
     next_lon = (transit_lon + step) % 360.0
     curr_orb = abs(_separation(transit_lon, natal_lon) - aspect_angle)
-    next_orb = abs(_separation(next_lon,    natal_lon) - aspect_angle)
+    next_orb = abs(_separation(next_lon, natal_lon) - aspect_angle)
     return next_orb < curr_orb
 
 
 # ─── Main computation ──────────────────────────────────────────────────────────
 
+
 def compute_transit_aspects(
     transit_positions: Dict[str, float],
-    natal_positions:   Dict[str, float],
-    transit_speeds:    Dict[str, float] | None = None,
-    natal_shadbala:    Dict[str, float] | None = None,
+    natal_positions: Dict[str, float],
+    transit_speeds: Dict[str, float] | None = None,
+    natal_shadbala: Dict[str, float] | None = None,
 ) -> Dict[str, dict]:
     """
     Compute all transit-to-natal major aspects with continuous orb weighting.
@@ -144,8 +147,8 @@ def compute_transit_aspects(
     _SLOW_PLANETS = {"SATURN", "JUPITER", "RAHU", "KETU", "MARS"}
 
     for t_planet, t_lon in transit_positions.items():
-        max_orb   = ORB_TABLE.get(t_planet, 6.0)
-        t_speed   = speeds.get(t_planet, MEAN_SPEED.get(t_planet, 1.0))
+        max_orb = ORB_TABLE.get(t_planet, 6.0)
+        t_speed = speeds.get(t_planet, MEAN_SPEED.get(t_planet, 1.0))
         is_benefic_planet = t_planet in NATURAL_BENEFIC
 
         # ── Stationing detection (Research §4): velocity near zero ───────
@@ -218,18 +221,20 @@ def compute_transit_aspects(
                     polarity = 1 if is_benefic_planet else -1
 
                 nature = "benefic" if polarity > 0 else "malefic"
-                aspects_found.append({
-                    "natal_planet":          n_planet,
-                    "aspect":                asp_name,
-                    "aspect_angle":          asp_angle,
-                    "orb":                   round(orb_diff, 2),
-                    "strength":              round(strength, 3),
-                    "applying":              applying,
-                    "nature":                nature,
-                    "partile":               _is_partile,
-                    "stationing":            _is_stationing,
-                    "nakshatra_pada_overlap": _pada_overlap,
-                })
+                aspects_found.append(
+                    {
+                        "natal_planet": n_planet,
+                        "aspect": asp_name,
+                        "aspect_angle": asp_angle,
+                        "orb": round(orb_diff, 2),
+                        "strength": round(strength, 3),
+                        "applying": applying,
+                        "nature": nature,
+                        "partile": _is_partile,
+                        "stationing": _is_stationing,
+                        "nakshatra_pada_overlap": _pada_overlap,
+                    }
+                )
                 if polarity > 0:
                     total_benefic += strength
                 else:
@@ -239,12 +244,12 @@ def compute_transit_aspects(
         aspects_found.sort(key=lambda x: x["orb"])
 
         results[t_planet] = {
-            "aspects":          aspects_found,
-            "benefic_score":    round(total_benefic, 3),
-            "malefic_score":    round(total_malefic, 3),
+            "aspects": aspects_found,
+            "benefic_score": round(total_benefic, 3),
+            "malefic_score": round(total_malefic, 3),
             "net_aspect_score": round(total_benefic - total_malefic, 3),
-            "stationing":       _is_stationing,
-            "station_mult":     round(_station_mult, 2) if _is_stationing else None,
+            "stationing": _is_stationing,
+            "station_mult": round(_station_mult, 2) if _is_stationing else None,
         }
 
     return results

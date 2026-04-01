@@ -27,10 +27,11 @@ Usage:
         get_transit_positions_swe,
     )
 """
+
 from __future__ import annotations
 
-import math
 import logging
+import math
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -40,6 +41,7 @@ logger = logging.getLogger(__name__)
 
 try:
     import swisseph as swe
+
     _SWE_AVAILABLE = True
 except ImportError:
     _SWE_AVAILABLE = False
@@ -49,14 +51,14 @@ except ImportError:
 
 # Planet ID mapping (pyswisseph constants)
 _SWE_PLANETS = {
-    "SUN":     0,   # swe.SUN
-    "MOON":    1,   # swe.MOON
-    "MERCURY": 2,   # swe.MERCURY
-    "VENUS":   3,   # swe.VENUS
-    "MARS":    4,   # swe.MARS
-    "JUPITER": 5,   # swe.JUPITER
-    "SATURN":  6,   # swe.SATURN
-    "RAHU":   10,   # swe.MEAN_NODE (mean lunar node)
+    "SUN": 0,  # swe.SUN
+    "MOON": 1,  # swe.MOON
+    "MERCURY": 2,  # swe.MERCURY
+    "VENUS": 3,  # swe.VENUS
+    "MARS": 4,  # swe.MARS
+    "JUPITER": 5,  # swe.JUPITER
+    "SATURN": 6,  # swe.SATURN
+    "RAHU": 10,  # swe.MEAN_NODE (mean lunar node)
 }
 
 # For True Node (oscillating Rahu) — more precise but jittery
@@ -67,44 +69,103 @@ PLANET_ORDER = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN", 
 # Nakshatra data
 NAKSHATRA_SPAN = 360.0 / 27.0  # 13.333...°
 NAKSHATRA_NAMES = [
-    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
-    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni",
-    "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha",
-    "Moola", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishtha",
-    "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati",
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashira",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyeshtha",
+    "Moola",
+    "Purva Ashadha",
+    "Uttara Ashadha",
+    "Shravana",
+    "Dhanishtha",
+    "Shatabhisha",
+    "Purva Bhadrapada",
+    "Uttara Bhadrapada",
+    "Revati",
 ]
 NAKSHATRA_LORDS = [
-    "KETU", "VENUS", "SUN", "MOON", "MARS", "RAHU",
-    "JUPITER", "SATURN", "MERCURY", "KETU", "VENUS", "SUN",
-    "MOON", "MARS", "RAHU", "JUPITER", "SATURN", "MERCURY",
-    "KETU", "VENUS", "SUN", "MOON", "MARS", "RAHU",
-    "JUPITER", "SATURN", "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
 ]
 
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Combustion orbs (degrees from Sun) — BPHS / Surya Siddhanta
 COMBUSTION_ORBS = {
-    "MOON": 12.0, "MARS": 17.0, "MERCURY": 14.0,  # 12° when retrograde
-    "JUPITER": 11.0, "VENUS": 10.0, "SATURN": 15.0,
+    "MOON": 12.0,
+    "MARS": 17.0,
+    "MERCURY": 14.0,  # 12° when retrograde
+    "JUPITER": 11.0,
+    "VENUS": 10.0,
+    "SATURN": 15.0,
 }
 
 # House system codes for swe.houses_ex
 HOUSE_SYSTEMS = {
-    "placidus":   b'P',
-    "whole_sign": b'W',
-    "equal":      b'E',
-    "koch":       b'K',
-    "sripathi":   b'P',  # Sripathi ≈ Placidus in classical Indian usage
-    "campanus":   b'C',
-    "porphyry":   b'O',
+    "placidus": b"P",
+    "whole_sign": b"W",
+    "equal": b"E",
+    "koch": b"K",
+    "sripathi": b"P",  # Sripathi ≈ Placidus in classical Indian usage
+    "campanus": b"C",
+    "porphyry": b"O",
 }
 
 
 # ─── Initialization ──────────────────────────────────────────────────────────
+
 
 def _init_swe(ayanamsa: str = "lahiri", ephe_path: Optional[str] = None):
     """Initialize Swiss Ephemeris with Lahiri ayanamsa."""
@@ -118,10 +179,10 @@ def _init_swe(ayanamsa: str = "lahiri", ephe_path: Optional[str] = None):
 
     # Ayanamsa selection
     ayan_map = {
-        "lahiri":      swe.SIDM_LAHIRI,
-        "raman":       swe.SIDM_RAMAN,
+        "lahiri": swe.SIDM_LAHIRI,
+        "raman": swe.SIDM_RAMAN,
         "krishnamurti": swe.SIDM_KRISHNAMURTI,
-        "kp":          swe.SIDM_KRISHNAMURTI,
+        "kp": swe.SIDM_KRISHNAMURTI,
         "fagan_bradley": swe.SIDM_FAGAN_BRADLEY,
         "true_chitra": swe.SIDM_TRUE_CITRA,
     }
@@ -138,6 +199,7 @@ def _datetime_to_jd(dt: datetime, tz_offset: float = 0.0) -> float:
 
 
 # ─── Core Position Computation ────────────────────────────────────────────────
+
 
 def compute_natal_positions(
     birth_dt: datetime,
@@ -187,31 +249,31 @@ def compute_natal_positions(
         result, ret_flag = swe.calc_ut(jd, swe_id)
         # result = (longitude, latitude, distance, speed_lon, speed_lat, speed_dist)
         tropical_lon = result[0]
-        ecl_lat      = result[1]
-        distance_au  = result[2]
-        speed        = result[3]  # deg/day
+        ecl_lat = result[1]
+        distance_au = result[2]
+        speed = result[3]  # deg/day
 
         sidereal_lon = (tropical_lon - ayanamsa_value) % 360.0
-        sign_idx     = int(sidereal_lon / 30.0) % 12
-        deg_in_sign  = sidereal_lon % 30.0
-        nak_idx      = int(sidereal_lon / NAKSHATRA_SPAN) % 27
-        pos_in_nak   = sidereal_lon % NAKSHATRA_SPAN
-        pada         = min(int(pos_in_nak / (NAKSHATRA_SPAN / 4.0)) + 1, 4)
+        sign_idx = int(sidereal_lon / 30.0) % 12
+        deg_in_sign = sidereal_lon % 30.0
+        nak_idx = int(sidereal_lon / NAKSHATRA_SPAN) % 27
+        pos_in_nak = sidereal_lon % NAKSHATRA_SPAN
+        pada = min(int(pos_in_nak / (NAKSHATRA_SPAN / 4.0)) + 1, 4)
 
         positions[planet_name] = {
-            "longitude":       round(sidereal_lon, 6),
-            "tropical_lon":    round(tropical_lon, 6),
-            "sign_index":      sign_idx,
-            "sign_name":       SIGN_NAMES[sign_idx],
-            "degree_in_sign":  round(deg_in_sign, 4),
+            "longitude": round(sidereal_lon, 6),
+            "tropical_lon": round(tropical_lon, 6),
+            "sign_index": sign_idx,
+            "sign_name": SIGN_NAMES[sign_idx],
+            "degree_in_sign": round(deg_in_sign, 4),
             "nakshatra_index": nak_idx,
-            "nakshatra_name":  NAKSHATRA_NAMES[nak_idx],
-            "nakshatra_lord":  NAKSHATRA_LORDS[nak_idx],
-            "pada":            pada,
-            "speed":           round(speed, 6),
-            "is_retrograde":   speed < 0,
-            "latitude":        round(ecl_lat, 4),
-            "distance_au":     round(distance_au, 6),
+            "nakshatra_name": NAKSHATRA_NAMES[nak_idx],
+            "nakshatra_lord": NAKSHATRA_LORDS[nak_idx],
+            "pada": pada,
+            "speed": round(speed, 6),
+            "is_retrograde": speed < 0,
+            "latitude": round(ecl_lat, 4),
+            "distance_au": round(distance_au, 6),
         }
 
     # Ketu = 180° from Rahu
@@ -219,25 +281,25 @@ def compute_natal_positions(
         rahu = positions["RAHU"]
         ketu_sid = (rahu["longitude"] + 180.0) % 360.0
         ketu_sign = int(ketu_sid / 30.0) % 12
-        ketu_deg  = ketu_sid % 30.0
-        ketu_nak  = int(ketu_sid / NAKSHATRA_SPAN) % 27
-        ketu_pos  = ketu_sid % NAKSHATRA_SPAN
+        ketu_deg = ketu_sid % 30.0
+        ketu_nak = int(ketu_sid / NAKSHATRA_SPAN) % 27
+        ketu_pos = ketu_sid % NAKSHATRA_SPAN
         ketu_pada = min(int(ketu_pos / (NAKSHATRA_SPAN / 4.0)) + 1, 4)
 
         positions["KETU"] = {
-            "longitude":       round(ketu_sid, 6),
-            "tropical_lon":    round((rahu["tropical_lon"] + 180.0) % 360.0, 6),
-            "sign_index":      ketu_sign,
-            "sign_name":       SIGN_NAMES[ketu_sign],
-            "degree_in_sign":  round(ketu_deg, 4),
+            "longitude": round(ketu_sid, 6),
+            "tropical_lon": round((rahu["tropical_lon"] + 180.0) % 360.0, 6),
+            "sign_index": ketu_sign,
+            "sign_name": SIGN_NAMES[ketu_sign],
+            "degree_in_sign": round(ketu_deg, 4),
             "nakshatra_index": ketu_nak,
-            "nakshatra_name":  NAKSHATRA_NAMES[ketu_nak],
-            "nakshatra_lord":  NAKSHATRA_LORDS[ketu_nak],
-            "pada":            ketu_pada,
-            "speed":           rahu["speed"],  # same magnitude
-            "is_retrograde":   True,  # Ketu always retrograde
-            "latitude":        0.0,
-            "distance_au":     rahu["distance_au"],
+            "nakshatra_name": NAKSHATRA_NAMES[ketu_nak],
+            "nakshatra_lord": NAKSHATRA_LORDS[ketu_nak],
+            "pada": ketu_pada,
+            "speed": rahu["speed"],  # same magnitude
+            "is_retrograde": True,  # Ketu always retrograde
+            "latitude": 0.0,
+            "distance_au": rahu["distance_au"],
         }
 
     # ── Combustion check ──────────────────────────────────────────────────
@@ -258,6 +320,7 @@ def compute_natal_positions(
 
 
 # ─── House Cusp Computation ──────────────────────────────────────────────────
+
 
 def compute_house_cusps(
     birth_dt: datetime,
@@ -287,7 +350,7 @@ def compute_house_cusps(
     jd = _datetime_to_jd(birth_dt, tz_offset)
     ayanamsa_value = swe.get_ayanamsa(jd)
 
-    hsys = HOUSE_SYSTEMS.get(house_system.lower(), b'P')
+    hsys = HOUSE_SYSTEMS.get(house_system.lower(), b"P")
 
     cusps_trop, angles_trop = swe.houses(jd, latitude, longitude, hsys)
     # cusps_trop: tuple of 12 tropical longitudes (house 1-12)
@@ -295,28 +358,29 @@ def compute_house_cusps(
 
     # Convert to sidereal
     cusps_sid = [round((c - ayanamsa_value) % 360.0, 4) for c in cusps_trop]
-    asc_sid   = (angles_trop[0] - ayanamsa_value) % 360.0
-    mc_sid    = (angles_trop[1] - ayanamsa_value) % 360.0
-    armc_sid  = angles_trop[2]  # ARMC doesn't need ayanamsa correction
-    vertex    = (angles_trop[3] - ayanamsa_value) % 360.0
+    asc_sid = (angles_trop[0] - ayanamsa_value) % 360.0
+    mc_sid = (angles_trop[1] - ayanamsa_value) % 360.0
+    armc_sid = angles_trop[2]  # ARMC doesn't need ayanamsa correction
+    vertex = (angles_trop[3] - ayanamsa_value) % 360.0
 
     lagna_sign = int(asc_sid / 30.0) % 12
 
     return {
-        "cusps":          cusps_sid,
-        "ascendant":      round(asc_sid, 4),
-        "mc":             round(mc_sid, 4),
-        "armc":           round(armc_sid, 4),
-        "vertex":         round(vertex, 4),
-        "lagna_sign":     lagna_sign,
+        "cusps": cusps_sid,
+        "ascendant": round(asc_sid, 4),
+        "mc": round(mc_sid, 4),
+        "armc": round(armc_sid, 4),
+        "vertex": round(vertex, 4),
+        "lagna_sign": lagna_sign,
         "lagna_sign_name": SIGN_NAMES[lagna_sign],
-        "lagna_degree":   round(asc_sid, 4),
+        "lagna_degree": round(asc_sid, 4),
         "ayanamsa_value": round(ayanamsa_value, 4),
-        "house_system":   house_system,
+        "house_system": house_system,
     }
 
 
 # ─── Full Chart Builder ─────────────────────────────────────────────────────
+
 
 def build_chart_from_birth_data(
     name: str,
@@ -366,37 +430,37 @@ def build_chart_from_birth_data(
         birth_dt, latitude, longitude, tz_offset, ayanamsa, house_system
     )
 
-    asc_lon  = house_data["ascendant"]
+    asc_lon = house_data["ascendant"]
     lagna_sign = house_data["lagna_sign"]
 
     # ── Build loader-compatible dict ───────────────────────────────────
     chart_dict: Dict[str, Any] = {
         "birth_info": {
-            "name":          name,
-            "date":          date_str,
-            "time":          time_str,
-            "place":         place,
-            "latitude":      latitude,
-            "longitude":     longitude,
-            "timezone":      tz_offset,
-            "ayanamsa":      house_data["ayanamsa_value"],
+            "name": name,
+            "date": date_str,
+            "time": time_str,
+            "place": place,
+            "latitude": latitude,
+            "longitude": longitude,
+            "timezone": tz_offset,
+            "ayanamsa": house_data["ayanamsa_value"],
             "ayanamsa_model": ayanamsa.capitalize(),
         },
         "lagna": {
-            "sign":    SIGN_NAMES[lagna_sign],
-            "degree":  asc_lon,   # absolute sidereal
+            "sign": SIGN_NAMES[lagna_sign],
+            "degree": asc_lon,  # absolute sidereal
         },
         "planets": {},
         "houses": {},
         "_swe_metadata": {
-            "house_system":   house_system,
+            "house_system": house_system,
             "ayanamsa_value": house_data["ayanamsa_value"],
             "ayanamsa_model": ayanamsa,
-            "mc":             house_data["mc"],
-            "armc":           house_data["armc"],
-            "vertex":         house_data["vertex"],
-            "use_true_node":  use_true_node,
-            "engine":         "pyswisseph",
+            "mc": house_data["mc"],
+            "armc": house_data["armc"],
+            "vertex": house_data["vertex"],
+            "use_true_node": use_true_node,
+            "engine": "pyswisseph",
         },
     }
 
@@ -407,21 +471,22 @@ def build_chart_from_birth_data(
             continue
         p = planet_positions[pname]
         chart_dict["planets"][pname] = {
-            "sign":            p["sign_name"],
-            "degree_in_sign":  p["degree_in_sign"],
-            "longitude":       p["longitude"],
-            "retrograde":      p["is_retrograde"],
-            "combust":         p.get("is_combust", False),
-            "speed":           p["speed"],
-            "nakshatra":       p["nakshatra_name"],
-            "nakshatra_lord":  p["nakshatra_lord"],
-            "pada":            p["pada"],
-            "latitude":        p.get("latitude", 0.0),
+            "sign": p["sign_name"],
+            "degree_in_sign": p["degree_in_sign"],
+            "longitude": p["longitude"],
+            "retrograde": p["is_retrograde"],
+            "combust": p.get("is_combust", False),
+            "speed": p["speed"],
+            "nakshatra": p["nakshatra_name"],
+            "nakshatra_lord": p["nakshatra_lord"],
+            "pada": p["pada"],
+            "latitude": p.get("latitude", 0.0),
         }
 
     # ── Houses ─────────────────────────────────────────────────────────
     cusps = house_data["cusps"]
     from vedic_engine.config import SIGN_LORDS, Sign
+
     for i in range(12):
         cusp_lon = cusps[i]
         sign_idx = int(cusp_lon / 30.0) % 12
@@ -430,16 +495,17 @@ def build_chart_from_birth_data(
         except (KeyError, ValueError):
             lord = ""
         chart_dict["houses"][str(i + 1)] = {
-            "house":     i + 1,
+            "house": i + 1,
             "longitude": cusp_lon,
-            "sign":      SIGN_NAMES[sign_idx],
-            "lord":      lord,
+            "sign": SIGN_NAMES[sign_idx],
+            "lord": lord,
         }
 
     return chart_dict
 
 
 # ─── Bhava Chalit Shift Detection ────────────────────────────────────────────
+
 
 def compute_chalit_shifts(
     planet_lons: Dict[str, float],
@@ -476,15 +542,18 @@ def compute_chalit_shifts(
                     break
 
         if rashi_house != chalit_house:
-            shifts.append({
-                "planet": pname,
-                "rashi_house": rashi_house,
-                "chalit_house": chalit_house,
-            })
+            shifts.append(
+                {
+                    "planet": pname,
+                    "rashi_house": rashi_house,
+                    "chalit_house": chalit_house,
+                }
+            )
     return shifts
 
 
 # ─── Transit Positions (enhanced) ────────────────────────────────────────────
+
 
 def get_transit_positions_swe(
     on_date: datetime,
@@ -497,8 +566,12 @@ def get_transit_positions_swe(
     """
     _init_swe(ayanamsa)
     # Treat naive datetime as UTC (standard astrological convention)
-    jd = swe.julday(on_date.year, on_date.month, on_date.day,
-                    on_date.hour + on_date.minute / 60.0 + on_date.second / 3600.0)
+    jd = swe.julday(
+        on_date.year,
+        on_date.month,
+        on_date.day,
+        on_date.hour + on_date.minute / 60.0 + on_date.second / 3600.0,
+    )
     ayanamsa_value = swe.get_ayanamsa(jd)
 
     positions: Dict[str, float] = {}
@@ -524,8 +597,7 @@ def get_transit_speeds_swe(
     Negative speed = retrograde.
     """
     _init_swe(ayanamsa)
-    jd = swe.julday(on_date.year, on_date.month, on_date.day,
-                    on_date.hour + on_date.minute / 60.0)
+    jd = swe.julday(on_date.year, on_date.month, on_date.day, on_date.hour + on_date.minute / 60.0)
 
     speeds: Dict[str, float] = {}
     for pname, swe_id in _SWE_PLANETS.items():
@@ -539,6 +611,7 @@ def get_transit_speeds_swe(
 
 
 # ─── Solar Return (Varshaphala) ──────────────────────────────────────────────
+
 
 def compute_solar_return(
     birth_dt: datetime,
@@ -586,8 +659,12 @@ def compute_solar_return(
     sr_tuple = swe.revjul(jd_search)  # (year, month, day, hour_decimal)
     sr_hour = sr_tuple[3]
     sr_dt = datetime(
-        int(sr_tuple[0]), int(sr_tuple[1]), int(sr_tuple[2]),
-        int(sr_hour), int((sr_hour % 1) * 60), int(((sr_hour * 60) % 1) * 60)
+        int(sr_tuple[0]),
+        int(sr_tuple[1]),
+        int(sr_tuple[2]),
+        int(sr_hour),
+        int((sr_hour % 1) * 60),
+        int(((sr_hour * 60) % 1) * 60),
     )
     # sr_dt is UTC; convert to local
     sr_local = sr_dt + timedelta(hours=tz_offset)
@@ -605,14 +682,15 @@ def compute_solar_return(
     )
 
     return {
-        "solar_return_utc":   sr_dt.isoformat(),
+        "solar_return_utc": sr_dt.isoformat(),
         "solar_return_local": sr_local.isoformat(),
         "natal_sun_tropical": round(natal_sun_trop, 6),
-        "chart":              chart,
+        "chart": chart,
     }
 
 
 # ─── Ayanamsa Query ─────────────────────────────────────────────────────────
+
 
 def get_ayanamsa(
     dt: datetime,
@@ -626,6 +704,7 @@ def get_ayanamsa(
 
 
 # ─── Utility: Planetary War Detection ───────────────────────────────────────
+
 
 def detect_graha_yuddha_precise(
     birth_dt: datetime,
@@ -649,13 +728,13 @@ def detect_graha_yuddha_precise(
         result, _ = swe.calc_ut(jd, _SWE_PLANETS[pname])
         planet_data[pname] = {
             "longitude": (result[0] - ayanamsa_value) % 360.0,
-            "latitude":  result[1],
-            "speed":     result[3],
+            "latitude": result[1],
+            "speed": result[3],
         }
 
     wars = []
     for i, p1 in enumerate(WAR_PLANETS):
-        for p2 in WAR_PLANETS[i+1:]:
+        for p2 in WAR_PLANETS[i + 1 :]:
             d1 = planet_data[p1]
             d2 = planet_data[p2]
             arc = abs((d1["longitude"] - d2["longitude"] + 180.0) % 360.0 - 180.0)
@@ -666,19 +745,22 @@ def detect_graha_yuddha_precise(
                     winner, loser = p1, p2
                 else:
                     winner, loser = p2, p1
-                wars.append({
-                    "planet1":       p1,
-                    "planet2":       p2,
-                    "arc_degrees":   round(arc, 4),
-                    "winner":        winner,
-                    "loser":         loser,
-                    "lat_p1":        round(d1["latitude"], 4),
-                    "lat_p2":        round(d2["latitude"], 4),
-                })
+                wars.append(
+                    {
+                        "planet1": p1,
+                        "planet2": p2,
+                        "arc_degrees": round(arc, 4),
+                        "winner": winner,
+                        "loser": loser,
+                        "lat_p1": round(d1["latitude"], 4),
+                        "lat_p2": round(d2["latitude"], 4),
+                    }
+                )
     return wars
 
 
 # ─── Precise Sunrise / Sunset (swe.rise_trans) ──────────────────────────────
+
 
 def compute_sunrise_sunset_swe(
     birth_dt: datetime,
@@ -707,9 +789,12 @@ def compute_sunrise_sunset_swe(
     # JD at midnight UTC of the local birth date
     local_midnight = datetime(birth_dt.year, birth_dt.month, birth_dt.day)
     utc_midnight = local_midnight - timedelta(hours=tz_offset)
-    jd_midnight = swe.julday(utc_midnight.year, utc_midnight.month,
-                             utc_midnight.day,
-                             utc_midnight.hour + utc_midnight.minute / 60.0)
+    jd_midnight = swe.julday(
+        utc_midnight.year,
+        utc_midnight.month,
+        utc_midnight.day,
+        utc_midnight.hour + utc_midnight.minute / 60.0,
+    )
 
     # swe.rise_trans flags:  1 = rise, 2 = set
     CALC_RISE = 1
@@ -718,20 +803,23 @@ def compute_sunrise_sunset_swe(
     geopos = (longitude, latitude, 0.0)  # (lon, lat, altitude_m)
 
     try:
-        rise_result = swe.rise_trans(jd_midnight, swe.SUN, geopos=geopos,
-                                     rsmi=CALC_RISE)
+        rise_result = swe.rise_trans(jd_midnight, swe.SUN, geopos=geopos, rsmi=CALC_RISE)
         jd_sunrise = rise_result[1][0]
 
-        set_result = swe.rise_trans(jd_midnight, swe.SUN, geopos=geopos,
-                                    rsmi=CALC_SET)
+        set_result = swe.rise_trans(jd_midnight, swe.SUN, geopos=geopos, rsmi=CALC_SET)
         jd_sunset = set_result[1][0]
 
         def _jd_to_dt(jd_val: float) -> datetime:
             tup = swe.revjul(jd_val)
             h = tup[3]
-            return datetime(int(tup[0]), int(tup[1]), int(tup[2]),
-                            int(h), int((h % 1) * 60),
-                            int(((h * 60) % 1) * 60))
+            return datetime(
+                int(tup[0]),
+                int(tup[1]),
+                int(tup[2]),
+                int(h),
+                int((h % 1) * 60),
+                int(((h * 60) % 1) * 60),
+            )
 
         sunrise_utc = _jd_to_dt(jd_sunrise)
         sunset_utc = _jd_to_dt(jd_sunset)
@@ -760,6 +848,7 @@ def compute_sunrise_sunset_swe(
 
 
 # ─── Topocentric Moon (SWE FLG_TOPOCTR) ─────────────────────────────────────
+
 
 def compute_topocentric_moon_swe(
     birth_dt: datetime,
@@ -824,6 +913,7 @@ def compute_topocentric_moon_swe(
 
 # ─── Solar Declination (for Ayana Bala) ─────────────────────────────────────
 
+
 def compute_solar_declination(
     birth_dt: datetime,
     tz_offset: float = 5.5,
@@ -838,15 +928,15 @@ def compute_solar_declination(
     _init_swe()
     jd = _datetime_to_jd(birth_dt, tz_offset)
     result, _ = swe.calc_ut(jd, swe.SUN)
-    lam = math.radians(result[0])    # tropical longitude
-    beta = math.radians(result[1])   # ecliptic latitude (~0)
-    eps = math.radians(23.4393)      # mean obliquity
-    sin_dec = (math.sin(beta) * math.cos(eps)
-               + math.cos(beta) * math.sin(eps) * math.sin(lam))
+    lam = math.radians(result[0])  # tropical longitude
+    beta = math.radians(result[1])  # ecliptic latitude (~0)
+    eps = math.radians(23.4393)  # mean obliquity
+    sin_dec = math.sin(beta) * math.cos(eps) + math.cos(beta) * math.sin(eps) * math.sin(lam)
     return round(math.degrees(math.asin(sin_dec)), 4)
 
 
 # ─── Lunation — SWE-based New/Full Moon Search ──────────────────────────────
+
 
 def _elongation_at(jd: float) -> float:
     """Return (Moon - Sun) elongation in 0..360 at given JD, with speed."""
@@ -938,7 +1028,9 @@ def compute_next_full_moon_jd(jd_start: float) -> float:
 
 
 def get_sidereal_longitude_at(
-    jd: float, planet_id: int, ayanamsa: str = "lahiri",
+    jd: float,
+    planet_id: int,
+    ayanamsa: str = "lahiri",
 ) -> float:
     """Get sidereal longitude for any planet at a given Julian Day."""
     if not _SWE_AVAILABLE:
@@ -955,8 +1047,9 @@ def jd_to_datetime(jd: float) -> datetime:
         raise ImportError("pyswisseph not installed")
     tup = swe.revjul(jd)
     h = tup[3]
-    return datetime(int(tup[0]), int(tup[1]), int(tup[2]),
-                    int(h), int((h % 1) * 60), int(((h * 60) % 1) * 60))
+    return datetime(
+        int(tup[0]), int(tup[1]), int(tup[2]), int(h), int((h % 1) * 60), int(((h * 60) % 1) * 60)
+    )
 
 
 def datetime_to_jd_utc(dt: datetime) -> float:
@@ -964,11 +1057,11 @@ def datetime_to_jd_utc(dt: datetime) -> float:
     if not _SWE_AVAILABLE:
         raise ImportError("pyswisseph not installed")
     _init_swe()
-    return swe.julday(dt.year, dt.month, dt.day,
-                      dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
+    return swe.julday(dt.year, dt.month, dt.day, dt.hour + dt.minute / 60.0 + dt.second / 3600.0)
 
 
 # ─── Precise Mesha Sankranti (for Abda Bala) ─────────────────────────────────
+
 
 def compute_mesha_sankranti_jd(year: int, ayanamsa: str = "lahiri") -> float:
     """
@@ -998,6 +1091,7 @@ def compute_mesha_sankranti_jd(year: int, ayanamsa: str = "lahiri") -> float:
 
 # ─── Self-test ────────────────────────────────────────────────────────────────
 
+
 def self_test():
     """Quick self-test: compute positions for the sample chart and print."""
     if not _SWE_AVAILABLE:
@@ -1018,14 +1112,18 @@ def self_test():
     # Positions
     positions = compute_natal_positions(birth_dt, lat, lon, tz_offset=5.5)
     print("Planet Positions (Sidereal / Lahiri):")
-    print(f"  {'Planet':9s}  {'Longitude':>10s}  {'Sign':12s}  {'Deg':>6s}  {'Nakshatra':16s}  {'Pada':>4s}  {'Speed':>8s}  {'R':>3s}  {'C':>3s}")
+    print(
+        f"  {'Planet':9s}  {'Longitude':>10s}  {'Sign':12s}  {'Deg':>6s}  {'Nakshatra':16s}  {'Pada':>4s}  {'Speed':>8s}  {'R':>3s}  {'C':>3s}"
+    )
     for pname in PLANET_ORDER:
         p = positions.get(pname)
         if not p:
             continue
         retro = "R" if p["is_retrograde"] else ""
-        comb  = "C" if p.get("is_combust") else ""
-        print(f"  {pname:9s}  {p['longitude']:10.4f}°  {p['sign_name']:12s}  {p['degree_in_sign']:6.2f}°  {p['nakshatra_name']:16s}  {p['pada']:>4d}  {p['speed']:>8.4f}  {retro:>3s}  {comb:>3s}")
+        comb = "C" if p.get("is_combust") else ""
+        print(
+            f"  {pname:9s}  {p['longitude']:10.4f}°  {p['sign_name']:12s}  {p['degree_in_sign']:6.2f}°  {p['nakshatra_name']:16s}  {p['pada']:>4d}  {p['speed']:>8.4f}  {retro:>3s}  {comb:>3s}"
+        )
 
     # House cusps (Placidus)
     print("\nHouse Cusps (Placidus):")
@@ -1034,13 +1132,18 @@ def self_test():
     print(f"  MC: {houses['mc']:.4f}°")
     for i, cusp in enumerate(houses["cusps"]):
         sign = SIGN_NAMES[int(cusp / 30.0) % 12]
-        print(f"  House {i+1:2d}: {cusp:8.4f}° ({sign})")
+        print(f"  House {i + 1:2d}: {cusp:8.4f}° ({sign})")
 
     # Full chart build
     print("\n═══ Full Chart Builder Test ═══")
     chart = build_chart_from_birth_data(
-        name="Test Subject", date_str="1994-02-27", time_str="06:30:00",
-        place="India", latitude=lat, longitude=lon, tz_offset=5.5,
+        name="Test Subject",
+        date_str="1994-02-27",
+        time_str="06:30:00",
+        place="India",
+        latitude=lat,
+        longitude=lon,
+        tz_offset=5.5,
     )
     print(f"  Lagna: {chart['lagna']['sign']} ({chart['lagna']['degree']:.4f}°)")
     print(f"  Planets: {len(chart['planets'])} computed")

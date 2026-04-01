@@ -13,19 +13,39 @@ Implements NEW pure functions from research:
 
 Architecture rule: ALL pure functions. No weights, no blending, no prediction logic.
 """
+
 from __future__ import annotations
-from typing import Dict, List, Tuple, Any, Optional
+
+from typing import Any, Dict, List, Optional, Tuple
 
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 SIGN_LORDS = {
-    "Aries": "MARS", "Taurus": "VENUS", "Gemini": "MERCURY",
-    "Cancer": "MOON", "Leo": "SUN", "Virgo": "MERCURY",
-    "Libra": "VENUS", "Scorpio": "MARS", "Sagittarius": "JUPITER",
-    "Capricorn": "SATURN", "Aquarius": "SATURN", "Pisces": "JUPITER",
+    "Aries": "MARS",
+    "Taurus": "VENUS",
+    "Gemini": "MERCURY",
+    "Cancer": "MOON",
+    "Leo": "SUN",
+    "Virgo": "MERCURY",
+    "Libra": "VENUS",
+    "Scorpio": "MARS",
+    "Sagittarius": "JUPITER",
+    "Capricorn": "SATURN",
+    "Aquarius": "SATURN",
+    "Pisces": "JUPITER",
 }
 
 ODD_SIGNS = frozenset([0, 2, 4, 6, 8, 10])  # indices: Aries, Gemini, Leo, ...
@@ -34,22 +54,54 @@ KENDRA = frozenset([1, 4, 7, 10])
 UPACHAYA = frozenset([3, 6, 10, 11])
 
 EXALT_SIGNS = {
-    "SUN": 0, "MOON": 1, "MARS": 9, "MERCURY": 5,
-    "JUPITER": 3, "VENUS": 11, "SATURN": 6,
+    "SUN": 0,
+    "MOON": 1,
+    "MARS": 9,
+    "MERCURY": 5,
+    "JUPITER": 3,
+    "VENUS": 11,
+    "SATURN": 6,
 }
 DEBIL_SIGNS = {
-    "SUN": 6, "MOON": 7, "MARS": 3, "MERCURY": 11,
-    "JUPITER": 9, "VENUS": 5, "SATURN": 0,
+    "SUN": 6,
+    "MOON": 7,
+    "MARS": 3,
+    "MERCURY": 11,
+    "JUPITER": 9,
+    "VENUS": 5,
+    "SATURN": 0,
 }
 
 # 28 Nakshatras including Abhijit (placed between Uttara Ashadha and Shravana)
 NAKSHATRA_28 = [
-    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
-    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
-    "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha",
-    "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha",
-    "Abhijit", "Shravana", "Dhanishtha", "Shatabhisha",
-    "Purva Bhadrapada", "Uttara Bhadrapada", "Revati",
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashira",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyeshtha",
+    "Mula",
+    "Purva Ashadha",
+    "Uttara Ashadha",
+    "Abhijit",
+    "Shravana",
+    "Dhanishtha",
+    "Shatabhisha",
+    "Purva Bhadrapada",
+    "Uttara Bhadrapada",
+    "Revati",
 ]
 
 
@@ -213,6 +265,7 @@ def lookup_bhrigu_all_planets(planet_houses: Dict[str, int]) -> List[Dict[str, A
 # 2. NADI AMSA / PADA NADHAMSHA (150-Part Division)
 # ════════════════════════════════════════════════════════════════════════════
 
+
 def compute_nadi_amsa(longitude: float) -> Dict[str, Any]:
     """
     Equal Division Model (Savodya Kaal):
@@ -249,6 +302,7 @@ def compute_nadi_amsa(longitude: float) -> Dict[str, Any]:
 # ════════════════════════════════════════════════════════════════════════════
 # 3. CHATURTHAMSHA (D4) – PROPERTY DIVISION
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def compute_chaturthamsha(longitude: float) -> Dict[str, Any]:
     """
@@ -320,10 +374,12 @@ def analyze_d4_property(
 
     # Self-acquired vs Inherited
     # Simplified: check if first+fourth lords are related (same sign as proxy)
-    self_acquired = (d4_first_lord_sign == d4_fourth_lord_sign and d4_first_lord_sign != "")
-    inherited = (d4_eighth_lord_sign == d4_fourth_lord_sign and d4_eighth_lord_sign != "")
+    self_acquired = d4_first_lord_sign == d4_fourth_lord_sign and d4_first_lord_sign != ""
+    inherited = d4_eighth_lord_sign == d4_fourth_lord_sign and d4_eighth_lord_sign != ""
 
-    acquisition = "Self-Acquired" if self_acquired else ("Inherited" if inherited else "Mixed/Undetermined")
+    acquisition = (
+        "Self-Acquired" if self_acquired else ("Inherited" if inherited else "Mixed/Undetermined")
+    )
 
     # Loss indicator
     fourth_lord_in_dusthana = d4_fourth_lord_house in DUSTHANA
@@ -336,13 +392,16 @@ def analyze_d4_property(
         "property_nature": property_nature,
         "acquisition_type": acquisition,
         "loss_risk": loss_risk,
-        "loss_note": "4th lord in Dusthana → forced sale/eviction risk" if loss_risk else "No immediate loss indicators",
+        "loss_note": "4th lord in Dusthana → forced sale/eviction risk"
+        if loss_risk
+        else "No immediate loss indicators",
     }
 
 
 # ════════════════════════════════════════════════════════════════════════════
 # 4. DREKKANA VARIANTS (3 Calculation Methods)
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def compute_parashari_drekkana(longitude: float) -> Dict[str, Any]:
     """
@@ -455,6 +514,7 @@ def compute_somnath_drekkana(longitude: float) -> Dict[str, Any]:
 # 5. ASHTAMSHA (D8) CONSTRUCTION
 # ════════════════════════════════════════════════════════════════════════════
 
+
 def compute_ashtamsha(longitude: float) -> Dict[str, Any]:
     """
     D8: each sign divided into 8 equal 3.75° segments.
@@ -499,34 +559,44 @@ def analyze_d8_health(
     findings: List[Dict[str, str]] = []
 
     if khara_lord_d8_house in DUSTHANA:
-        findings.append({
-            "type": "CHRONIC_DISEASE",
-            "detail": f"22nd Drekkana lord in D8 H{khara_lord_d8_house} (Dusthana) → chronic incurable disease",
-        })
+        findings.append(
+            {
+                "type": "CHRONIC_DISEASE",
+                "detail": f"22nd Drekkana lord in D8 H{khara_lord_d8_house} (Dusthana) → chronic incurable disease",
+            }
+        )
 
     if mars_in_d8 in (1, 8):
-        findings.append({
-            "type": "SURGICAL_TRAUMA",
-            "detail": f"Mars in D8 H{mars_in_d8} → sudden physical trauma when activated by Pratyantardasha",
-        })
+        findings.append(
+            {
+                "type": "SURGICAL_TRAUMA",
+                "detail": f"Mars in D8 H{mars_in_d8} → sudden physical trauma when activated by Pratyantardasha",
+            }
+        )
 
     if ketu_in_d8 in (1, 8):
-        findings.append({
-            "type": "SUDDEN_INJURY",
-            "detail": f"Ketu in D8 H{ketu_in_d8} → sudden unexplained injury/pain",
-        })
+        findings.append(
+            {
+                "type": "SUDDEN_INJURY",
+                "detail": f"Ketu in D8 H{ketu_in_d8} → sudden unexplained injury/pain",
+            }
+        )
 
     if saturn_debilitated_d8:
-        findings.append({
-            "type": "TERMINAL_PARAMETER",
-            "detail": "Saturn (Ayushkaraka) debilitated in D8 → terminal parameters indicated",
-        })
+        findings.append(
+            {
+                "type": "TERMINAL_PARAMETER",
+                "detail": "Saturn (Ayushkaraka) debilitated in D8 → terminal parameters indicated",
+            }
+        )
 
     if d8_eighth_lord_house in DUSTHANA:
-        findings.append({
-            "type": "LONGEVITY_THREAT",
-            "detail": f"D8 8th lord in H{d8_eighth_lord_house} (Dusthana) → longevity under stress",
-        })
+        findings.append(
+            {
+                "type": "LONGEVITY_THREAT",
+                "detail": f"D8 8th lord in H{d8_eighth_lord_house} (Dusthana) → longevity under stress",
+            }
+        )
 
     severity = "HIGH" if len(findings) >= 3 else ("MODERATE" if findings else "LOW")
 
@@ -542,6 +612,7 @@ def analyze_d8_health(
 # ════════════════════════════════════════════════════════════════════════════
 # 6. JATAKA TATVA – EXTENDED NEECHABHANGA CONDITIONS
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def check_neechabhanga_extended(
     planet: str,
@@ -565,7 +636,7 @@ def check_neechabhanga_extended(
 
     debil_sign = DEBIL_SIGNS.get(planet, -1)
     exalt_sign = EXALT_SIGNS.get(planet, -1)
-    is_debilitated = (planet_d1_sign_idx == debil_sign)
+    is_debilitated = planet_d1_sign_idx == debil_sign
 
     if not is_debilitated:
         return {
@@ -579,25 +650,31 @@ def check_neechabhanga_extended(
 
     # Condition 1: Upachaya Override
     if planet_house in UPACHAYA:
-        cancellations.append({
-            "type": "UPACHAYA_OVERRIDE",
-            "detail": f"Debilitated {planet} in Upachaya H{planet_house} → material success guaranteed, psychological struggles remain",
-            "quality": "MATERIAL",
-        })
+        cancellations.append(
+            {
+                "type": "UPACHAYA_OVERRIDE",
+                "detail": f"Debilitated {planet} in Upachaya H{planet_house} → material success guaranteed, psychological struggles remain",
+                "quality": "MATERIAL",
+            }
+        )
 
     # Condition 2: Navamsha or Shashtiamsha exaltation
     if planet_d9_sign_idx == exalt_sign:
-        cancellations.append({
-            "type": "NAVAMSHA_EXALTATION",
-            "detail": f"Debilitated in D1 but exalted in D9 ({SIGN_NAMES[exalt_sign]}) → absolute cancellation, late-life supremacy",
-            "quality": "ABSOLUTE",
-        })
+        cancellations.append(
+            {
+                "type": "NAVAMSHA_EXALTATION",
+                "detail": f"Debilitated in D1 but exalted in D9 ({SIGN_NAMES[exalt_sign]}) → absolute cancellation, late-life supremacy",
+                "quality": "ABSOLUTE",
+            }
+        )
     if planet_d60_sign_idx == exalt_sign:
-        cancellations.append({
-            "type": "D60_EXALTATION",
-            "detail": f"Debilitated in D1 but exalted in D60 ({SIGN_NAMES[exalt_sign]}) → absolute cancellation",
-            "quality": "ABSOLUTE",
-        })
+        cancellations.append(
+            {
+                "type": "D60_EXALTATION",
+                "detail": f"Debilitated in D1 but exalted in D60 ({SIGN_NAMES[exalt_sign]}) → absolute cancellation",
+                "quality": "ABSOLUTE",
+            }
+        )
 
     # Condition 3: Mutual aspect of debilitation
     for other_planet, other_sign_idx in other_debilitated.items():
@@ -605,11 +682,13 @@ def check_neechabhanga_extended(
             continue
         # Check if in mutual 7th aspect
         if (planet_d1_sign_idx + 6) % 12 == other_sign_idx:
-            cancellations.append({
-                "type": "MUTUAL_DEBILITATION_ASPECT",
-                "detail": f"Mutual 7th aspect with debilitated {other_planet} → both become yogakarakas",
-                "quality": "RAJA_YOGA",
-            })
+            cancellations.append(
+                {
+                    "type": "MUTUAL_DEBILITATION_ASPECT",
+                    "detail": f"Mutual 7th aspect with debilitated {other_planet} → both become yogakarakas",
+                    "quality": "RAJA_YOGA",
+                }
+            )
 
     return {
         "planet": planet,
@@ -618,7 +697,9 @@ def check_neechabhanga_extended(
         "house": planet_house,
         "cancellations": cancellations,
         "cancelled": len(cancellations) > 0,
-        "note": f"{len(cancellations)} Jataka Tatva cancellation(s) found" if cancellations else "No extended cancellation conditions met",
+        "note": f"{len(cancellations)} Jataka Tatva cancellation(s) found"
+        if cancellations
+        else "No extended cancellation conditions met",
     }
 
 
@@ -675,10 +756,12 @@ def check_saptha_shalaka_vedha(
     # Sun Vedha check
     vedha_star = _VEDHA_LOOKUP.get(janma_nakshatra, "")
     if transit_sun_nakshatra and transit_sun_nakshatra == vedha_star:
-        findings.append({
-            "type": "SUN_VEDHA",
-            "detail": f"Sun transiting {transit_sun_nakshatra} (Vedha to {janma_nakshatra}) → severe danger/anxiety",
-        })
+        findings.append(
+            {
+                "type": "SUN_VEDHA",
+                "detail": f"Sun transiting {transit_sun_nakshatra} (Vedha to {janma_nakshatra}) → severe danger/anxiety",
+            }
+        )
 
     # Malefic transit on fatal positions
     if janma_nakshatra in NAKSHATRA_28:
@@ -688,10 +771,12 @@ def check_saptha_shalaka_vedha(
                 mal_idx = NAKSHATRA_28.index(mal_nak)
                 distance = ((mal_idx - janma_idx) % 28) + 1
                 if distance in FATAL_NAK_POSITIONS:
-                    findings.append({
-                        "type": "FATAL_TRANSIT",
-                        "detail": f"{malefic} transiting {mal_nak} ({distance}th from {janma_nakshatra}) → fatalistic results",
-                    })
+                    findings.append(
+                        {
+                            "type": "FATAL_TRANSIT",
+                            "detail": f"{malefic} transiting {mal_nak} ({distance}th from {janma_nakshatra}) → fatalistic results",
+                        }
+                    )
 
     return {
         "janma_nakshatra": janma_nakshatra,
@@ -704,6 +789,7 @@ def check_saptha_shalaka_vedha(
 # ════════════════════════════════════════════════════════════════════════════
 # 8. PHALA JYOTISH – EVENT PREDICTION RULES
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def check_theft_litigation(
     sixth_lord_house: int,
@@ -721,7 +807,9 @@ def check_theft_litigation(
     risk_factors: List[str] = []
 
     if sixth_lord_house in DUSTHANA:
-        risk_factors.append(f"6th lord in H{sixth_lord_house} (Dusthana) → active legal/theft triggers")
+        risk_factors.append(
+            f"6th lord in H{sixth_lord_house} (Dusthana) → active legal/theft triggers"
+        )
     if eighth_lord_house == 6:
         risk_factors.append("8th lord in 6th house → sudden legal crisis, betrayal")
 
@@ -766,8 +854,11 @@ def check_travel_relocation(
     if twelfth_lord_house == 9 or ninth_lord_house == 12:
         indicators.append("9th/12th lord exchange → strong foreign connection")
 
-    travel_type = "FOREIGN_SETTLEMENT" if ninth_twelfth_parivartana else \
-                  ("LONG_TRAVEL" if ninth_lord_house == 12 or rahu_house in (9, 12) else "SHORT_TRAVEL")
+    travel_type = (
+        "FOREIGN_SETTLEMENT"
+        if ninth_twelfth_parivartana
+        else ("LONG_TRAVEL" if ninth_lord_house == 12 or rahu_house in (9, 12) else "SHORT_TRAVEL")
+    )
 
     return {
         "travel_type": travel_type,
@@ -797,10 +888,14 @@ def check_competition_success(
     competitive_edge = False
 
     if malefics_in_sixth:
-        factors.append(f"Natural malefics in 6th ({', '.join(malefics_in_sixth)}) → aggressive competitive edge")
+        factors.append(
+            f"Natural malefics in 6th ({', '.join(malefics_in_sixth)}) → aggressive competitive edge"
+        )
         competitive_edge = True
     if benefics_in_sixth:
-        factors.append(f"Benefics in 6th ({', '.join(benefics_in_sixth)}) → complacency risk, less competitive drive")
+        factors.append(
+            f"Benefics in 6th ({', '.join(benefics_in_sixth)}) → complacency risk, less competitive drive"
+        )
 
     # Dual activation check
     fifth_active = fifth_lord_house in KENDRA or fifth_lord_house in {1, 5, 9}
@@ -810,8 +905,11 @@ def check_competition_success(
     if dual_activation:
         factors.append("5th + 6th house lords activated → exam/competition success indicated")
 
-    success_probability = "HIGH" if competitive_edge and dual_activation else \
-                          ("MODERATE" if competitive_edge or dual_activation else "LOW")
+    success_probability = (
+        "HIGH"
+        if competitive_edge and dual_activation
+        else ("MODERATE" if competitive_edge or dual_activation else "LOW")
+    )
 
     return {
         "competitive_edge": competitive_edge,
@@ -824,6 +922,7 @@ def check_competition_success(
 # ════════════════════════════════════════════════════════════════════════════
 # 9. JATAKA TATVA – UNIQUE ARISHTA (MORTALITY) YOGAS
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def check_jataka_tatva_arishta(
     moon_house: int,
@@ -842,19 +941,23 @@ def check_jataka_tatva_arishta(
 
     # Instant Mortality
     if moon_hemmed_by_malefics and moon_house in (4, 7, 8):
-        yogas.append({
-            "yoga": "Instant Mortality (Papakartari)",
-            "detail": f"Moon hemmed by malefics in H{moon_house} → immediate infant mortality (overrides standard benefic aspects)",
-            "severity": "FATAL",
-        })
+        yogas.append(
+            {
+                "yoga": "Instant Mortality (Papakartari)",
+                "detail": f"Moon hemmed by malefics in H{moon_house} → immediate infant mortality (overrides standard benefic aspects)",
+                "severity": "FATAL",
+            }
+        )
 
     # Twilight Fatalism
     if twilight_birth and lunar_hora and gandantha_malefics:
-        yogas.append({
-            "yoga": "Twilight Fatalism",
-            "detail": "Birth at twilight in lunar Hora with Gandantha malefics → absolute uncancelable death yoga",
-            "severity": "FATAL",
-        })
+        yogas.append(
+            {
+                "yoga": "Twilight Fatalism",
+                "detail": "Birth at twilight in lunar Hora with Gandantha malefics → absolute uncancelable death yoga",
+                "severity": "FATAL",
+            }
+        )
 
     return {
         "arishta_yogas": yogas,

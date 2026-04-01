@@ -81,8 +81,8 @@ logger = logging.getLogger(__name__)
 _HERE = Path(__file__).parent.parent  # vedic_engine/
 _ML_DIR = _HERE / "ml"
 _ML_DIR.mkdir(exist_ok=True)
-_MODEL_PATH    = _ML_DIR / "trained_model.pkl"
-_CORPUS_PATH   = _ML_DIR / "labeled_corpus.jsonl"
+_MODEL_PATH = _ML_DIR / "trained_model.pkl"
+_CORPUS_PATH = _ML_DIR / "labeled_corpus.jsonl"
 _FEATURES_PATH = _ML_DIR / "feature_matrix.npz"
 
 # ─── Feature schema ───────────────────────────────────────────────────────────
@@ -96,40 +96,34 @@ FEATURE_NAMES = [
     "kp_score",
     "functional_score",
     "house_lord_score",
-
     # Promise gate
     "promise_pct",
-    "promise_pillars",              # 0/1/2/3 pillars active
-
+    "promise_pillars",  # 0/1/2/3 pillars active
     # Panchanga quality
-    "tithi_quality_score",          # -1/0/1
+    "tithi_quality_score",  # -1/0/1
     "vara_quality_score",
     "nakshatra_quality_score",
     "yoga_quality_score",
     "karana_quality_score",
-    "moon_is_waxing",               # 0/1
-
+    "moon_is_waxing",  # 0/1
     # Dasha lord qualities
-    "shadbala_ratio_mahadasha",     # 0.0–2.0 (actual/minimum)
+    "shadbala_ratio_mahadasha",  # 0.0–2.0 (actual/minimum)
     "shadbala_ratio_antardasha",
-    "vimshopak_mahadasha",          # 0–20
-    "is_vargottama_mahadasha",      # 0/1
-    "is_retrograde_mahadasha",      # 0/1
-    "mahadasha_house",              # 1–12
-
+    "vimshopak_mahadasha",  # 0–20
+    "is_vargottama_mahadasha",  # 0/1
+    "is_retrograde_mahadasha",  # 0/1
+    "mahadasha_house",  # 1–12
     # Jaimini enrichment
-    "chara_dasha_alignment",        # 0.0–1.0
-    "argala_strength",              # net Argala score for domain house
-    "arudha_quality",               # 0.0–1.0
-
+    "chara_dasha_alignment",  # 0.0–1.0
+    "argala_strength",  # net Argala score for domain house
+    "arudha_quality",  # 0.0–1.0
     # Transit enrichment
-    "saturn_transit_favorable",     # 0/1
-    "jupiter_transit_favorable",    # 0/1
-    "n_planet_transits_active",     # count of active transits
-
+    "saturn_transit_favorable",  # 0/1
+    "jupiter_transit_favorable",  # 0/1
+    "n_planet_transits_active",  # count of active transits
     # Ashtakvarga
-    "av_score_house2",              # 0–56 (2nd house total)
-    "av_score_house11",             # 11th house total
+    "av_score_house2",  # 0–56 (2nd house total)
+    "av_score_house11",  # 11th house total
 ]
 
 N_FEATURES = len(FEATURE_NAMES)
@@ -137,16 +131,18 @@ N_FEATURES = len(FEATURE_NAMES)
 
 # ─── Labeled example ──────────────────────────────────────────────────────────
 
+
 @dataclass
 class LabeledExample:
     """One training example: chart × domain × prediction_window → event_occurred."""
-    chart_id:         str          # unique chart identifier (e.g. "astro_123")
-    domain:           str          # "career", "marriage", etc.
-    prediction_date:  str          # ISO date: start of prediction window
-    event_occurred:   int          # 1 = event happened in window, 0 = did not
-    event_date:       Optional[str] = None  # actual event date (if known)
-    source:           str = "astrodatabank"
-    birth_rating:     str = "AA"   # Rodden Rating
+
+    chart_id: str  # unique chart identifier (e.g. "astro_123")
+    domain: str  # "career", "marriage", etc.
+    prediction_date: str  # ISO date: start of prediction window
+    event_occurred: int  # 1 = event happened in window, 0 = did not
+    event_date: Optional[str] = None  # actual event date (if known)
+    source: str = "astrodatabank"
+    birth_rating: str = "AA"  # Rodden Rating
 
     # Raw feature vector (populated by extract_features())
     features: List[float] = field(default_factory=lambda: [0.0] * N_FEATURES)
@@ -156,6 +152,7 @@ class LabeledExample:
 
 
 # ─── Feature extraction ───────────────────────────────────────────────────────
+
 
 def extract_features(
     engine_output: Dict[str, Any],
@@ -213,18 +210,18 @@ def extract_features(
 
     # ── Panchanga ──────────────────────────────────────────────────────────
     panch = engine_output.get("panchanga", {})
-    vec[9]  = float((panch.get("tithi", {}) or {}).get("quality_score", 0))
-    vec[10] = float((panch.get("vara",  {}) or {}).get("quality_score", 0))
+    vec[9] = float((panch.get("tithi", {}) or {}).get("quality_score", 0))
+    vec[10] = float((panch.get("vara", {}) or {}).get("quality_score", 0))
     vec[11] = float((panch.get("nakshatra", {}) or {}).get("quality_score", 0))
-    vec[12] = float((panch.get("yoga",  {}) or {}).get("quality_score", 0))
-    vec[13] = float((panch.get("karana",{}) or {}).get("quality_score", 0))
+    vec[12] = float((panch.get("yoga", {}) or {}).get("quality_score", 0))
+    vec[13] = float((panch.get("karana", {}) or {}).get("quality_score", 0))
     vec[14] = 1.0 if panch.get("moon_waxing") else 0.0
 
     # ── Dasha lord strengths ───────────────────────────────────────────────
     shadbala = engine_output.get("shadbala", {})
     vimshopak = engine_output.get("vimshopak", {})
     dasha_info = engine_output.get("dashas", {}).get("vimshottari", {})
-    maha_lord  = (dasha_info.get("mahadasha", {}) or {}).get("planet", "")
+    maha_lord = (dasha_info.get("mahadasha", {}) or {}).get("planet", "")
     antar_lord = (dasha_info.get("antardasha", {}) or {}).get("planet", "")
 
     vec[15] = float((shadbala.get(maha_lord, {}) or {}).get("ratio", 1.0))
@@ -232,7 +229,7 @@ def extract_features(
     vec[17] = float((vimshopak.get(maha_lord, {}) or {}).get("score", 10.0))
     vec[18] = 1.0 if maha_lord in engine_output.get("vargottama_planets", []) else 0.0
     vec[19] = 1.0 if engine_output.get("retrogrades", {}).get(maha_lord) else 0.0
-    planets_h= engine_output.get("planet_houses", {})
+    planets_h = engine_output.get("planet_houses", {})
     vec[20] = float(planets_h.get(maha_lord, 0))
 
     # ── Jaimini ───────────────────────────────────────────────────────────
@@ -249,14 +246,15 @@ def extract_features(
 
     # ── Ashtakvarga ───────────────────────────────────────────────────────
     av = engine_output.get("ashtakvarga", {})
-    house_av = (av.get("bhava_pinda", {}) or {})
-    vec[27] = float(house_av.get(2, 28.0))   # house 2 AV
+    house_av = av.get("bhava_pinda", {}) or {}
+    vec[27] = float(house_av.get(2, 28.0))  # house 2 AV
     vec[28] = float(house_av.get(11, 28.0))  # house 11 AV
 
     return vec
 
 
 # ─── Corpus builder ───────────────────────────────────────────────────────────
+
 
 class CorpusBuilder:
     """
@@ -331,15 +329,18 @@ class CorpusBuilder:
         domain: Optional[str] = None,
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Return (X, y) arrays for model training."""
-        filtered = [ex for ex in self.examples
-                    if (domain is None or ex.domain == domain)
-                    and len(ex.features) == N_FEATURES]
+        filtered = [
+            ex
+            for ex in self.examples
+            if (domain is None or ex.domain == domain) and len(ex.features) == N_FEATURES
+        ]
         X = np.array([ex.features for ex in filtered], dtype=np.float32)
         y = np.array([ex.event_occurred for ex in filtered], dtype=np.int32)
         return X, y
 
 
 # ─── Model training ───────────────────────────────────────────────────────────
+
 
 def train_model(
     X: np.ndarray,
@@ -372,9 +373,9 @@ def train_model(
       "n_test": int,
     }
     """
-    from sklearn.model_selection import train_test_split
-    from sklearn.metrics import accuracy_score, roc_auc_score, brier_score_loss
     from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.metrics import accuracy_score, brier_score_loss, roc_auc_score
+    from sklearn.model_selection import train_test_split
 
     assert len(X) >= 20, "Need at least 20 labeled examples to train."
     X_train, X_test, y_train, y_test = train_test_split(
@@ -385,6 +386,7 @@ def train_model(
     if model_type == "xgboost":
         try:
             from xgboost import XGBClassifier
+
             base_model = XGBClassifier(
                 n_estimators=300,
                 max_depth=4,
@@ -402,15 +404,19 @@ def train_model(
 
     if model_type == "logistic":
         from sklearn.linear_model import LogisticRegression
-        from sklearn.preprocessing import StandardScaler
         from sklearn.pipeline import Pipeline
-        base_model = Pipeline([
-            ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(max_iter=1000, C=1.0, random_state=random_state)),
-        ])
+        from sklearn.preprocessing import StandardScaler
+
+        base_model = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                ("clf", LogisticRegression(max_iter=1000, C=1.0, random_state=random_state)),
+            ]
+        )
 
     if model_type == "random_forest":
         from sklearn.ensemble import RandomForestClassifier
+
         base_model = RandomForestClassifier(
             n_estimators=200, max_depth=6, random_state=random_state, n_jobs=-1
         )
@@ -418,6 +424,7 @@ def train_model(
     # ── Calibration wrapper ────────────────────────────────────────────────
     if calibrate and model_type != "logistic":
         from sklearn.calibration import CalibratedClassifierCV
+
         model = CalibratedClassifierCV(base_model, cv=5, method="isotonic")
     else:
         model = base_model
@@ -425,11 +432,11 @@ def train_model(
     model.fit(X_train, y_train)
 
     # ── Metrics ───────────────────────────────────────────────────────────
-    y_pred   = model.predict(X_test)
-    y_proba  = model.predict_proba(X_test)[:, 1]
-    acc      = accuracy_score(y_test, y_pred)
-    auc      = roc_auc_score(y_test, y_proba) if len(set(y_test)) > 1 else 0.0
-    brier    = brier_score_loss(y_test, y_proba)
+    y_pred = model.predict(X_test)
+    y_proba = model.predict_proba(X_test)[:, 1]
+    acc = accuracy_score(y_test, y_pred)
+    auc = roc_auc_score(y_test, y_proba) if len(set(y_test)) > 1 else 0.0
+    brier = brier_score_loss(y_test, y_proba)
 
     # ── Feature importances ────────────────────────────────────────────────
     importances: Dict[str, float] = {}
@@ -455,12 +462,16 @@ def train_model(
     )
 
     return {
-        "model":               model,
-        "metrics":             {"accuracy": round(acc,4), "auc_roc": round(auc,4), "brier_score": round(brier,4)},
+        "model": model,
+        "metrics": {
+            "accuracy": round(acc, 4),
+            "auc_roc": round(auc, 4),
+            "brier_score": round(brier, 4),
+        },
         "feature_importances": importances,
-        "model_type":          model_type,
-        "n_train":             len(X_train),
-        "n_test":              len(X_test),
+        "model_type": model_type,
+        "n_train": len(X_train),
+        "n_test": len(X_test),
     }
 
 
@@ -478,6 +489,7 @@ def load_model(path: Path = _MODEL_PATH):
 
 
 # ─── Inference ───────────────────────────────────────────────────────────────
+
 
 def predict_with_ml(
     engine_output: Dict[str, Any],
@@ -503,8 +515,8 @@ def predict_with_ml(
         except FileNotFoundError:
             raw_conf = engine_output.get("confidence", 0.5)
             return {
-                "ml_confidence":   raw_conf,
-                "feature_vector":  [],
+                "ml_confidence": raw_conf,
+                "feature_vector": [],
                 "model_available": False,
             }
 
@@ -516,13 +528,14 @@ def predict_with_ml(
         proba = engine_output.get("confidence", 0.5)
 
     return {
-        "ml_confidence":   round(float(proba), 4),
-        "feature_vector":  vec.tolist(),
+        "ml_confidence": round(float(proba), 4),
+        "feature_vector": vec.tolist(),
         "model_available": True,
     }
 
 
 # ─── Astro-Databank scraper scaffold ─────────────────────────────────────────
+
 
 def scrape_astrodatabank_stub(max_charts: int = 100) -> List[Dict[str, Any]]:
     """

@@ -12,50 +12,86 @@ Contains new detectors NOT already in yogas.py:
 
 Reference: BPHS, Phaladeepika, Saravali, Jataka Parijata, Uttara Kalamrita.
 """
-from __future__ import annotations
-from typing import Dict, Any, List, Optional, Set, Tuple
-import math
 
+from __future__ import annotations
+
+import math
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 # ═══════════════════════════════════════════════════════════════
 # HELPERS
 # ═══════════════════════════════════════════════════════════════
 
 _SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 _SIGN_LORD = {
-    0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON",
-    4: "SUN", 5: "MERCURY", 6: "VENUS", 7: "MARS",
-    8: "JUPITER", 9: "SATURN", 10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
 _NATURAL_BENEFICS = {"JUPITER", "VENUS", "MERCURY"}
 _NATURAL_MALEFICS = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
-_KENDRA_HOUSES = {0, 3, 6, 9}   # 0-indexed (= houses 1,4,7,10)
-_TRIKONA_HOUSES = {0, 4, 8}     # 0-indexed (= houses 1,5,9)
-_TRIK_HOUSES = {5, 7, 11}       # 0-indexed (= houses 6,8,12)
+_KENDRA_HOUSES = {0, 3, 6, 9}  # 0-indexed (= houses 1,4,7,10)
+_TRIKONA_HOUSES = {0, 4, 8}  # 0-indexed (= houses 1,5,9)
+_TRIK_HOUSES = {5, 7, 11}  # 0-indexed (= houses 6,8,12)
 _MOVABLE_SIGNS = {0, 3, 6, 9}
 _FIXED_SIGNS = {1, 4, 7, 10}
 _DUAL_SIGNS = {2, 5, 8, 11}
 
 # Combustion orbs
 _COMBUST_ORBS = {
-    "MERCURY": 14.0, "VENUS": 10.0, "MARS": 17.0,
-    "JUPITER": 11.0, "SATURN": 15.0,
+    "MERCURY": 14.0,
+    "VENUS": 10.0,
+    "MARS": 17.0,
+    "JUPITER": 11.0,
+    "SATURN": 15.0,
 }
 
 _EXALTATION = {
-    "SUN": 0, "MOON": 1, "MARS": 9, "MERCURY": 5,
-    "JUPITER": 3, "VENUS": 11, "SATURN": 6, "RAHU": 2, "KETU": 8,
+    "SUN": 0,
+    "MOON": 1,
+    "MARS": 9,
+    "MERCURY": 5,
+    "JUPITER": 3,
+    "VENUS": 11,
+    "SATURN": 6,
+    "RAHU": 2,
+    "KETU": 8,
 }
 
 _OWN_SIGNS = {
-    "SUN": {4}, "MOON": {3}, "MARS": {0, 7}, "MERCURY": {2, 5},
-    "JUPITER": {8, 11}, "VENUS": {1, 6}, "SATURN": {9, 10},
-    "RAHU": {10}, "KETU": {7},
+    "SUN": {4},
+    "MOON": {3},
+    "MARS": {0, 7},
+    "MERCURY": {2, 5},
+    "JUPITER": {8, 11},
+    "VENUS": {1, 6},
+    "SATURN": {9, 10},
+    "RAHU": {10},
+    "KETU": {7},
 }
 
 
@@ -110,6 +146,7 @@ def _modality_pair_lifespan(mod1: str, mod2: str) -> str:
 # 1. LUNAR — Kemadruma Bhanga + Chandra-Mangala
 # ═══════════════════════════════════════════════════════════════
 
+
 def detect_kemadruma_bhanga(
     planet_houses: Dict[str, int],
     moon_sign: int,
@@ -122,10 +159,16 @@ def detect_kemadruma_bhanga(
     moon_kendras = {(moon_sign + k) % 12 for k in [0, 3, 6, 9]}
     lagna_kendras = {(asc_sign + k) % 12 for k in [0, 3, 6, 9]}
 
-    in_moon_kendra = [p for p, s in planet_houses.items()
-                      if s in moon_kendras and p not in ("SUN", "RAHU", "KETU", "MOON")]
-    in_lagna_kendra = [p for p, s in planet_houses.items()
-                       if s in lagna_kendras and p not in ("SUN", "RAHU", "KETU")]
+    in_moon_kendra = [
+        p
+        for p, s in planet_houses.items()
+        if s in moon_kendras and p not in ("SUN", "RAHU", "KETU", "MOON")
+    ]
+    in_lagna_kendra = [
+        p
+        for p, s in planet_houses.items()
+        if s in lagna_kendras and p not in ("SUN", "RAHU", "KETU")
+    ]
 
     if in_moon_kendra or in_lagna_kendra:
         return {
@@ -162,6 +205,7 @@ def detect_chandra_mangala(
 # ═══════════════════════════════════════════════════════════════
 # 2. SOLAR — Budhaditya (Filtered)
 # ═══════════════════════════════════════════════════════════════
+
 
 def detect_budhaditya_filtered(
     planet_lons: Dict[str, float],
@@ -211,6 +255,7 @@ def detect_budhaditya_filtered(
 # 3. WEALTH — Dhana Matrix + Chandika + Shankha
 # ═══════════════════════════════════════════════════════════════
 
+
 def detect_dhana_matrix(
     house_lords: Dict[int, str],
     planet_houses: Dict[str, int],
@@ -251,7 +296,7 @@ def detect_dhana_matrix(
             # Check exchange (Parivartana)
             l1_lord = _SIGN_LORD.get(s1)
             l2_lord = _SIGN_LORD.get(s2)
-            is_exchange = (l1_lord == lord2 and l2_lord == lord1)
+            is_exchange = l1_lord == lord2 and l2_lord == lord1
 
             if not (is_conj or is_mutual_aspect or is_exchange):
                 continue
@@ -261,15 +306,19 @@ def detect_dhana_matrix(
             if s1 not in good_houses and s2 not in good_houses:
                 continue
 
-            link_type = "conjunction" if is_conj else ("mutual_aspect" if is_mutual_aspect else "exchange")
-            results.append({
-                "yoga": "Dhana Matrix Yoga",
-                "grade": "MAJOR",
-                "lords": [lord1, lord2],
-                "houses": [h1 + 1, h2 + 1],
-                "link": link_type,
-                "effect": f"Wealth axis {h1+1}/{h2+1} activated via {link_type}.",
-            })
+            link_type = (
+                "conjunction" if is_conj else ("mutual_aspect" if is_mutual_aspect else "exchange")
+            )
+            results.append(
+                {
+                    "yoga": "Dhana Matrix Yoga",
+                    "grade": "MAJOR",
+                    "lords": [lord1, lord2],
+                    "houses": [h1 + 1, h2 + 1],
+                    "link": link_type,
+                    "effect": f"Wealth axis {h1 + 1}/{h2 + 1} activated via {link_type}.",
+                }
+            )
 
     return results
 
@@ -350,6 +399,7 @@ def detect_shankha_yoga(
 # 4. SPIRITUAL — Tapasvi
 # ═══════════════════════════════════════════════════════════════
 
+
 def detect_tapasvi_yoga(
     planet_houses: Dict[str, int],
     planet_lons: Dict[str, float],
@@ -391,6 +441,7 @@ def detect_tapasvi_yoga(
 # ═══════════════════════════════════════════════════════════════
 # 5. INTELLECTUAL — Sharada + Vidya
 # ═══════════════════════════════════════════════════════════════
+
 
 def detect_sharada_yoga(
     house_lords: Dict[int, str],
@@ -439,8 +490,7 @@ def detect_vidya_yoga(
     if jup is None or mer is None or ven is None:
         return None
 
-    if (_is_conjunct(jup, mer, 10) and _is_conjunct(jup, ven, 10)
-            and _is_conjunct(mer, ven, 10)):
+    if _is_conjunct(jup, mer, 10) and _is_conjunct(jup, ven, 10) and _is_conjunct(mer, ven, 10):
         return {
             "yoga": "Vidya Yoga",
             "grade": "MINOR",
@@ -452,6 +502,7 @@ def detect_vidya_yoga(
 # ═══════════════════════════════════════════════════════════════
 # 6. LONGEVITY — Jaimini Kakshya System
 # ═══════════════════════════════════════════════════════════════
+
 
 def compute_jaimini_longevity(
     lagna_lord_sign: int,
@@ -479,6 +530,7 @@ def compute_jaimini_longevity(
     # Majority vote
     categories = [pair1, pair2, pair3]
     from collections import Counter
+
     vote = Counter(categories).most_common(1)[0][0]
 
     # Kakshya modifications
@@ -528,6 +580,7 @@ def compute_jaimini_longevity(
 # 7. FOREIGN / IMMIGRATION
 # ═══════════════════════════════════════════════════════════════
 
+
 def detect_foreign_yogas(
     planet_houses: Dict[str, int],
     planet_lons: Dict[str, float],
@@ -543,31 +596,37 @@ def detect_foreign_yogas(
 
     # Frequent travel: Rahu in 9th or 12th
     if rahu_house is not None and rahu_house in {8, 11}:  # 0-indexed 9th/12th
-        results.append({
-            "yoga": "Foreign Travel (Rahu)",
-            "grade": "MINOR",
-            "rahu_house": rahu_house + 1,
-            "effect": "Frequent foreign travel; unusual chances to go abroad.",
-        })
+        results.append(
+            {
+                "yoga": "Foreign Travel (Rahu)",
+                "grade": "MINOR",
+                "rahu_house": rahu_house + 1,
+                "effect": "Frequent foreign travel; unusual chances to go abroad.",
+            }
+        )
 
     # Moon-Rahu conjunction for travel
     moon_lon = planet_lons.get("MOON")
     rahu_lon = planet_lons.get("RAHU")
     if moon_lon and rahu_lon and _is_conjunct(moon_lon, rahu_lon, 10):
-        results.append({
-            "yoga": "Foreign Travel (Moon-Rahu)",
-            "grade": "MINOR",
-            "effect": "Wandering nature; drawn to foreign cultures.",
-        })
+        results.append(
+            {
+                "yoga": "Foreign Travel (Moon-Rahu)",
+                "grade": "MINOR",
+                "effect": "Wandering nature; drawn to foreign cultures.",
+            }
+        )
 
     # Permanent settlement: 4th lord in 12th
     lord_4 = house_lords.get(3)  # 0-indexed
     if lord_4 and planet_houses.get(lord_4) == 11:  # in 12th house (0-indexed)
-        results.append({
-            "yoga": "Foreign Settlement",
-            "grade": "MINOR",
-            "effect": "Permanent residence established abroad.",
-        })
+        results.append(
+            {
+                "yoga": "Foreign Settlement",
+                "grade": "MINOR",
+                "effect": "Permanent residence established abroad.",
+            }
+        )
 
     # Transformative immigration: Lords 8+12 + Mars conjunct
     lord_8 = house_lords.get(7)
@@ -577,13 +636,14 @@ def detect_foreign_yogas(
         l8_lon = planet_lons.get(lord_8)
         l12_lon = planet_lons.get(lord_12)
         if l8_lon and l12_lon:
-            if (_is_conjunct(l8_lon, l12_lon, 10) and
-                    _is_conjunct(l8_lon, mars_lon, 10)):
-                results.append({
-                    "yoga": "Transformative Immigration",
-                    "grade": "MINOR",
-                    "effect": "Sudden permanent shift to foreign country.",
-                })
+            if _is_conjunct(l8_lon, l12_lon, 10) and _is_conjunct(l8_lon, mars_lon, 10):
+                results.append(
+                    {
+                        "yoga": "Transformative Immigration",
+                        "grade": "MINOR",
+                        "effect": "Sudden permanent shift to foreign country.",
+                    }
+                )
 
     return results
 
@@ -591,6 +651,7 @@ def detect_foreign_yogas(
 # ═══════════════════════════════════════════════════════════════
 # 8. BANDHANA (Confinement) YOGAS
 # ═══════════════════════════════════════════════════════════════
+
 
 def detect_bandhana_yogas(
     planet_houses: Dict[str, int],
@@ -602,8 +663,7 @@ def detect_bandhana_yogas(
     results = []
 
     # Exclude Rahu/Ketu for axis check
-    planets_excl_nodes = {p: s for p, s in planet_houses.items()
-                          if p not in ("RAHU", "KETU")}
+    planets_excl_nodes = {p: s for p, s in planet_houses.items() if p not in ("RAHU", "KETU")}
 
     # Count planets per house (0-indexed)
     house_counts: Dict[int, int] = {}
@@ -618,13 +678,15 @@ def detect_bandhana_yogas(
         c_a = house_counts.get(a_sign, 0)
         c_b = house_counts.get(b_sign, 0)
         if c_a > 0 and c_a == c_b:
-            results.append({
-                "yoga": "BPHS Axis Bandhana",
-                "grade": "MAJOR",
-                "axis": f"{h_a+1}/{h_b+1}",
-                "count_each_side": c_a,
-                "effect": "Cosmic pincer locks free will. Malefics=physical; benefics=financial.",
-            })
+            results.append(
+                {
+                    "yoga": "BPHS Axis Bandhana",
+                    "grade": "MAJOR",
+                    "axis": f"{h_a + 1}/{h_b + 1}",
+                    "count_each_side": c_a,
+                    "effect": "Cosmic pincer locks free will. Malefics=physical; benefics=financial.",
+                }
+            )
 
     # Karmic variants: Lagna lord + 6th lord + specific malefic conjunct
     lagna_lord = house_lords.get(0)
@@ -632,9 +694,9 @@ def detect_bandhana_yogas(
 
     for malefic, name, eff in [
         ("SATURN", "Ari Bandhan", "Confinement via karma, debt, chronic disease."),
-        ("MARS",   "Vir Bandhan", "Confinement via conflict, police, violent altercation."),
-        ("RAHU",   "Naga Bandhan", "Confinement via fraud, conspiracy, bad company."),
-        ("KETU",   "Ahi Bandhan", "Confinement via bizarre circumstances, institutionalization."),
+        ("MARS", "Vir Bandhan", "Confinement via conflict, police, violent altercation."),
+        ("RAHU", "Naga Bandhan", "Confinement via fraud, conspiracy, bad company."),
+        ("KETU", "Ahi Bandhan", "Confinement via bizarre circumstances, institutionalization."),
     ]:
         if not lagna_lord or not lord_6:
             continue
@@ -644,15 +706,17 @@ def detect_bandhana_yogas(
         m_house = planet_houses.get(malefic)
 
         if l_lon and l6_lon and m_lon and m_house is not None:
-            if (_is_conjunct(l_lon, l6_lon, 10) and _is_conjunct(l_lon, m_lon, 10)):
+            if _is_conjunct(l_lon, l6_lon, 10) and _is_conjunct(l_lon, m_lon, 10):
                 good = _KENDRA_HOUSES | _TRIKONA_HOUSES
                 if m_house in good:
-                    results.append({
-                        "yoga": f"{name} Yoga",
-                        "grade": "MINOR",
-                        "malefic": malefic,
-                        "effect": eff,
-                    })
+                    results.append(
+                        {
+                            "yoga": f"{name} Yoga",
+                            "grade": "MINOR",
+                            "malefic": malefic,
+                            "effect": eff,
+                        }
+                    )
 
     return results
 
@@ -660,6 +724,7 @@ def detect_bandhana_yogas(
 # ═══════════════════════════════════════════════════════════════
 # 9. VEHICULAR ACCIDENT
 # ═══════════════════════════════════════════════════════════════
+
 
 def detect_vehicular_yoga(
     house_lords: Dict[int, str],
@@ -702,6 +767,7 @@ def detect_vehicular_yoga(
 # 10. RARE CLASSICAL YOGAS
 # ═══════════════════════════════════════════════════════════════
 
+
 def detect_graha_malika(
     planet_houses: Dict[str, int],
     asc_sign: int,
@@ -729,7 +795,7 @@ def detect_graha_malika(
                 "yoga": "Graha Malika Yoga",
                 "grade": "RARE",
                 "start_house": start + 1,
-                "effect": f"Cosmic garland from house {start+1}. Unstoppable chain of events.",
+                "effect": f"Cosmic garland from house {start + 1}. Unstoppable chain of events.",
             }
     return None
 
@@ -874,9 +940,11 @@ def detect_siva_yoga(
     h9 = (asc_sign + 8) % 12
     h10 = (asc_sign + 9) % 12
 
-    if (planet_houses.get(lord_5) == h9 and
-            planet_houses.get(lord_9) == h10 and
-            planet_houses.get(lord_10) == h5):
+    if (
+        planet_houses.get(lord_5) == h9
+        and planet_houses.get(lord_9) == h10
+        and planet_houses.get(lord_10) == h5
+    ):
         return {
             "yoga": "Siva Yoga",
             "grade": "RARE",
@@ -925,6 +993,7 @@ def detect_puskala_yoga(
 # ═══════════════════════════════════════════════════════════════
 # COMBINED ENTRY POINT
 # ═══════════════════════════════════════════════════════════════
+
 
 def compute_all_advanced_yogas(
     planet_houses: Dict[str, int],

@@ -2,8 +2,9 @@
 Validation Test — Jawaharlal Nehru's chart with known life events.
 Generates content41_validation.txt with full engine output for every event.
 """
-import sys
+
 import os
+import sys
 import textwrap
 from datetime import datetime, timedelta
 
@@ -11,13 +12,23 @@ from datetime import datetime, timedelta
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+from vedic_engine.config import NAKSHATRA_NAMES, SIGN_LORDS, VIMSHOTTARI_SEQUENCE
 from vedic_engine.data.loader import build_chart_swe, load_from_dict
 from vedic_engine.prediction.engine import PredictionEngine
-from vedic_engine.config import SIGN_LORDS, NAKSHATRA_NAMES, VIMSHOTTARI_SEQUENCE
 
 SIGN_NAMES = [
-    "Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-    "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -26,11 +37,11 @@ SIGN_NAMES = [
 NEHRU_BIRTH = {
     "name": "Jawaharlal Nehru",
     "date": "1889-11-14",
-    "time": "23:11:00",       # 11:11 PM IST
+    "time": "23:11:00",  # 11:11 PM IST
     "place": "Allahabad, India",
     "lat": 25.4358,
     "lon": 81.8463,
-    "tz": 5.5,                # IST
+    "tz": 5.5,  # IST
 }
 
 # Known life events with exact dates and expected domain
@@ -38,7 +49,7 @@ KNOWN_EVENTS = [
     {
         "label": "Daughter (Indira) born",
         "date": "1917-11-19",
-        "domain": "marriage",   # 5th house: children
+        "domain": "marriage",  # 5th house: children
         "expected": "HIGH activation of 5th house (children/progeny)",
     },
     {
@@ -50,7 +61,7 @@ KNOWN_EVENTS = [
     {
         "label": "Father Motilal Nehru's death",
         "date": "1931-02-06",
-        "domain": "health",     # family loss
+        "domain": "health",  # family loss
         "expected": "Maraka / 4th house (mother/father) affliction, dasha of 2/7 lord",
     },
     {
@@ -108,7 +119,7 @@ def banner(title, width=80):
 
 
 def section(title):
-    return f"\n{'-'*80}\n  {title}\n{'-'*80}"
+    return f"\n{'-' * 80}\n  {title}\n{'-' * 80}"
 
 
 def fmt_sign(idx):
@@ -265,7 +276,9 @@ def print_full_prediction(report, label=""):
 
     fi = conf.get("fuzzy_inputs", {})
     if fi:
-        print(f"    timing={fi.get('timing',0):.2f}  transit={fi.get('transit',0):.2f}  structural={fi.get('structural',0):.2f}")
+        print(
+            f"    timing={fi.get('timing', 0):.2f}  transit={fi.get('transit', 0):.2f}  structural={fi.get('structural', 0):.2f}"
+        )
 
     # Promise
     promise = report.get("promise", {})
@@ -281,14 +294,18 @@ def print_full_prediction(report, label=""):
     # Dasha diagnostic
     dd = report.get("dasha_diagnostic", {})
     if dd and "overall_quality" in dd:
-        print(f"  Dasha Diagnostic: {dd.get('overall_quality', '?')} | geometry={dd.get('md_ad_geometry','?')}")
+        print(
+            f"  Dasha Diagnostic: {dd.get('overall_quality', '?')} | geometry={dd.get('md_ad_geometry', '?')}"
+        )
         if dd.get("summary"):
             print(f"    {dd['summary'][:120]}")
 
     # Multi-dasha consensus
     mdc = report.get("multi_dasha_consensus", {})
     if mdc and "consensus_level" in mdc:
-        print(f"  Dasha Consensus: {mdc.get('consensus_level', '?')} (x{mdc.get('confidence_multiplier',1):.2f})")
+        print(
+            f"  Dasha Consensus: {mdc.get('consensus_level', '?')} (x{mdc.get('confidence_multiplier', 1):.2f})"
+        )
         if mdc.get("detail"):
             print(f"    {mdc['detail'][:120]}")
 
@@ -315,7 +332,9 @@ def print_full_prediction(report, label=""):
     # Badhaka
     bad = report.get("badhaka", {})
     if bad and "friction_label" in bad:
-        print(f"  Badhaka: {bad.get('friction_label','?')} ({bad.get('friction_multiplier',1):.2f}x)")
+        print(
+            f"  Badhaka: {bad.get('friction_label', '?')} ({bad.get('friction_multiplier', 1):.2f}x)"
+        )
 
     # Error
     if "error" in report:
@@ -338,10 +357,12 @@ def main():
     class Tee:
         def __init__(self, *files):
             self.files = files
+
         def write(self, data):
             for f in self.files:
                 f.write(data)
                 f.flush()
+
         def flush(self):
             for f in self.files:
                 f.flush()
@@ -393,10 +414,10 @@ def _run_validation():
     moon_sign = meta.get("moon_sign", 0)
     moon_lon = meta.get("moon_lon", 0)
 
-    lagna_deg = meta.get('lagna_degree', chart.lagna_degree % 30)
+    lagna_deg = meta.get("lagna_degree", chart.lagna_degree % 30)
     print(f"\n  Lagna (Ascendant): {fmt_sign(lagna_sign)} ({lagna_deg:.2f}°)")
     print(f"  Moon Sign: {fmt_sign(moon_sign)} (longitude: {moon_lon:.2f}°)")
-    moon_nak_idx = int(moon_lon / (360/27)) % 27
+    moon_nak_idx = int(moon_lon / (360 / 27)) % 27
     print(f"  Moon Nakshatra: {NAKSHATRA_NAMES[moon_nak_idx]} (index {moon_nak_idx})")
 
     # ── Planet Positions
@@ -407,16 +428,18 @@ def _run_validation():
     houses = chart_raw.get("planet_houses", {})
     retros = chart_raw.get("retrogrades", {})
 
-    planets_list = ["SUN","MOON","MARS","MERCURY","JUPITER","VENUS","SATURN","RAHU","KETU"]
+    planets_list = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN", "RAHU", "KETU"]
     for planet in planets_list:
         lon = lons.get(planet, 0)
         sgn = signs.get(planet, 0)
         hse = houses.get(planet, "?")
         retro = " [R]" if retros.get(planet) else ""
-        nak_idx = int(lon / (360/27)) % 27
+        nak_idx = int(lon / (360 / 27)) % 27
         deg_in_sign = lon % 30
-        print(f"  {planet:<10} {lon:>8.3f}°  {fmt_sign(sgn):<13} H{hse:<3} "
-              f"Nak: {NAKSHATRA_NAMES[nak_idx]:<14} {deg_in_sign:.2f}° in sign{retro}")
+        print(
+            f"  {planet:<10} {lon:>8.3f}°  {fmt_sign(sgn):<13} H{hse:<3} "
+            f"Nak: {NAKSHATRA_NAMES[nak_idx]:<14} {deg_in_sign:.2f}° in sign{retro}"
+        )
 
     # ── House Lords
     print(section("HOUSE LORDS"))
@@ -440,7 +463,9 @@ def _run_validation():
             for ad in (md.sub_periods or [])[:20]:
                 ad_start = ad.start_date.strftime("%Y-%m-%d") if ad.start_date else "?"
                 ad_end = ad.end_date.strftime("%Y-%m-%d") if ad.end_date else "?"
-                print(f"    └─ {ad.planet:<8} {ad_start} to {ad_end}  ({ad.duration_years:.2f} yrs)")
+                print(
+                    f"    └─ {ad.planet:<8} {ad_start} to {ad_end}  ({ad.duration_years:.2f} yrs)"
+                )
     else:
         print("  [Dasha periods computed dynamically — see per-event analysis below]")
 
@@ -454,14 +479,14 @@ def _run_validation():
                 grade = y.get("grade", "?")
                 dom = y.get("domain", "?")
                 desc = y.get("description", "")[:80]
-                print(f"  {i+1:>3}. {name:<30} Grade: {grade:<8} Domain: {dom}")
+                print(f"  {i + 1:>3}. {name:<30} Grade: {grade:<8} Domain: {dom}")
                 if desc:
                     print(f"       {desc}")
             else:
                 name = getattr(y, "name", str(y))
                 grade = getattr(y, "grade", "?")
                 dom = getattr(y, "domain", "?")
-                print(f"  {i+1:>3}. {name:<30} Grade: {grade:<8} Domain: {dom}")
+                print(f"  {i + 1:>3}. {name:<30} Grade: {grade:<8} Domain: {dom}")
     else:
         print("  No yogas detected (or stored in different format)")
 
@@ -607,8 +632,10 @@ def _run_validation():
                 tp_data = transit_info.get(tp_name, {})
                 h_from_lagna = ((tp_data.get("sign_idx", 0) - lagna_sign) % 12) + 1
                 h_from_moon = ((tp_data.get("sign_idx", 0) - moon_sign) % 12) + 1
-                print(f"    {tp_name:<10} {tp_data.get('sign', '?'):<13} "
-                      f"{tp_data.get('deg', 0):.1f}°  H{h_from_lagna} from Lagna  H{h_from_moon} from Moon")
+                print(
+                    f"    {tp_name:<10} {tp_data.get('sign', '?'):<13} "
+                    f"{tp_data.get('deg', 0):.1f}°  H{h_from_lagna} from Lagna  H{h_from_moon} from Moon"
+                )
 
             # Double Transit check
             # Determine target houses based on domain
@@ -635,8 +662,19 @@ def _run_validation():
 
         # Relevant Yogas
         domain_yoga_keywords = {
-            "career": ["raja", "career", "power", "authority", "government", "mahapurusha",
-                       "amala", "budhaditya", "adhipati", "10", "fame"],
+            "career": [
+                "raja",
+                "career",
+                "power",
+                "authority",
+                "government",
+                "mahapurusha",
+                "amala",
+                "budhaditya",
+                "adhipati",
+                "10",
+                "fame",
+            ],
             "finance": ["dhana", "wealth", "lakshmi", "fortune", "money", "finance"],
             "marriage": ["marriage", "7th", "venus", "spouse", "parivartana", "kalatra"],
             "health": ["health", "longevity", "arishta", "maraka", "death", "disease", "8th"],
@@ -645,13 +683,19 @@ def _run_validation():
         relevant_yogas = []
         for y in yogas:
             y_name = (y.get("name", "") if isinstance(y, dict) else getattr(y, "name", "")).lower()
-            y_dom = (y.get("domain", "") if isinstance(y, dict) else getattr(y, "domain", "")).lower()
-            y_desc = (y.get("description", "") if isinstance(y, dict) else getattr(y, "description", "")).lower()
+            y_dom = (
+                y.get("domain", "") if isinstance(y, dict) else getattr(y, "domain", "")
+            ).lower()
+            y_desc = (
+                y.get("description", "") if isinstance(y, dict) else getattr(y, "description", "")
+            ).lower()
             combined = f"{y_name} {y_dom} {y_desc}"
             if any(kw in combined for kw in keywords):
                 name = y.get("name", "") if isinstance(y, dict) else getattr(y, "name", "")
                 relevant_yogas.append(name)
-        print(f"  RELEVANT YOGAS: {', '.join(relevant_yogas[:8]) or 'None matching domain keywords'}")
+        print(
+            f"  RELEVANT YOGAS: {', '.join(relevant_yogas[:8]) or 'None matching domain keywords'}"
+        )
 
         # Ashtakavarga - sign where event house lord sits
         if sav:
@@ -661,7 +705,9 @@ def _run_validation():
             lord = hl.get(str(evt_house), hl.get(evt_house, "?"))
             lord_sign = signs.get(lord, 0) if isinstance(lord, str) else 0
             bav_score = sav[lord_sign] if lord_sign < len(sav) else "?"
-            print(f"  ASHTAKAVARGA: H{evt_house} lord ({lord}) in {fmt_sign(lord_sign)}, SAV={bav_score}")
+            print(
+                f"  ASHTAKAVARGA: H{evt_house} lord ({lord}) in {fmt_sign(lord_sign)}, SAV={bav_score}"
+            )
 
         # Engine Prediction
         print(f"\n  ENGINE PREDICTION ({evt_domain.upper()} on {evt['date']}):")
@@ -722,7 +768,7 @@ def _run_validation():
         for tp_name in ["SATURN", "JUPITER", "RAHU"]:
             tp_data = transit_info.get(tp_name, {})
             h_from_lagna = ((tp_data.get("sign_idx", 0) - lagna_sign) % 12) + 1
-            print(f"  {tp_name}: {tp_data.get('sign','?')} H{h_from_lagna} from Lagna")
+            print(f"  {tp_name}: {tp_data.get('sign', '?')} H{h_from_lagna} from Lagna")
 
         print(f"\n  All 4 domains:")
         for dom in ["career", "finance", "marriage", "health"]:
@@ -745,7 +791,8 @@ def _run_validation():
             try:
                 report = safe_predict(engine, chart, "career", date, static)
                 score = report.get("confidence", {}).get(
-                    "overall_boosted", report.get("confidence", {}).get("overall", 0))
+                    "overall_boosted", report.get("confidence", {}).get("overall", 0)
+                )
 
                 dynamic = engine.analyze_dynamic(chart, static, date)
                 md, ad, _ = get_dasha_info(dynamic)
@@ -761,7 +808,7 @@ def _run_validation():
     # Text-based chart
     print(section("CAREER CONFIDENCE TIMELINE (text chart)"))
     print(f"  {'Date':<10} {'Score':>6}  {'Chart':50}")
-    print(f"  {'----':<10} {'-----':>6}  {'-'*50}")
+    print(f"  {'----':<10} {'-----':>6}  {'-' * 50}")
     for date, score, md, ad in timeline_scores:
         bar_len = int(score * 50)
         bar = "#" * bar_len
@@ -773,8 +820,12 @@ def _run_validation():
     max_score = max(s for _, s, _, _ in timeline_scores) if timeline_scores else 0
     max_date = [d for d, s, _, _ in timeline_scores if s == max_score]
 
-    print(f"\n  Aug 1947 career score: {aug47_scores[0]:.1%}" if aug47_scores else "  Aug 1947: N/A")
-    print(f"  Peak score in period: {max_score:.1%} on {max_date[0].strftime('%Y-%m') if max_date else '?'}")
+    print(
+        f"\n  Aug 1947 career score: {aug47_scores[0]:.1%}" if aug47_scores else "  Aug 1947: N/A"
+    )
+    print(
+        f"  Peak score in period: {max_score:.1%} on {max_date[0].strftime('%Y-%m') if max_date else '?'}"
+    )
     if aug47_scores and aug47_scores[0] >= max_score * 0.9:
         print(f"  RESULT: Aug 1947 IS near the peak — engine correctly identifies this period")
     else:
@@ -785,9 +836,17 @@ def _run_validation():
     # ═══════════════════════════════════════════════════════════════════
     print(banner("SECTION 5: VALIDATION SUMMARY"))
 
-    correct = [(label, score, domain) for label, match, score, domain in event_results if "YES" in match]
-    partial = [(label, score, domain) for label, match, score, domain in event_results if "PARTIAL" in match]
-    missed = [(label, score, domain) for label, match, score, domain in event_results if "NO" in match]
+    correct = [
+        (label, score, domain) for label, match, score, domain in event_results if "YES" in match
+    ]
+    partial = [
+        (label, score, domain)
+        for label, match, score, domain in event_results
+        if "PARTIAL" in match
+    ]
+    missed = [
+        (label, score, domain) for label, match, score, domain in event_results if "NO" in match
+    ]
 
     print(section("EVENTS WHERE ENGINE CORRECTLY IDENTIFIED HIGH ACTIVATION"))
     if correct:
@@ -839,14 +898,14 @@ def _run_validation():
 
     print(section("OVERALL VALIDATION SCORECARD"))
     print(f"  Total events tested:    {total}")
-    print(f"  Correct (score >= 45%): {correct_count}  ({correct_count/total:.0%})")
-    print(f"  Partial (score 30-45%): {partial_count}  ({partial_count/total:.0%})")
-    print(f"  Missed  (score < 30%):  {missed_count}  ({missed_count/total:.0%})")
-    print(f"  Accuracy (correct+partial): {(correct_count+partial_count)/total:.0%}")
+    print(f"  Correct (score >= 45%): {correct_count}  ({correct_count / total:.0%})")
+    print(f"  Partial (score 30-45%): {partial_count}  ({partial_count / total:.0%})")
+    print(f"  Missed  (score < 30%):  {missed_count}  ({missed_count / total:.0%})")
+    print(f"  Accuracy (correct+partial): {(correct_count + partial_count) / total:.0%}")
 
-    print(f"\n{'='*80}")
+    print(f"\n{'=' * 80}")
     print(f"  Validation complete. Output saved to content41_validation.txt")
-    print(f"{'='*80}")
+    print(f"{'=' * 80}")
 
 
 if __name__ == "__main__":

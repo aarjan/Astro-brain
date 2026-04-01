@@ -12,23 +12,33 @@ No prediction weights or domain logic — those belong in engine.py (3F).
 
 References: Mundane Astrology Framework For Engine.md
 """
+
 from __future__ import annotations
 
 import math
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-
 # ─── Constants ────────────────────────────────────────────────────────────────
 
 SIGN_NAMES: List[str] = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Jupiter-Saturn 2020 conjunction (Great Mutation baseline)
 _JS_CONJ_2020 = date(2020, 12, 21)
-_JS_SYNODIC_PERIOD_DAYS = 7253.4   # ≈ 19.86 Julian years
+_JS_SYNODIC_PERIOD_DAYS = 7253.4  # ≈ 19.86 Julian years
 
 # Elemental triplicities (sign index modulo 4 pattern)
 # Fire: 0,4,8 (Aries,Leo,Sagittarius)
@@ -39,11 +49,12 @@ _ELEMENT_NAMES = {0: "Fire", 1: "Earth", 2: "Air", 3: "Water"}
 
 # Sign modalities by sign index (0=Aries…)
 _CARDINAL_SIGNS = {0, 3, 6, 9}
-_FIXED_SIGNS    = {1, 4, 7, 10}
-_MUTABLE_SIGNS  = {2, 5, 8, 11}
+_FIXED_SIGNS = {1, 4, 7, 10}
+_MUTABLE_SIGNS = {2, 5, 8, 11}
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
+
 
 def _sign_of(lon: float) -> int:
     """Return sign index (0-indexed) for a longitude."""
@@ -66,6 +77,7 @@ def _sign_modality(sign_idx: int) -> str:
 
 
 # ─── 1. Ingress Validity ─────────────────────────────────────────────────────
+
 
 def compute_ingress_validity(
     aries_ingress_asc_lon: float,
@@ -97,37 +109,44 @@ def compute_ingress_validity(
     modality = _sign_modality(asc_sign)
 
     if modality == "fixed":
-        charts_needed   = 1
-        seasons         = ["Aries"]
-        climate         = "Stable"
-        description     = ("Fixed ASC: one chart governs the entire year. "
-                           "Geopolitical conditions are stable; no major systemic pivots expected.")
+        charts_needed = 1
+        seasons = ["Aries"]
+        climate = "Stable"
+        description = (
+            "Fixed ASC: one chart governs the entire year. "
+            "Geopolitical conditions are stable; no major systemic pivots expected."
+        )
     elif modality == "mutable":
-        charts_needed   = 2
-        seasons         = ["Aries", "Libra"]
-        climate         = "Semi-volatile"
-        description     = ("Mutable ASC: two ingress charts needed. "
-                           "Aries governs H1; Libra Ingress governs H2. "
-                           "Moderate instability; shifts at the autumn equinox.")
-    else:   # cardinal
-        charts_needed   = 4
-        seasons         = ["Aries", "Cancer", "Libra", "Capricorn"]
-        climate         = "Highly volatile"
-        description     = ("Cardinal ASC: all four seasonal ingresses are active. "
-                           "Each governs its quarter. Year characterized by rapid geopolitical flux.")
+        charts_needed = 2
+        seasons = ["Aries", "Libra"]
+        climate = "Semi-volatile"
+        description = (
+            "Mutable ASC: two ingress charts needed. "
+            "Aries governs H1; Libra Ingress governs H2. "
+            "Moderate instability; shifts at the autumn equinox."
+        )
+    else:  # cardinal
+        charts_needed = 4
+        seasons = ["Aries", "Cancer", "Libra", "Capricorn"]
+        climate = "Highly volatile"
+        description = (
+            "Cardinal ASC: all four seasonal ingresses are active. "
+            "Each governs its quarter. Year characterized by rapid geopolitical flux."
+        )
 
     return {
-        "asc_sign":          asc_sign,
-        "asc_sign_name":     SIGN_NAMES[asc_sign],
-        "modality":          modality,
-        "charts_needed":     charts_needed,
-        "ingress_seasons":   seasons,
+        "asc_sign": asc_sign,
+        "asc_sign_name": SIGN_NAMES[asc_sign],
+        "modality": modality,
+        "charts_needed": charts_needed,
+        "ingress_seasons": seasons,
         "political_climate": climate,
-        "description":       description,
+        "description": description,
     }
 
 
 # ─── 2. Eclipse Duration Mapping ─────────────────────────────────────────────
+
 
 def compute_eclipse_impact(
     eclipse_type: str,
@@ -161,36 +180,40 @@ def compute_eclipse_impact(
         raise ValueError("eclipse_type must be 'solar' or 'lunar'")
 
     if eclipse_type == "solar":
-        unit     = "years"
-        dur      = totality_hours        # 1 hour totality = 1 year of impact
+        unit = "years"
+        dur = totality_hours  # 1 hour totality = 1 year of impact
         days_off = int(round(dur * 365.25))
     else:
-        unit     = "months"
-        dur      = totality_hours        # 1 hour totality = 1 month of impact
+        unit = "months"
+        dur = totality_hours  # 1 hour totality = 1 month of impact
         days_off = int(round(dur * 30.44))
 
     impact_end: Optional[date] = None
     if eclipse_date is not None:
         try:
             from datetime import timedelta
+
             impact_end = eclipse_date + timedelta(days=days_off)
         except Exception:
             pass
 
-    description = (f"A {eclipse_type} eclipse lasting {totality_hours:.2f} hours of totality "
-                   f"generates approximately {dur:.1f} {unit} of terrestrial geopolitical impact.")
+    description = (
+        f"A {eclipse_type} eclipse lasting {totality_hours:.2f} hours of totality "
+        f"generates approximately {dur:.1f} {unit} of terrestrial geopolitical impact."
+    )
 
     return {
-        "eclipse_type":    eclipse_type,
-        "totality_hours":  totality_hours,
-        "impact_unit":     unit,
+        "eclipse_type": eclipse_type,
+        "totality_hours": totality_hours,
+        "impact_unit": unit,
         "impact_duration": round(dur, 3),
         "impact_end_date": impact_end,
-        "description":     description,
+        "description": description,
     }
 
 
 # ─── 3. Great Conjunction Phase ──────────────────────────────────────────────
+
 
 def compute_great_conjunction_phase(
     target_date: date,
@@ -229,20 +252,23 @@ def compute_great_conjunction_phase(
     synodic_pct = (days_since % _JS_SYNODIC_PERIOD_DAYS) / _JS_SYNODIC_PERIOD_DAYS
 
     # Estimate next conjunction
-    next_in_days  = _JS_SYNODIC_PERIOD_DAYS - (days_since % _JS_SYNODIC_PERIOD_DAYS)
+    next_in_days = _JS_SYNODIC_PERIOD_DAYS - (days_since % _JS_SYNODIC_PERIOD_DAYS)
     next_conj_date = _JS_CONJ_2020
     from datetime import timedelta
+
     next_conj_date = target_date + timedelta(days=int(next_in_days))
     next_conj_year = next_conj_date.year
 
     # Current epoch
-    epoch       = "Air"
-    epoch_desc  = ("Air epoch (c. 2020–2219): eras of decentralisation, technological "
-                   "innovation, digital networks, and ideological globalisation.")
+    epoch = "Air"
+    epoch_desc = (
+        "Air epoch (c. 2020–2219): eras of decentralisation, technological "
+        "innovation, digital networks, and ideological globalisation."
+    )
 
     # Synodic phase name
     phase_deg: Optional[float] = None
-    phase_name: Optional[str]  = None
+    phase_name: Optional[str] = None
     if jupiter_lon is not None and saturn_lon is not None:
         phase_deg = round((jupiter_lon - saturn_lon) % 360.0, 2)
         if phase_deg < 30:
@@ -263,19 +289,20 @@ def compute_great_conjunction_phase(
             phase_name = "Waning Crescent"
 
     return {
-        "days_since_2020_conj":    days_since,
-        "years_since_2020_conj":   round(years_since, 3),
-        "synodic_phase_pct":       round(synodic_pct, 4),
-        "estimated_next_conj_year":next_conj_year,
-        "elemental_epoch":         epoch,
-        "epoch_description":       epoch_desc,
-        "current_phase_degrees":   phase_deg,
-        "current_phase_name":      phase_name,
-        "element_of_last_conj":    "Air",  # 0° Aquarius = Air sign
+        "days_since_2020_conj": days_since,
+        "years_since_2020_conj": round(years_since, 3),
+        "synodic_phase_pct": round(synodic_pct, 4),
+        "estimated_next_conj_year": next_conj_year,
+        "elemental_epoch": epoch,
+        "epoch_description": epoch_desc,
+        "current_phase_degrees": phase_deg,
+        "current_phase_name": phase_name,
+        "element_of_last_conj": "Air",  # 0° Aquarius = Air sign
     }
 
 
 # ─── 4. Gann Price-to-Degree Conversion ──────────────────────────────────────
+
 
 def compute_gann_price_to_degree(price: float) -> Dict[str, Any]:
     """
@@ -305,19 +332,19 @@ def compute_gann_price_to_degree(price: float) -> Dict[str, Any]:
         raise ValueError("price must be positive")
 
     sqrt_p = math.sqrt(price)
-    raw    = (sqrt_p * 180.0) - 225.0
+    raw = (sqrt_p * 180.0) - 225.0
     degree = raw % 360.0
-    sign   = int(degree // 30)
+    sign = int(degree // 30)
     deg_in_sign = degree - sign * 30.0
 
     return {
-        "price":               price,
-        "sqrt_price":          round(sqrt_p, 6),
-        "gann_degree":         round(degree, 4),
-        "gann_sign":           sign,
-        "gann_sign_name":      SIGN_NAMES[sign],
+        "price": price,
+        "sqrt_price": round(sqrt_p, 6),
+        "gann_degree": round(degree, 4),
+        "gann_sign": sign,
+        "gann_sign_name": SIGN_NAMES[sign],
         "gann_degree_in_sign": round(deg_in_sign, 4),
-        "formula":             "((√price × 180) − 225) mod 360",
+        "formula": "((√price × 180) − 225) mod 360",
     }
 
 
@@ -347,11 +374,13 @@ def check_gann_planet_alignment(
         raw_sep = abs(lon - gann_degree) % 360.0
         sep = raw_sep if raw_sep <= 180.0 else 360.0 - raw_sep
         if sep <= orb:
-            aligned.append({
-                "planet":     planet,
-                "planet_lon": round(lon, 4),
-                "separation": round(sep, 4),
-                "signal":     "REVERSAL_OR_BREAKOUT",
-            })
+            aligned.append(
+                {
+                    "planet": planet,
+                    "planet_lon": round(lon, 4),
+                    "separation": round(sep, 4),
+                    "signal": "REVERSAL_OR_BREAKOUT",
+                }
+            )
     aligned.sort(key=lambda x: x["separation"])
     return aligned

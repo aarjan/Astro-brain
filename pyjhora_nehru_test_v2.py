@@ -9,16 +9,25 @@ Fixes applied:
   - Correct function names for each dasha module
   - drig dasha: use drig_dhasa_bhukthi(dob,tob,place) not get_dhasa_antardhasa(jd,place)
 """
-import sys, io, os, json, traceback, inspect, importlib
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
+import importlib
+import inspect
+import io
+import json
+import os
+import sys
+import traceback
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 # ── Setup ──────────────────────────────────────────────────────────────
-from jhora.panchanga import drik
-from jhora import utils as jhora_utils, const
-from jhora.horoscope.main import Horoscope
 import swisseph as swe
+from jhora import const
+from jhora import utils as jhora_utils
+from jhora.horoscope.main import Horoscope
+from jhora.panchanga import drik
 
-place = drik.Place('Allahabad', 25.4358, 81.8463, 5.5)
+place = drik.Place("Allahabad", 25.4358, 81.8463, 5.5)
 year, month, day = 1889, 11, 14
 dob = drik.Date(year, month, day)
 dob_tuple = (year, month, day)  # some functions still want plain tuple
@@ -31,13 +40,14 @@ success_count = 0
 fail_count = 0
 section_summary = []
 
-def log(section, data, status='OK'):
+
+def log(section, data, status="OK"):
     global section_num, success_count, fail_count
     section_num += 1
-    tag = 'OK' if status == 'OK' else 'FAIL'
-    output.append(f"\n{'='*70}")
+    tag = "OK" if status == "OK" else "FAIL"
+    output.append(f"\n{'=' * 70}")
     output.append(f"  [{section_num:02d}] {section}  [{tag}]")
-    output.append(f"{'='*70}")
+    output.append(f"{'=' * 70}")
     if isinstance(data, (dict, list, tuple)):
         try:
             output.append(json.dumps(data, indent=2, default=str, ensure_ascii=False))
@@ -45,13 +55,14 @@ def log(section, data, status='OK'):
             output.append(repr(data)[:5000])
     else:
         output.append(str(data)[:5000])
-    if status == 'OK':
+    if status == "OK":
         success_count += 1
-        preview = str(data)[:120].replace('\n', ' ')
+        preview = str(data)[:120].replace("\n", " ")
         section_summary.append(f"  [{section_num:02d}] OK   {section}: {preview}")
     else:
         fail_count += 1
         section_summary.append(f"  [{section_num:02d}] FAIL {section}: {str(data)[:100]}")
+
 
 def safe(section, fn, *args, **kwargs):
     try:
@@ -59,8 +70,9 @@ def safe(section, fn, *args, **kwargs):
         log(section, result)
         return result
     except Exception as e:
-        log(section, f"{e}\n{traceback.format_exc()}", status='FAIL')
+        log(section, f"{e}\n{traceback.format_exc()}", status="FAIL")
         return None
+
 
 # ======================================================================
 # 0) BASIC INFO
@@ -73,16 +85,23 @@ log("Setup: Place", repr(place))
 # ======================================================================
 print("[1] Horoscope class...", flush=True)
 h = Horoscope(
-    place_with_country_code='Allahabad,IN',
-    latitude=25.4358, longitude=81.8463, timezone_offset=5.5,
+    place_with_country_code="Allahabad,IN",
+    latitude=25.4358,
+    longitude=81.8463,
+    timezone_offset=5.5,
     date_in=drik.Date(1889, 11, 14),
-    birth_time='23:11:00'
+    birth_time="23:11:00",
 )
 
 horo_info = safe("Horoscope.get_horoscope_information()", h.get_horoscope_information)
 cal_info = safe("Horoscope.get_calendar_information()", h.get_calendar_information)
-chart_info = safe("Horoscope.get_horoscope_information_for_chart(D1)",
-    h.get_horoscope_information_for_chart, chart_index=0, chart_method=1, divisional_chart_factor=1)
+chart_info = safe(
+    "Horoscope.get_horoscope_information_for_chart(D1)",
+    h.get_horoscope_information_for_chart,
+    chart_index=0,
+    chart_method=1,
+    divisional_chart_factor=1,
+)
 
 # ======================================================================
 # 2) PANCHANGA DATA
@@ -97,12 +116,11 @@ safe("Vaara (weekday)", drik.vaara, jd)
 safe("Sunrise/Sunset", lambda: (drik.sunrise(jd, place), drik.sunset(jd, place)))
 safe("Moonrise", drik.moonrise, jd, place)
 
-for fn_name in ['abhijit_muhurta', 'durmuhurtam', 'gulikai_kaalam',
-                'raahu_kaalam', 'yamagandam']:
+for fn_name in ["abhijit_muhurta", "durmuhurtam", "gulikai_kaalam", "raahu_kaalam", "yamagandam"]:
     if hasattr(drik, fn_name):
         safe(f"Panchanga: {fn_name}", getattr(drik, fn_name), jd, place)
 
-for fn_name in ['lunar_month', 'day_length', 'is_night_birth']:
+for fn_name in ["lunar_month", "day_length", "is_night_birth"]:
     if hasattr(drik, fn_name):
         fn = getattr(drik, fn_name)
         sig = inspect.signature(fn)
@@ -114,7 +132,7 @@ for fn_name in ['lunar_month', 'day_length', 'is_night_birth']:
                 result = fn(jd, place)
             log(f"Panchanga: {fn_name}", result)
         except Exception as e:
-            log(f"Panchanga: {fn_name}", f"{e}", status='FAIL')
+            log(f"Panchanga: {fn_name}", f"{e}", status="FAIL")
 
 # ======================================================================
 # 3) DIVISIONAL CHARTS
@@ -129,10 +147,23 @@ h_to_p_list = None
 if rasi_chart is not None:
     h_to_p_list = jhora_utils.get_house_planet_list_from_planet_positions(rasi_chart)
 
-dcf_names = {2:'Hora', 3:'Drekkana', 4:'Chaturthamsa', 7:'Saptamsa', 9:'Navamsa',
-             10:'Dasamsa', 12:'Dwadasamsa', 16:'Shodasamsa', 20:'Vimsamsa',
-             24:'Chaturvimsamsa', 27:'Nakshatramsa', 30:'Trimsamsa', 40:'Khavedamsa',
-             45:'Akshavedamsa', 60:'Shashtiamsa'}
+dcf_names = {
+    2: "Hora",
+    3: "Drekkana",
+    4: "Chaturthamsa",
+    7: "Saptamsa",
+    9: "Navamsa",
+    10: "Dasamsa",
+    12: "Dwadasamsa",
+    16: "Shodasamsa",
+    20: "Vimsamsa",
+    24: "Chaturvimsamsa",
+    27: "Nakshatramsa",
+    30: "Trimsamsa",
+    40: "Khavedamsa",
+    45: "Akshavedamsa",
+    60: "Shashtiamsa",
+}
 
 for dcf, dname in dcf_names.items():
     safe(f"Divisional Chart D-{dcf} ({dname})", charts.divisional_chart, jd, place, dcf)
@@ -173,10 +204,19 @@ if h_to_p_list is not None:
 print("[6] Sphutas...", flush=True)
 from jhora.horoscope.chart import sphuta
 
-sphuta_names = ['tri_sphuta', 'chatur_sphuta', 'pancha_sphuta',
-                'prana_sphuta', 'deha_sphuta', 'mrityu_sphuta',
-                'sookshma_tri_sphuta', 'beeja_sphuta', 'kshetra_sphuta',
-                'avayogi_sphuta', 'rahu_tithi_sphuta']
+sphuta_names = [
+    "tri_sphuta",
+    "chatur_sphuta",
+    "pancha_sphuta",
+    "prana_sphuta",
+    "deha_sphuta",
+    "mrityu_sphuta",
+    "sookshma_tri_sphuta",
+    "beeja_sphuta",
+    "kshetra_sphuta",
+    "avayogi_sphuta",
+    "rahu_tithi_sphuta",
+]
 
 for sp in sphuta_names:
     if hasattr(sphuta, sp):
@@ -244,41 +284,64 @@ print("[11] Yogas...", flush=True)
 from jhora.horoscope.chart import yoga
 
 test_yogas = [
-    'gaja_kesari_yoga', 'amala_yoga', 'lakshmi_yoga', 'saraswathi_yoga',
-    'chandra_mangala_yoga', 'budha_yoga', 'vesi_yoga', 'vosi_yoga',
-    'adhi_yoga', 'ruchaka_yoga', 'bhadra_yoga', 'sasa_yoga', 'hamsa_yoga',
-    'maalavya_yoga', 'dhana_yoga', 'dharidhra_yoga', 'raja_yoga',
-    'kemadruma_yoga', 'parijatha_yoga', 'siva_yoga', 'vishnu_yoga',
-    'brahma_yoga', 'harsha_yoga', 'sarala_yoga', 'vimala_yoga',
-    'anaphaa_yoga', 'sunapha_yoga', 'durudhura_yoga', 'parvatha_yoga',
-    'kaahala_yoga', 'chaamara_yoga',
+    "gaja_kesari_yoga",
+    "amala_yoga",
+    "lakshmi_yoga",
+    "saraswathi_yoga",
+    "chandra_mangala_yoga",
+    "budha_yoga",
+    "vesi_yoga",
+    "vosi_yoga",
+    "adhi_yoga",
+    "ruchaka_yoga",
+    "bhadra_yoga",
+    "sasa_yoga",
+    "hamsa_yoga",
+    "maalavya_yoga",
+    "dhana_yoga",
+    "dharidhra_yoga",
+    "raja_yoga",
+    "kemadruma_yoga",
+    "parijatha_yoga",
+    "siva_yoga",
+    "vishnu_yoga",
+    "brahma_yoga",
+    "harsha_yoga",
+    "sarala_yoga",
+    "vimala_yoga",
+    "anaphaa_yoga",
+    "sunapha_yoga",
+    "durudhura_yoga",
+    "parvatha_yoga",
+    "kaahala_yoga",
+    "chaamara_yoga",
 ]
 
 yoga_results = {}
 for yname in test_yogas:
-    jdp = f'{yname}_from_jd_place'
+    jdp = f"{yname}_from_jd_place"
     if hasattr(yoga, jdp):
         try:
             result = getattr(yoga, jdp)(jd, place)
             yoga_results[yname] = result
         except Exception as e:
-            yoga_results[yname] = f'FAIL: {e}'
+            yoga_results[yname] = f"FAIL: {e}"
     elif hasattr(yoga, yname):
         try:
             fn = getattr(yoga, yname)
             sig = inspect.signature(fn)
             params = list(sig.parameters.keys())
-            if 'jd' in params or 'jd_at_dob' in params:
+            if "jd" in params or "jd_at_dob" in params:
                 result = fn(jd, place)
-            elif 'planet_positions' in params and rasi_chart is not None:
+            elif "planet_positions" in params and rasi_chart is not None:
                 result = fn(rasi_chart)
             else:
-                result = f'UNKNOWN SIG: {sig}'
+                result = f"UNKNOWN SIG: {sig}"
             yoga_results[yname] = result
         except Exception as e:
-            yoga_results[yname] = f'FAIL: {e}'
+            yoga_results[yname] = f"FAIL: {e}"
     else:
-        yoga_results[yname] = 'NOT FOUND'
+        yoga_results[yname] = "NOT FOUND"
 
 log("Yogas (31 tested)", yoga_results)
 
@@ -287,12 +350,14 @@ log("Yogas (31 tested)", yoga_results)
 # ======================================================================
 print("[12] Vimshottari...", flush=True)
 from jhora.horoscope.dhasa.graha import vimsottari
+
 safe("Vimshottari Dasha", vimsottari.get_vimsottari_dhasa_bhukthi, jd, place)
 
 # ======================================================================
 # 13) ASHTOTTARI DASHA
 # ======================================================================
 from jhora.horoscope.dhasa.graha import ashtottari
+
 safe("Ashtottari Dasha", ashtottari.get_ashtottari_dhasa_bhukthi, jd, place)
 
 # ======================================================================
@@ -301,40 +366,40 @@ safe("Ashtottari Dasha", ashtottari.get_ashtottari_dhasa_bhukthi, jd, place)
 print("[14-33] Graha Dashas...", flush=True)
 
 graha_dasha_calls = {
-    'buddhi_gathi':    ('get_dhasa_bhukthi', 'dob'),
-    'kaala':           ('get_dhasa_antardhasa', 'dob'),
-    'karaka':          ('get_dhasa_antardhasa', 'dob'),
-    'naisargika':      ('get_dhasa_bhukthi', 'dob'),
-    'shastihayani':    ('get_dhasa_bhukthi', 'dob'),
-    'yoga_vimsottari': ('get_dhasa_bhukthi', 'jd'),
-    'tithi_ashtottari':('get_ashtottari_dhasa_bhukthi', 'jd'),
-    'tithi_yogini':    ('get_dhasa_bhukthi', 'dob'),
-    'saptharishi_nakshathra': ('get_dhasa_bhukthi', 'dob'),
-    'yogini':          ('get_dhasa_bhukthi', 'dob'),
-    'shodasottari':    ('get_dhasa_bhukthi', 'dob'),
-    'dwadasottari':    ('get_dhasa_bhukthi', 'dob'),
-    'dwisatpathi':     ('get_dhasa_bhukthi', 'dob'),
-    'panchottari':     ('get_dhasa_bhukthi', 'dob'),
-    'sataatbika':      ('get_dhasa_bhukthi', 'dob'),
-    'chathuraaseethi_sama': ('get_dhasa_bhukthi', 'dob'),
-    'shattrimsa_sama': ('get_dhasa_bhukthi', 'dob'),
-    'tara':            ('get_dhasa_bhukthi', 'dob'),
-    'karana_chathuraaseethi_sama': ('get_dhasa_bhukthi', 'dob'),
-    'aayu':            ('get_dhasa_antardhasa', 'jd'),
+    "buddhi_gathi": ("get_dhasa_bhukthi", "dob"),
+    "kaala": ("get_dhasa_antardhasa", "dob"),
+    "karaka": ("get_dhasa_antardhasa", "dob"),
+    "naisargika": ("get_dhasa_bhukthi", "dob"),
+    "shastihayani": ("get_dhasa_bhukthi", "dob"),
+    "yoga_vimsottari": ("get_dhasa_bhukthi", "jd"),
+    "tithi_ashtottari": ("get_ashtottari_dhasa_bhukthi", "jd"),
+    "tithi_yogini": ("get_dhasa_bhukthi", "dob"),
+    "saptharishi_nakshathra": ("get_dhasa_bhukthi", "dob"),
+    "yogini": ("get_dhasa_bhukthi", "dob"),
+    "shodasottari": ("get_dhasa_bhukthi", "dob"),
+    "dwadasottari": ("get_dhasa_bhukthi", "dob"),
+    "dwisatpathi": ("get_dhasa_bhukthi", "dob"),
+    "panchottari": ("get_dhasa_bhukthi", "dob"),
+    "sataatbika": ("get_dhasa_bhukthi", "dob"),
+    "chathuraaseethi_sama": ("get_dhasa_bhukthi", "dob"),
+    "shattrimsa_sama": ("get_dhasa_bhukthi", "dob"),
+    "tara": ("get_dhasa_bhukthi", "dob"),
+    "karana_chathuraaseethi_sama": ("get_dhasa_bhukthi", "dob"),
+    "aayu": ("get_dhasa_antardhasa", "jd"),
 }
 
 for dasha_name, (fn_name, arg_type) in graha_dasha_calls.items():
-    mod_path = f'jhora.horoscope.dhasa.graha.{dasha_name}'
+    mod_path = f"jhora.horoscope.dhasa.graha.{dasha_name}"
     try:
         mod = importlib.import_module(mod_path)
         fn = getattr(mod, fn_name)
-        if arg_type == 'dob':
+        if arg_type == "dob":
             result = fn(dob, tob, place)
         else:
             result = fn(jd, place)
         log(f"Graha Dasha: {dasha_name}", result)
     except Exception as e:
-        log(f"Graha Dasha: {dasha_name}", f"{e}\n{traceback.format_exc()}", status='FAIL')
+        log(f"Graha Dasha: {dasha_name}", f"{e}\n{traceback.format_exc()}", status="FAIL")
 
 # ======================================================================
 # 34-55) ALL RAASI DASHAS
@@ -342,43 +407,43 @@ for dasha_name, (fn_name, arg_type) in graha_dasha_calls.items():
 print("[34-55] Raasi Dashas...", flush=True)
 
 rasi_dasha_calls = {
-    'chakra':       ('get_dhasa_antardhasa', 'dob'),
-    'sthira':       ('get_dhasa_antardhasa', 'dob'),
-    'varnada':      ('get_dhasa_antardhasa', 'dob'),
-    'yogardha':     ('get_dhasa_antardhasa', 'dob'),
-    'paryaaya':     ('get_dhasa_antardhasa', 'dob'),
-    'sandhya':      ('get_dhasa_antardhasa', 'dob'),
-    'tara_lagna':   ('get_dhasa_antardhasa', 'dob'),
-    'lagnamsaka':   ('get_dhasa_antardhasa', 'dob'),
-    'chara':        ('get_dhasa_antardhasa', 'dob'),
-    'brahma':       ('get_dhasa_antardhasa', 'dob'),
-    'mandooka':     ('get_dhasa_antardhasa', 'dob'),
-    'padhanadhamsa':('get_dhasa_antardhasa', 'dob'),
-    'navamsa':      ('get_dhasa_antardhasa', 'dob'),
-    'trikona':      ('get_dhasa_antardhasa', 'dob'),
+    "chakra": ("get_dhasa_antardhasa", "dob"),
+    "sthira": ("get_dhasa_antardhasa", "dob"),
+    "varnada": ("get_dhasa_antardhasa", "dob"),
+    "yogardha": ("get_dhasa_antardhasa", "dob"),
+    "paryaaya": ("get_dhasa_antardhasa", "dob"),
+    "sandhya": ("get_dhasa_antardhasa", "dob"),
+    "tara_lagna": ("get_dhasa_antardhasa", "dob"),
+    "lagnamsaka": ("get_dhasa_antardhasa", "dob"),
+    "chara": ("get_dhasa_antardhasa", "dob"),
+    "brahma": ("get_dhasa_antardhasa", "dob"),
+    "mandooka": ("get_dhasa_antardhasa", "dob"),
+    "padhanadhamsa": ("get_dhasa_antardhasa", "dob"),
+    "navamsa": ("get_dhasa_antardhasa", "dob"),
+    "trikona": ("get_dhasa_antardhasa", "dob"),
     # Custom function names:
-    'narayana':     ('narayana_dhasa_for_rasi_chart', 'dob'),
-    'kendradhi_rasi': ('kendradhi_rasi_dhasa', 'dob'),
-    'shoola':       ('shoola_dhasa_bhukthi', 'dob'),
-    'sudasa':       ('sudasa_dhasa_bhukthi', 'dob'),
-    'nirayana':     ('nirayana_shoola_dhasa_bhukthi', 'dob'),
-    'moola':        ('moola_dhasa', 'dob'),
-    'kalachakra':   ('get_dhasa_bhukthi', 'dob'),
-    'drig':         ('drig_dhasa_bhukthi', 'dob'),
+    "narayana": ("narayana_dhasa_for_rasi_chart", "dob"),
+    "kendradhi_rasi": ("kendradhi_rasi_dhasa", "dob"),
+    "shoola": ("shoola_dhasa_bhukthi", "dob"),
+    "sudasa": ("sudasa_dhasa_bhukthi", "dob"),
+    "nirayana": ("nirayana_shoola_dhasa_bhukthi", "dob"),
+    "moola": ("moola_dhasa", "dob"),
+    "kalachakra": ("get_dhasa_bhukthi", "dob"),
+    "drig": ("drig_dhasa_bhukthi", "dob"),
 }
 
 for dasha_name, (fn_name, arg_type) in rasi_dasha_calls.items():
-    mod_path = f'jhora.horoscope.dhasa.raasi.{dasha_name}'
+    mod_path = f"jhora.horoscope.dhasa.raasi.{dasha_name}"
     try:
         mod = importlib.import_module(mod_path)
         fn = getattr(mod, fn_name)
-        if arg_type == 'dob':
+        if arg_type == "dob":
             result = fn(dob, tob, place)
         else:
             result = fn(jd, place)
         log(f"Raasi Dasha: {dasha_name}", result)
     except Exception as e:
-        log(f"Raasi Dasha: {dasha_name}", f"{e}\n{traceback.format_exc()}", status='FAIL')
+        log(f"Raasi Dasha: {dasha_name}", f"{e}\n{traceback.format_exc()}", status="FAIL")
 
 # ======================================================================
 # 56) SUDARSHANA CHAKRA DASHA
@@ -386,11 +451,16 @@ for dasha_name, (fn_name, arg_type) in rasi_dasha_calls.items():
 print("[56] Sudarshana...", flush=True)
 try:
     from jhora.horoscope.dhasa import sudharsana_chakra
-    safe("Sudarshana Chakra Dasha",
-         sudharsana_chakra.sudharsana_chakra_dhasa_for_divisional_chart,
-         jd, place, dob_tuple)
+
+    safe(
+        "Sudarshana Chakra Dasha",
+        sudharsana_chakra.sudharsana_chakra_dhasa_for_divisional_chart,
+        jd,
+        place,
+        dob_tuple,
+    )
 except Exception as e:
-    log("Sudarshana Chakra Dasha", f"{e}", status='FAIL')
+    log("Sudarshana Chakra Dasha", f"{e}", status="FAIL")
 
 # ======================================================================
 # 57) ANNUAL DASHAS
@@ -398,15 +468,17 @@ except Exception as e:
 print("[57] Annual Dashas...", flush=True)
 try:
     from jhora.horoscope.dhasa.annual import mudda
+
     safe("Mudda Dasha (Varsha Vimsottari)", mudda.varsha_vimsottari_dhasa_bhukthi, jd, place, 1)
 except Exception as e:
-    log("Mudda Dasha", f"{e}", status='FAIL')
+    log("Mudda Dasha", f"{e}", status="FAIL")
 
 try:
     from jhora.horoscope.dhasa.annual import patyayini
+
     safe("Patyayini Dasha", patyayini.patyayini_dhasa, jd, place)
 except Exception as e:
-    log("Patyayini Dasha", f"{e}", status='FAIL')
+    log("Patyayini Dasha", f"{e}", status="FAIL")
 
 # ======================================================================
 # 58) SPECIAL LAGNAS & KARAKAS (via Horoscope class)
@@ -430,18 +502,20 @@ with open(outfile, "w", encoding="utf-8") as f:
     f.write(f"Generated: {__import__('datetime').datetime.now()}\n")
     f.write(f"Subject: Jawaharlal Nehru, 14 Nov 1889, 23:11 IST, Allahabad\n")
     f.write(f"JD: {jd}\n")
-    f.write(f"{'='*70}\n")
-    f.write(f"RESULTS: {success_count} succeeded, {fail_count} failed out of {section_num} sections\n")
-    f.write(f"{'='*70}\n\n")
+    f.write(f"{'=' * 70}\n")
+    f.write(
+        f"RESULTS: {success_count} succeeded, {fail_count} failed out of {section_num} sections\n"
+    )
+    f.write(f"{'=' * 70}\n\n")
     f.write("SECTION SUMMARY:\n")
     for s in section_summary:
         f.write(s + "\n")
-    f.write("\n" + "="*70 + "\n")
+    f.write("\n" + "=" * 70 + "\n")
     f.write("DETAILED OUTPUT\n")
-    f.write("="*70 + "\n")
+    f.write("=" * 70 + "\n")
     f.write("\n".join(output))
 
-print(f"\n{'='*70}")
+print(f"\n{'=' * 70}")
 print(f"DONE: {success_count} OK / {fail_count} FAIL / {section_num} total")
 print(f"Output saved to {outfile}")
-print(f"{'='*70}")
+print(f"{'=' * 70}")

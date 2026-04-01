@@ -29,29 +29,31 @@ Integration into confidence:
   - Paapa Argala from Saturn/Rahu on domain ruler → confidence penalty
   - Net argala strength becomes a modifier on the domain prediction
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
-from vedic_engine.config import Planet, NATURAL_BENEFICS, NATURAL_MALEFICS
-
+from vedic_engine.config import NATURAL_BENEFICS, NATURAL_MALEFICS, Planet
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 
-ARGALA_HOUSES   = [2, 4, 5, 11]   # from reference point
-VIRODHA_HOUSES  = [12, 10, 9, 3]  # corresponding obstruction houses
+ARGALA_HOUSES = [2, 4, 5, 11]  # from reference point
+VIRODHA_HOUSES = [12, 10, 9, 3]  # corresponding obstruction houses
 
 # Which virodha house obstructs which argala house
 ARGALA_VIRODHA_PAIRS = {2: 12, 4: 10, 5: 9, 11: 3}
 
-NATURAL_BENEFIC_NAMES  = {"JUPITER", "VENUS", "MERCURY", "MOON"}
-NATURAL_MALEFIC_NAMES  = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
+NATURAL_BENEFIC_NAMES = {"JUPITER", "VENUS", "MERCURY", "MOON"}
+NATURAL_MALEFIC_NAMES = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
 
 # Argala modifier weights  (net_argala → confidence adjustment)
-ARGALA_BENEFIC_WT  = 0.08   # per strong benefic argala
-ARGALA_PAAPA_WT    = 0.06   # per malefic argala (negative)
+ARGALA_BENEFIC_WT = 0.08  # per strong benefic argala
+ARGALA_PAAPA_WT = 0.06  # per malefic argala (negative)
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
+
 
 def _house_from(ref_house: int, offset: int) -> int:
     """Return the house that is `offset` houses away from ref_house (1-indexed)."""
@@ -82,9 +84,9 @@ def _apply_ketu_reversal(
     new_v = [p for p in v_planets if p != "KETU"]
 
     if "KETU" in a_planets:
-        new_v.append("KETU")   # Ketu flips from Argala → Virodha
+        new_v.append("KETU")  # Ketu flips from Argala → Virodha
     if "KETU" in v_planets:
-        new_a.append("KETU")   # Ketu flips from Virodha → Argala
+        new_a.append("KETU")  # Ketu flips from Virodha → Argala
 
     return new_a, new_v
 
@@ -99,6 +101,7 @@ def _shadbala_count(planets: List[str], shadbala: Dict[str, float]) -> float:
 
 
 # ─── Core computation ─────────────────────────────────────────────────────────
+
 
 def compute_argala(
     reference_house: int,
@@ -128,14 +131,13 @@ def compute_argala(
     if shadbala_ratios is None:
         shadbala_ratios = {}
 
-    argala_active   = []
-    virodha_active  = []
+    argala_active = []
+    virodha_active = []
 
     # ── VIPARITA ARGALA check ─────────────────────────────────────
     # 3+ malefics in 3rd house from reference = totally unblockable worldly success
     third_house = _house_from(reference_house, 3)
-    malefics_in_3rd = [p for p in _planets_in_house(third_house, planet_houses)
-                       if _is_malefic(p)]
+    malefics_in_3rd = [p for p in _planets_in_house(third_house, planet_houses) if _is_malefic(p)]
     viparita_argala_active = len(malefics_in_3rd) >= 3
 
     # ── Argala pairs: Primary + Secondary + Special ───────────────
@@ -146,8 +148,8 @@ def compute_argala(
         (2, 12, "primary"),
         (4, 10, "primary"),
         (11, 3, "primary"),
-        (5,  9, "secondary"),
-        (7,  1, "special"),    # 7th-house argala, blocked ONLY by 1st
+        (5, 9, "secondary"),
+        (7, 1, "special"),  # 7th-house argala, blocked ONLY by 1st
     ]
 
     for argala_offset, virodha_offset, argala_type in argala_pairs:
@@ -174,8 +176,8 @@ def compute_argala(
         # Priority 3: BENEFIC ASPECT — benefic in virodha tips equal balance
         # Priority 4: BANDANA YOGA — perfectly equal = paralysis (net 0)
 
-        a_count   = len(a_planets)
-        v_count   = len(v_planets)
+        a_count = len(a_planets)
+        v_count = len(v_planets)
         a_strength = _shadbala_count(a_planets, shadbala_ratios)
         v_strength = _shadbala_count(v_planets, shadbala_ratios)
 
@@ -203,21 +205,21 @@ def compute_argala(
             cancelled = True
         else:
             # Priority 4: Bandana Yoga (deadlock) = net zero (cancelled for safety)
-            cancelled = True   # "paralysis/confinement" — report as cancelled
+            cancelled = True  # "paralysis/confinement" — report as cancelled
 
         argala_entry = {
-            "argala_house":   a_house,
-            "argala_offset":  argala_offset,
-            "argala_type":    argala_type,
-            "planets":        a_planets,
-            "benefics":       a_benefics,
-            "malefics":       a_malefics,
-            "virodha_house":  v_house,
-            "virodha_planets":v_planets,
-            "cancelled":      cancelled,
+            "argala_house": a_house,
+            "argala_offset": argala_offset,
+            "argala_type": argala_type,
+            "planets": a_planets,
+            "benefics": a_benefics,
+            "malefics": a_malefics,
+            "virodha_house": v_house,
+            "virodha_planets": v_planets,
+            "cancelled": cancelled,
             "viparita_argala_override": viparita_argala_active and argala_type == "primary",
-            "net_type":       None,
-            "contribution":   0.0,
+            "net_type": None,
+            "contribution": 0.0,
         }
 
         if cancelled:
@@ -238,20 +240,22 @@ def compute_argala(
         argala_active.append(argala_entry)
 
         if v_planets:
-            virodha_active.append({
-                "house":                 v_house,
-                "offset":                virodha_offset,
-                "planets":               v_planets,
-                "obstructs_argala_house":a_house,
-            })
+            virodha_active.append(
+                {
+                    "house": v_house,
+                    "offset": virodha_offset,
+                    "planets": v_planets,
+                    "obstructs_argala_house": a_house,
+                }
+            )
 
     # Net strength
     net = sum(e["contribution"] for e in argala_active)
     net = max(-1.0, min(1.0, net))
 
     positive_count = sum(1 for e in argala_active if e["net_type"] == "POSITIVE")
-    paapa_count    = sum(1 for e in argala_active if e["net_type"] == "PAAPA")
-    cancelled_count= sum(1 for e in argala_active if e["net_type"] == "CANCELLED")
+    paapa_count = sum(1 for e in argala_active if e["net_type"] == "PAAPA")
+    cancelled_count = sum(1 for e in argala_active if e["net_type"] == "CANCELLED")
 
     if net >= 0.12:
         verdict = "STRONG POSITIVE ARGALA"
@@ -297,12 +301,8 @@ def compute_all_argala(
     results = {}
     moon_house = planet_houses.get("MOON", 1)
 
-    results["lagna"] = compute_argala(
-        lagna_house, planet_houses, shadbala_ratios, "Lagna"
-    )
-    results["moon"] = compute_argala(
-        moon_house, planet_houses, shadbala_ratios, "Moon"
-    )
+    results["lagna"] = compute_argala(lagna_house, planet_houses, shadbala_ratios, "Lagna")
+    results["moon"] = compute_argala(moon_house, planet_houses, shadbala_ratios, "Moon")
     if dasha_lord_house:
         results["dasha_lord"] = compute_argala(
             dasha_lord_house, planet_houses, shadbala_ratios, "Dasha Lord"

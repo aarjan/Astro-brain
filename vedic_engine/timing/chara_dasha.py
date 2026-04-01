@@ -18,54 +18,79 @@ Rules:
 
 Sources: Jaimini Sutras, K.N. Rao commentary.
 """
+
 from __future__ import annotations
+
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
 try:
     from vedic_engine.analysis.rashi_drishti import planets_with_rashi_drishti
 except ImportError:
+
     def planets_with_rashi_drishti(planet_positions, target_sign):  # type: ignore
         return []
 
 
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # 0-based sign → primary lord
 SIGN_LORD: Dict[int, str] = {
-    0: "MARS",    # Aries
-    1: "VENUS",   # Taurus
-    2: "MERCURY", # Gemini
-    3: "MOON",    # Cancer
-    4: "SUN",     # Leo
-    5: "MERCURY", # Virgo
-    6: "VENUS",   # Libra
-    7: "MARS",    # Scorpio  (co-lord: KETU)
-    8: "JUPITER", # Sagittarius
+    0: "MARS",  # Aries
+    1: "VENUS",  # Taurus
+    2: "MERCURY",  # Gemini
+    3: "MOON",  # Cancer
+    4: "SUN",  # Leo
+    5: "MERCURY",  # Virgo
+    6: "VENUS",  # Libra
+    7: "MARS",  # Scorpio  (co-lord: KETU)
+    8: "JUPITER",  # Sagittarius
     9: "SATURN",  # Capricorn
-    10: "SATURN", # Aquarius  (co-lord: RAHU)
-    11: "JUPITER",# Pisces
+    10: "SATURN",  # Aquarius  (co-lord: RAHU)
+    11: "JUPITER",  # Pisces
 }
 
 # Dual-lord signs and their co-lords
 DUAL_LORD_SIGNS: Dict[int, Tuple[str, str]] = {
-    7: ("MARS", "KETU"),   # Scorpio
-    10: ("SATURN", "RAHU"),# Aquarius
+    7: ("MARS", "KETU"),  # Scorpio
+    10: ("SATURN", "RAHU"),  # Aquarius
 }
 
 # Exact exaltation degrees (planet: degree)
 EXALTATION: Dict[str, float] = {
-    "SUN": 10.0, "MOON": 33.0, "MARS": 298.0, "MERCURY": 165.0,
-    "JUPITER": 95.0, "VENUS": 177.0, "SATURN": 200.0,
-    "RAHU": 50.0, "KETU": 230.0,
+    "SUN": 10.0,
+    "MOON": 33.0,
+    "MARS": 298.0,
+    "MERCURY": 165.0,
+    "JUPITER": 95.0,
+    "VENUS": 177.0,
+    "SATURN": 200.0,
+    "RAHU": 50.0,
+    "KETU": 230.0,
 }
 DEBILITATION: Dict[str, float] = {
-    "SUN": 190.0, "MOON": 213.0, "MARS": 118.0, "MERCURY": 345.0,
-    "JUPITER": 275.0, "VENUS": 357.0, "SATURN": 20.0,
-    "RAHU": 230.0, "KETU": 50.0,
+    "SUN": 190.0,
+    "MOON": 213.0,
+    "MARS": 118.0,
+    "MERCURY": 345.0,
+    "JUPITER": 275.0,
+    "VENUS": 357.0,
+    "SATURN": 20.0,
+    "RAHU": 230.0,
+    "KETU": 50.0,
 }
 
 
@@ -135,8 +160,8 @@ def _compute_dasha_years(
         lord_a, lord_b = DUAL_LORD_SIGNS[sign]
         a_sign = planet_signs.get(lord_a, -1)
         b_sign = planet_signs.get(lord_b, -1)
-        a_in_sign = (a_sign == sign)
-        b_in_sign = (b_sign == sign)
+        a_in_sign = a_sign == sign
+        b_in_sign = b_sign == sign
         if a_in_sign and b_in_sign:
             return 12  # both lords in sign
         elif a_in_sign:
@@ -237,13 +262,15 @@ def compute_chara_dasha(
                 # months → days (approx 30.44 days/month)
                 ad_days = months_per_sub * 30.4375
                 ad_end = ad_current + timedelta(days=ad_days)
-                sub_periods.append({
-                    "sign": ad_sign,
-                    "sign_name": SIGN_NAMES[ad_sign],
-                    "months": months_per_sub,
-                    "start": ad_current,
-                    "end": ad_end,
-                })
+                sub_periods.append(
+                    {
+                        "sign": ad_sign,
+                        "sign_name": SIGN_NAMES[ad_sign],
+                        "months": months_per_sub,
+                        "start": ad_current,
+                        "end": ad_end,
+                    }
+                )
                 ad_current = ad_end
             period["sub_periods"] = sub_periods
 
@@ -286,9 +313,9 @@ def chara_dasha_details_on_date(
     on_date: datetime,
     levels: int = 2,
     # ── New enrichment parameters ─────────────────────────────
-    karakas: Optional[Dict[str, str]] = None,   # {AK, AmK, BK, ...} → planet name
-    ul_sign: Optional[int] = None,              # Upapada Lagna sign (0-based)
-    dara_karaka: Optional[str] = None,          # Name of Dara Karaka planet
+    karakas: Optional[Dict[str, str]] = None,  # {AK, AmK, BK, ...} → planet name
+    ul_sign: Optional[int] = None,  # Upapada Lagna sign (0-based)
+    dara_karaka: Optional[str] = None,  # Name of Dara Karaka planet
 ) -> Dict:
     """
     Convenience function: compute all Chara Dasha periods and return active one.
@@ -305,7 +332,7 @@ def chara_dasha_details_on_date(
       - rashi_drishti_nature: summary of aspecting planets (benefic/malefic/mixed)
     """
     periods = compute_chara_dasha(lagna_sign, planet_signs, planet_lons, birth_date, levels)
-    active  = get_active_chara_dasha(periods, on_date)
+    active = get_active_chara_dasha(periods, on_date)
 
     # ── Enrichment ────────────────────────────────────────────────────────────
     enrichment: Dict = {}
@@ -333,9 +360,11 @@ def chara_dasha_details_on_date(
             ben_count = sum(1 for p in rd_planets if p in _NAT_BEN)
             mal_count = sum(1 for p in rd_planets if p in _NAT_MAL)
             enrichment["rashi_drishti_nature"] = (
-                "benefic" if ben_count > mal_count else
-                "malefic" if mal_count > ben_count else
-                ("mixed" if rd_planets else "neutral")
+                "benefic"
+                if ben_count > mal_count
+                else "malefic"
+                if mal_count > ben_count
+                else ("mixed" if rd_planets else "neutral")
             )
 
             # 4. Atma Karaka (AK) position relative to dasha sign
@@ -353,7 +382,10 @@ def chara_dasha_details_on_date(
                         elif ak_from_dasha in (1, 5, 9):
                             ak_position = "trikona_from_dasha"
             enrichment["ak_position"] = ak_position
-            enrichment["ak_soul_event_flag"] = ak_position in ("in_dasha_sign", "trikona_from_dasha")
+            enrichment["ak_soul_event_flag"] = ak_position in (
+                "in_dasha_sign",
+                "trikona_from_dasha",
+            )
 
             # 5. AmatyaKaraka (AmK) position — career/status spike
             amk_career_boost = False
@@ -367,7 +399,7 @@ def chara_dasha_details_on_date(
             enrichment["amk_career_boost"] = amk_career_boost
 
             # 6. Marriage flag
-            marriage_flag    = False
+            marriage_flag = False
             marriage_reasons = []
 
             # a) Dasha sign is 7th from UL
@@ -382,7 +414,7 @@ def chara_dasha_details_on_date(
                 marriage_flag = True
                 marriage_reasons.append(f"{dara_karaka}_Dara_Karaka_in_dasha_sign")
 
-            enrichment["marriage_flag"]    = marriage_flag
+            enrichment["marriage_flag"] = marriage_flag
             enrichment["marriage_reasons"] = marriage_reasons
 
             # 7. Antardasha sign enrichment (if present)
@@ -410,15 +442,15 @@ def chara_dasha_details_on_date(
 def _house_meaning(h: int) -> str:
     """Brief atmospheric meaning of each house as temporary ascendant."""
     meanings = {
-        1:  "Identity, health, personality − very personal period",
-        2:  "Wealth, speech, family − focus on accumulation and communication",
-        3:  "Courage, siblings, short travels − efforts and self-initiative",
-        4:  "Home, mother, inner peace − domestic/emotional focus",
-        5:  "Creativity, children, intelligence − speculative/learning period",
-        6:  "Obstacles, enemies, service − competitive/health struggles",
-        7:  "Partnerships, marriage, business − relational focus",
-        8:  "Transformation, hidden matters, longevity − crisis and renewal",
-        9:  "Fortune, dharma, father, travel − expansive/philosophical period",
+        1: "Identity, health, personality − very personal period",
+        2: "Wealth, speech, family − focus on accumulation and communication",
+        3: "Courage, siblings, short travels − efforts and self-initiative",
+        4: "Home, mother, inner peace − domestic/emotional focus",
+        5: "Creativity, children, intelligence − speculative/learning period",
+        6: "Obstacles, enemies, service − competitive/health struggles",
+        7: "Partnerships, marriage, business − relational focus",
+        8: "Transformation, hidden matters, longevity − crisis and renewal",
+        9: "Fortune, dharma, father, travel − expansive/philosophical period",
         10: "Career, authority, public life − achievement and recognition",
         11: "Gains, networks, aspirations − income and goal fulfilment",
         12: "Losses, liberation, foreign, expenses − withdrawal/spiritual",

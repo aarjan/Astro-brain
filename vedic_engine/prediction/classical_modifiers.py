@@ -3,7 +3,6 @@ from __future__ import annotations
 import math
 from typing import Any, Dict
 
-
 DOMAIN_CONFIG = {
     "career": {
         "primary_house": 10,
@@ -12,8 +11,23 @@ DOMAIN_CONFIG = {
         "house_lord_key": 10,
         "kp_cusp": 10,
         "divisional": "D10",
-        "yoga_tags": ["raja", "mahapurusha", "adhi", "bhadra", "ruchaka", "saraswati", "career", "power"],
-        "yoga_boosts": {"dharma_karmadhipati": 0.35, "adhi": 0.25, "bhadra": 0.20, "ruchaka": 0.20, "saraswati": 0.20},
+        "yoga_tags": [
+            "raja",
+            "mahapurusha",
+            "adhi",
+            "bhadra",
+            "ruchaka",
+            "saraswati",
+            "career",
+            "power",
+        ],
+        "yoga_boosts": {
+            "dharma_karmadhipati": 0.35,
+            "adhi": 0.25,
+            "bhadra": 0.20,
+            "ruchaka": 0.20,
+            "saraswati": 0.20,
+        },
     },
     "finance": {
         "primary_house": 11,
@@ -33,7 +47,12 @@ DOMAIN_CONFIG = {
         "kp_cusp": 7,
         "divisional": "D9",
         "yoga_tags": ["marriage", "kalatra", "vivaha", "parivartana"],
-        "yoga_boosts": {"parivartana_7h": 0.25, "early_marriage": 0.20, "love_marriage": 0.15, "gajakesari": 0.10},
+        "yoga_boosts": {
+            "parivartana_7h": 0.25,
+            "early_marriage": 0.20,
+            "love_marriage": 0.15,
+            "gajakesari": 0.10,
+        },
     },
     "health": {
         "primary_house": 1,
@@ -43,16 +62,45 @@ DOMAIN_CONFIG = {
         "kp_cusp": 1,
         "divisional": "D30",
         "yoga_tags": ["health", "longevity", "aristha", "balarishta", "medical"],
-        "yoga_boosts": {"balarishta_bhanga": 0.40, "purna_ayush": 0.35, "arishta": -0.30, "vipreet_raja": 0.30},
+        "yoga_boosts": {
+            "balarishta_bhanga": 0.40,
+            "purna_ayush": 0.35,
+            "arishta": -0.30,
+            "vipreet_raja": 0.30,
+        },
     },
 }
 
 
 DASHA_WEIGHTS = {
-    "career": {"vimshottari": 0.40, "chara": 0.25, "yogini": 0.15, "ashtottari": 0.10, "other": 0.10},
-    "finance": {"vimshottari": 0.45, "ashtottari": 0.25, "chara": 0.15, "yogini": 0.10, "other": 0.05},
-    "marriage": {"vimshottari": 0.40, "chara": 0.25, "yogini": 0.20, "ashtottari": 0.10, "other": 0.05},
-    "health": {"niryana_shoola": 0.40, "kalachakra": 0.20, "vimshottari": 0.20, "sudarshana": 0.15, "other": 0.05},
+    "career": {
+        "vimshottari": 0.40,
+        "chara": 0.25,
+        "yogini": 0.15,
+        "ashtottari": 0.10,
+        "other": 0.10,
+    },
+    "finance": {
+        "vimshottari": 0.45,
+        "ashtottari": 0.25,
+        "chara": 0.15,
+        "yogini": 0.10,
+        "other": 0.05,
+    },
+    "marriage": {
+        "vimshottari": 0.40,
+        "chara": 0.25,
+        "yogini": 0.20,
+        "ashtottari": 0.10,
+        "other": 0.05,
+    },
+    "health": {
+        "niryana_shoola": 0.40,
+        "kalachakra": 0.20,
+        "vimshottari": 0.20,
+        "sudarshana": 0.15,
+        "other": 0.05,
+    },
 }
 
 
@@ -105,20 +153,20 @@ CONFIDENCE_LABELS = {
 #       Deeptadi is purely dignity-based (9 states from spatial placement).
 AVASTHA_COEFFICIENTS = {
     # Deeptadi (dignity-based)
-    "deepta":    1.00,    # Exalted: blazing, full delivery
-    "swastha":   0.625,   # Own/Moolatrikona: comfortable
-    "pramudita": 0.375,   # Great friend's sign: delighted
-    "shanta":    0.25,    # Friend's sign: peaceful
-    "dina":      0.125,   # Neutral sign: distressed
-    "dukhita":   0.0625,  # Enemy sign: miserable
-    "khala":     0.00,    # Great enemy/debilitated: nil
-    "vikala":    0.05,    # Malefic conjunction: crippled
-    "kopa":      0.00,    # Combust: eclipsed, zero output
+    "deepta": 1.00,  # Exalted: blazing, full delivery
+    "swastha": 0.625,  # Own/Moolatrikona: comfortable
+    "pramudita": 0.375,  # Great friend's sign: delighted
+    "shanta": 0.25,  # Friend's sign: peaceful
+    "dina": 0.125,  # Neutral sign: distressed
+    "dukhita": 0.0625,  # Enemy sign: miserable
+    "khala": 0.00,  # Great enemy/debilitated: nil
+    "vikala": 0.05,  # Malefic conjunction: crippled
+    "kopa": 0.00,  # Combust: eclipsed, zero output
     # Baladi (age-based) — kept for backward-compat in gate lookups
-    "vriddha":   0.10,    # Old age (overridden for Moon/Saturn)
-    "mrita":     0.00,    # Dead: nil
+    "vriddha": 0.10,  # Old age (overridden for Moon/Saturn)
+    "mrita": 0.00,  # Dead: nil
     # Fallback
-    "normal":    0.50,    # Unknown state: default midpoint
+    "normal": 0.50,  # Unknown state: default midpoint
 }
 
 
@@ -158,7 +206,9 @@ def compute_planet_effectiveness(planet_name: str, computed: Dict[str, Any]) -> 
     if isinstance(avasthas, dict) and isinstance(avasthas.get("deeptadi"), dict):
         avasthas = avasthas.get("deeptadi", {})
     avastha_data = avasthas.get(planet_name, {}) if isinstance(avasthas, dict) else {}
-    state = str((avastha_data.get("state") if isinstance(avastha_data, dict) else None) or "normal").lower()
+    state = str(
+        (avastha_data.get("state") if isinstance(avastha_data, dict) else None) or "normal"
+    ).lower()
     avastha_coeff = AVASTHA_COEFFICIENTS.get(state, 0.50)
     if avastha_coeff == 0.0:
         return 0.0
@@ -169,7 +219,9 @@ def compute_planet_effectiveness(planet_name: str, computed: Dict[str, Any]) -> 
     shadbala = computed.get("shadbala", {})
     if isinstance(shadbala, dict) and isinstance(shadbala.get(planet_name), dict):
         sb_data = shadbala[planet_name]
-        ratio = float(sb_data.get("net_ratio", sb_data.get("ratio", sb_data.get("ratio_to_min", 1.0))) or 1.0)
+        ratio = float(
+            sb_data.get("net_ratio", sb_data.get("ratio", sb_data.get("ratio_to_min", 1.0))) or 1.0
+        )
     else:
         shadbala_ratios = computed.get("shadbala_ratios", {})
         if isinstance(shadbala_ratios, dict):
@@ -195,11 +247,15 @@ def compute_planet_effectiveness(planet_name: str, computed: Dict[str, Any]) -> 
             bav_score = int(bav_data[planet_sign_idx])
     bav_component = max(0.0, min(bav_score / 8.0, 1.0))
 
-    raw_effectiveness = 0.45 * shadbala_component + 0.35 * vimshopak_component + 0.20 * bav_component
+    raw_effectiveness = (
+        0.45 * shadbala_component + 0.35 * vimshopak_component + 0.20 * bav_component
+    )
     return max(0.0, min(2.0, avastha_coeff * raw_effectiveness))
 
 
-def compute_bhava_effectiveness(house_num: int, lord_planet: str, computed: Dict[str, Any]) -> float:
+def compute_bhava_effectiveness(
+    house_num: int, lord_planet: str, computed: Dict[str, Any]
+) -> float:
     bhavabala = computed.get("bhavabala", {})
     house_data = {}
     if isinstance(bhavabala, dict):
@@ -224,7 +280,9 @@ def compute_classical_modifier(computed: Dict[str, Any], domain: str) -> float:
     lord_planet = house_lords.get(house_lord_key, house_lords.get(str(house_lord_key), karaka))
 
     planet_eff = compute_planet_effectiveness(str(lord_planet), computed)
-    bhava_eff = compute_bhava_effectiveness(int(cfg.get("primary_house", 10)), str(lord_planet), computed)
+    bhava_eff = compute_bhava_effectiveness(
+        int(cfg.get("primary_house", 10)), str(lord_planet), computed
+    )
     domain_modifier = 0.60 * planet_eff + 0.40 * bhava_eff
     return max(0.10, min(domain_modifier, 2.0))
 

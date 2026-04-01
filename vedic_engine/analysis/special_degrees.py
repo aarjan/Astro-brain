@@ -17,7 +17,9 @@ degrees, independent of sign dignity:
 Sources: Jataka Parijata (Ch.1 v.57), Sarvartha Chintamani,
          Phaladeepika, BPHS classical texts.
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 # ─── Mrityu Bhaga ─────────────────────────────────────────────────────────────
@@ -28,16 +30,16 @@ from typing import Dict, List, Optional, Tuple
 
 MRITYU_BHAGA: Dict[str, List[int]] = {
     # Sign:     Ar  Ta  Ge  Cn  Le  Vi  Li  Sc  Sg  Cp  Aq  Pi
-    "SUN":     [20,  9, 12,  6,  8, 24, 16, 17, 22,  2,  3, 23],
-    "MOON":    [26, 12, 13, 25, 24, 11, 26, 14, 13, 25,  5, 12],
-    "MARS":    [19, 28, 25, 23, 29, 28, 14, 21,  2, 15, 11,  6],
-    "MERCURY": [15, 14, 13, 12,  8, 18, 20, 10, 21, 22,  7,  5],
-    "JUPITER": [19, 29, 12, 27,  6,  4, 13, 10, 17, 11, 15, 28],
-    "VENUS":   [28, 15, 11, 17, 10, 13,  4,  6, 27, 12, 29, 19],
-    "SATURN":  [10,  4,  7,  9, 12, 16,  3, 18, 28, 14, 13, 15],
-    "RAHU":    [14, 13, 12, 11, 24, 23, 22, 21, 10, 20, 18,  8],
-    "KETU":    [ 8, 18, 20, 10, 21, 22, 23, 24, 11, 12, 13, 14],
-    "LAGNA":   [ 1,  9, 22, 22, 25,  2,  4, 23, 18, 20, 24, 10],
+    "SUN": [20, 9, 12, 6, 8, 24, 16, 17, 22, 2, 3, 23],
+    "MOON": [26, 12, 13, 25, 24, 11, 26, 14, 13, 25, 5, 12],
+    "MARS": [19, 28, 25, 23, 29, 28, 14, 21, 2, 15, 11, 6],
+    "MERCURY": [15, 14, 13, 12, 8, 18, 20, 10, 21, 22, 7, 5],
+    "JUPITER": [19, 29, 12, 27, 6, 4, 13, 10, 17, 11, 15, 28],
+    "VENUS": [28, 15, 11, 17, 10, 13, 4, 6, 27, 12, 29, 19],
+    "SATURN": [10, 4, 7, 9, 12, 16, 3, 18, 28, 14, 13, 15],
+    "RAHU": [14, 13, 12, 11, 24, 23, 22, 21, 10, 20, 18, 8],
+    "KETU": [8, 18, 20, 10, 21, 22, 23, 24, 11, 12, 13, 14],
+    "LAGNA": [1, 9, 22, 22, 25, 2, 4, 23, 18, 20, 24, 10],
 }
 
 # Tolerance: 1° on either side of the MB degree triggers the effect.
@@ -47,7 +49,7 @@ MRITYU_BHAGA_ORB = 1.0  # degrees
 def is_mrityu_bhaga(planet: str, longitude: float) -> bool:
     """
     Return True if the planet is within the Mrityu Bhaga orb for its sign.
-    
+
     Args:
         planet    : Planet name (uppercase) — must be key in MRITYU_BHAGA
         longitude : Absolute sidereal longitude (0–360°)
@@ -157,7 +159,8 @@ def compute_all_mrityu_bhaga(
         if p not in MRITYU_BHAGA:
             continue
         results[p] = mrityu_bhaga_modifier(
-            p, lon,
+            p,
+            lon,
             aspected_by_jupiter=(aspected_by_jupiter or {}).get(p, False),
             conjunct_benefic=(conjunct_benefic or {}).get(p, False),
             conjunct_malefic=(conjunct_malefic or {}).get(p, False),
@@ -185,24 +188,24 @@ def compute_all_mrityu_bhaga(
 
 GANDANTA_ZONES: List[Tuple[float, float, str]] = [
     # (zone_start, zone_end, label)  All in absolute degrees
-    (116.667, 123.333, "Ashlesha-Magha Gandanta"),       # Cancer-Leo
-    (236.667, 243.333, "Jyeshtha-Moola Gandanta"),       # Scorpio-Sagittarius
+    (116.667, 123.333, "Ashlesha-Magha Gandanta"),  # Cancer-Leo
+    (236.667, 243.333, "Jyeshtha-Moola Gandanta"),  # Scorpio-Sagittarius
     # Pisces-Aries wraps around 360°: two sub-intervals
-    (356.667, 360.0,   "Revati-Ashwini Gandanta (end)"), # Pisces side
-    (0.0,     3.333,   "Revati-Ashwini Gandanta (start)"), # Aries side
+    (356.667, 360.0, "Revati-Ashwini Gandanta (end)"),  # Pisces side
+    (0.0, 3.333, "Revati-Ashwini Gandanta (start)"),  # Aries side
 ]
 
 # Centre of each Gandanta zone (exact junction = maximum severity)
 GANDANTA_CENTRES: Dict[str, float] = {
-    "Ashlesha-Magha":   120.0,  # Cancer-Leo cusp
-    "Jyeshtha-Moola":   240.0,  # Scorpio-Sagittarius cusp
-    "Revati-Ashwini":   0.0,    # Pisces-Aries cusp (= 360°)
+    "Ashlesha-Magha": 120.0,  # Cancer-Leo cusp
+    "Jyeshtha-Moola": 240.0,  # Scorpio-Sagittarius cusp
+    "Revati-Ashwini": 0.0,  # Pisces-Aries cusp (= 360°)
 }
 
 GANDANTA_NAKSHATRA_NOTES: Dict[str, str] = {
-    "Ashlesha-Magha":  "Emotional/psychological turmoil; ancestral karma activates",
-    "Jyeshtha-Moola":  "Root-level transformation; most severe Gandanta",
-    "Revati-Ashwini":  "Endings transitioning to new beginnings; dissolution then rebirth",
+    "Ashlesha-Magha": "Emotional/psychological turmoil; ancestral karma activates",
+    "Jyeshtha-Moola": "Root-level transformation; most severe Gandanta",
+    "Revati-Ashwini": "Endings transitioning to new beginnings; dissolution then rebirth",
 }
 
 
@@ -217,11 +220,11 @@ def gandanta_severity(longitude: float) -> Dict:
         nakshatra_note: str
         multiplier    : float (1.0 = no effect, 0.3 = exact junction)
     """
-    for (z_start, z_end, label) in GANDANTA_ZONES:
+    for z_start, z_end, label in GANDANTA_ZONES:
         if z_start <= z_end:
-            in_zone = (z_start <= longitude <= z_end)
+            in_zone = z_start <= longitude <= z_end
         else:
-            in_zone = (longitude >= z_start or longitude <= z_end)
+            in_zone = longitude >= z_start or longitude <= z_end
 
         if not in_zone:
             continue
@@ -253,21 +256,21 @@ def gandanta_severity(longitude: float) -> Dict:
             nak_key = "Revati-Ashwini"
 
         return {
-            "in_gandanta":    True,
-            "severity":       round(severity, 3),
-            "zone_label":     label,
-            "nakshatra_key":  nak_key,
+            "in_gandanta": True,
+            "severity": round(severity, 3),
+            "zone_label": label,
+            "nakshatra_key": nak_key,
             "nakshatra_note": GANDANTA_NAKSHATRA_NOTES[nak_key],
-            "multiplier":     multiplier,
+            "multiplier": multiplier,
         }
 
     return {
-        "in_gandanta":    False,
-        "severity":       0.0,
-        "zone_label":     "",
-        "nakshatra_key":  "",
+        "in_gandanta": False,
+        "severity": 0.0,
+        "zone_label": "",
+        "nakshatra_key": "",
         "nakshatra_note": "",
-        "multiplier":     1.0,
+        "multiplier": 1.0,
     }
 
 
@@ -292,23 +295,33 @@ def compute_all_gandanta(planet_longitudes: Dict[str, float]) -> Dict[str, Dict]
 
 PUSHKARA_BHAGA: Dict[str, int] = {
     # Sign name → single degree (floor) within which the Pushkara point lies
-    "Aries":       21,
-    "Taurus":      14,
-    "Gemini":      18,
-    "Cancer":       8,
-    "Leo":         19,
-    "Virgo":        9,
-    "Libra":       24,
-    "Scorpio":     11,
+    "Aries": 21,
+    "Taurus": 14,
+    "Gemini": 18,
+    "Cancer": 8,
+    "Leo": 19,
+    "Virgo": 9,
+    "Libra": 24,
+    "Scorpio": 11,
     "Sagittarius": 23,
-    "Capricorn":   14,
-    "Aquarius":    19,
-    "Pisces":       9,
+    "Capricorn": 14,
+    "Aquarius": 19,
+    "Pisces": 9,
 }
 
 _SIGN_NAMES_12 = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 PUSHKARA_BHAGA_ORB = 0.5  # degrees on either side counts as Pushkara Bhaga
@@ -364,11 +377,11 @@ def compute_all_special_degrees(
           "summary"        : human-readable list of notable conditions
         }
     """
-    mb_results   = compute_all_mrityu_bhaga(
+    mb_results = compute_all_mrityu_bhaga(
         planet_longitudes, aspected_by_jupiter, conjunct_benefic, conjunct_malefic
     )
     gand_results = compute_all_gandanta(planet_longitudes)
-    pb_results   = {n: pushkara_bhaga_check(lon) for n, lon in planet_longitudes.items()}
+    pb_results = {n: pushkara_bhaga_check(lon) for n, lon in planet_longitudes.items()}
 
     summary: List[str] = []
     for name in planet_longitudes:
@@ -383,8 +396,8 @@ def compute_all_special_degrees(
             summary.append(f"{name}: Pushkara Bhaga at {pb['pb_degree']}° (+0.15 bonus)")
 
     return {
-        "mrityu_bhaga":   mb_results,
-        "gandanta":       gand_results,
+        "mrityu_bhaga": mb_results,
+        "gandanta": gand_results,
         "pushkara_bhaga": pb_results,
-        "summary":        summary,
+        "summary": summary,
     }

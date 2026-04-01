@@ -3,17 +3,38 @@ Core coordinate math: sign, nakshatra, pada, varga decomposition.
 Every formula here is derived from the deep-research-report.md.
 All inputs/outputs in decimal degrees unless noted.
 """
+
 from __future__ import annotations
+
 from typing import Dict, Tuple
 
 from vedic_engine.config import (
-    Sign, Element, SignQuality, SIGN_ELEMENTS, SIGN_QUALITIES,
-    NAKSHATRA_SPAN, PADA_SPAN, NAKSHATRA_NAMES, VIMSHOTTARI_SEQUENCE,
-    SIGN_LORDS
+    NAKSHATRA_NAMES,
+    NAKSHATRA_SPAN,
+    PADA_SPAN,
+    SIGN_ELEMENTS,
+    SIGN_LORDS,
+    SIGN_QUALITIES,
+    VIMSHOTTARI_SEQUENCE,
+    Element,
+    Sign,
+    SignQuality,
 )
 
-SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-              "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+SIGN_NAMES = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+]
 
 
 def normalize(lon: float) -> float:
@@ -128,14 +149,15 @@ def full_position_info(lon: float) -> dict:
 
 import math as _math
 
-EARTH_RADIUS_KM = 6378.137            # WGS-84 equatorial radius
-MOON_MEAN_DISTANCE_KM = 384400.0     # mean centre-to-centre distance
+EARTH_RADIUS_KM = 6378.137  # WGS-84 equatorial radius
+MOON_MEAN_DISTANCE_KM = 384400.0  # mean centre-to-centre distance
 
 # ─── SWE-powered topocentric Moon (tier-1) ───────────────────────────────────
 
 _SWE_TOPO_AVAILABLE = False
 try:
     from vedic_engine.core.swisseph_bridge import compute_topocentric_moon_swe
+
     _SWE_TOPO_AVAILABLE = True
 except ImportError:
     pass
@@ -163,7 +185,9 @@ def get_topocentric_moon(
     if _SWE_TOPO_AVAILABLE and birth_dt is not None:
         try:
             swe_result = compute_topocentric_moon_swe(
-                birth_dt, observer_lat_deg, observer_lon_deg,
+                birth_dt,
+                observer_lat_deg,
+                observer_lon_deg,
                 tz_offset=tz_offset,
             )
             # Convert to same format as apply_topocentric_moon
@@ -175,15 +199,20 @@ def get_topocentric_moon(
             sign_pre = int(normalize(moon_lon_geo) / 30)
             sign_post = int(topo_lon / 30)
             kp_div_size = 360.0 / 249.0
-            kp_risk = (kp_div_size - (topo_lon % kp_div_size) < 0.30
-                       or (topo_lon % kp_div_size) < 0.30)
+            kp_risk = (
+                kp_div_size - (topo_lon % kp_div_size) < 0.30 or (topo_lon % kp_div_size) < 0.30
+            )
             advisories = []
             if abs(delta) >= 0.5:
                 advisories.append(f"SIGNIFICANT parallax ({delta:+.3f}°) — verify Moon Nakshatra")
             if nak_pre != nak_post:
-                advisories.append("Topocentric correction CROSSES nakshatra boundary — Vimshottari balance changes")
+                advisories.append(
+                    "Topocentric correction CROSSES nakshatra boundary — Vimshottari balance changes"
+                )
             if sign_pre != sign_post:
-                advisories.append("Topocentric correction CROSSES sign boundary — Moon Rashi changes")
+                advisories.append(
+                    "Topocentric correction CROSSES sign boundary — Moon Rashi changes"
+                )
             if kp_risk:
                 advisories.append("Moon near KP sub-lord boundary — Sub-Lord assignment may flip")
             return {
@@ -193,11 +222,21 @@ def get_topocentric_moon(
                 "delta_lat": 0.0,
                 "lon_topo": round(topo_lon, 6),
                 "lat_topo": round(swe_result.get("lat_topocentric", moon_lat_geo), 6),
-                "HP_arcmin": round(_math.degrees(_math.asin(EARTH_RADIUS_KM / swe_result.get("distance_km", MOON_MEAN_DISTANCE_KM))) * 60, 3),
+                "HP_arcmin": round(
+                    _math.degrees(
+                        _math.asin(
+                            EARTH_RADIUS_KM / swe_result.get("distance_km", MOON_MEAN_DISTANCE_KM)
+                        )
+                    )
+                    * 60,
+                    3,
+                ),
                 "nakshatra_shift": nak_pre != nak_post,
                 "sign_shift": sign_pre != sign_post,
                 "kp_sublord_risk": kp_risk,
-                "advisory": " | ".join(advisories) if advisories else "Within normal range — no boundary crossing",
+                "advisory": " | ".join(advisories)
+                if advisories
+                else "Within normal range — no boundary crossing",
                 "source": "swisseph_FLG_TOPOCTR",
                 "distance_km": swe_result.get("distance_km", MOON_MEAN_DISTANCE_KM),
             }
@@ -206,9 +245,12 @@ def get_topocentric_moon(
 
     # Tier-2: Manual IAU correction
     return apply_topocentric_moon(
-        moon_lon_geo, moon_lat_geo,
-        observer_lat_deg, observer_lon_deg,
-        local_sidereal_time_deg, moon_distance_km,
+        moon_lon_geo,
+        moon_lat_geo,
+        observer_lat_deg,
+        observer_lon_deg,
+        local_sidereal_time_deg,
+        moon_distance_km,
     )
 
 
@@ -257,21 +299,23 @@ def topocentric_moon_correction(
 
     # 1. Horizontal parallax (radians)
     HP_rad = _math.asin(EARTH_RADIUS_KM / moon_distance_km)
-    HP_deg = _math.degrees(HP_rad)   # ≈ 0.9507° at mean distance
+    HP_deg = _math.degrees(HP_rad)  # ≈ 0.9507° at mean distance
 
     # 2. Approximate Moon Right Ascension from ecliptic lon (obliquity ≈ 23.44°)
     #    This is a geocentric approximation; good to within 1° for parallax purposes.
-    epsilon = 23.4397   # mean obliquity (degrees)
+    epsilon = 23.4397  # mean obliquity (degrees)
     lam = rad(moon_lon_geo)
     bet = rad(moon_lat_geo)
     eps = rad(epsilon)
     # Ecliptic → equatorial conversion for RA (hour angle is what matters)
-    ra_moon_deg = _math.degrees(
-        _math.atan2(
-            _math.sin(lam) * _math.cos(eps) - _math.tan(bet) * _math.sin(eps),
-            _math.cos(lam)
+    ra_moon_deg = (
+        _math.degrees(
+            _math.atan2(
+                _math.sin(lam) * _math.cos(eps) - _math.tan(bet) * _math.sin(eps), _math.cos(lam)
+            )
         )
-    ) % 360.0
+        % 360.0
+    )
 
     # 3. Local Hour Angle of Moon (degrees; positive = Moon west of meridian)
     H_deg = (local_sidereal_time_deg - ra_moon_deg) % 360.0
@@ -283,20 +327,23 @@ def topocentric_moon_correction(
     # 5. Longitude correction (dominant term)
     cos_lat_moon = _math.cos(bet)
     if abs(cos_lat_moon) < 1e-9:
-        cos_lat_moon = 1e-9   # safety against pole singularity
+        cos_lat_moon = 1e-9  # safety against pole singularity
     delta_lon = -HP_deg * _math.sin(H_rad) * _math.cos(phi_rad) / cos_lat_moon
 
     # 6. Latitude correction (secondary term — included for fidelity)
     dec_moon = _math.degrees(
         _math.asin(
-            _math.sin(bet) * _math.cos(eps)
-            + _math.cos(bet) * _math.sin(eps) * _math.sin(lam)
+            _math.sin(bet) * _math.cos(eps) + _math.cos(bet) * _math.sin(eps) * _math.sin(lam)
         )
     )
     dec_rad = rad(dec_moon)
-    delta_lat = -HP_deg * (
-        _math.sin(phi_rad) - _math.sin(dec_rad) * _math.cos(H_rad) * _math.cos(phi_rad)
-    ) * _math.sin(bet) if abs(_math.sin(bet)) > 0.001 else 0.0
+    delta_lat = (
+        -HP_deg
+        * (_math.sin(phi_rad) - _math.sin(dec_rad) * _math.cos(H_rad) * _math.cos(phi_rad))
+        * _math.sin(bet)
+        if abs(_math.sin(bet)) > 0.001
+        else 0.0
+    )
 
     return round(delta_lon, 6), round(delta_lat, 6)
 
@@ -329,25 +376,28 @@ def apply_topocentric_moon(
     """
     HP_deg = _math.degrees(_math.asin(EARTH_RADIUS_KM / moon_distance_km))
     delta_lon, delta_lat = topocentric_moon_correction(
-        moon_lon_geo, moon_lat_geo,
-        observer_lat_deg, observer_lon_deg,
-        local_sidereal_time_deg, moon_distance_km,
+        moon_lon_geo,
+        moon_lat_geo,
+        observer_lat_deg,
+        observer_lon_deg,
+        local_sidereal_time_deg,
+        moon_distance_km,
     )
     lon_topo = normalize(moon_lon_geo + delta_lon)
     lat_topo = moon_lat_geo + delta_lat
 
     # Check boundary sensitivity
-    nak_span = 360.0 / 27.0   # ≈ 13.333°
-    nak_pre  = int(normalize(moon_lon_geo) / nak_span)
+    nak_span = 360.0 / 27.0  # ≈ 13.333°
+    nak_pre = int(normalize(moon_lon_geo) / nak_span)
     nak_post = int(lon_topo / nak_span)
-    nakshatra_shift = (nak_pre != nak_post)
+    nakshatra_shift = nak_pre != nak_post
 
-    sign_pre  = int(normalize(moon_lon_geo) / 30)
+    sign_pre = int(normalize(moon_lon_geo) / 30)
     sign_post = int(lon_topo / 30)
-    sign_shift = (sign_pre != sign_post)
+    sign_shift = sign_pre != sign_post
 
     # KP sub-lord risk: Moon within 0.3° of any 1/249th division boundary
-    kp_div_size = 360.0 / 249.0   # ≈ 1.4458°
+    kp_div_size = 360.0 / 249.0  # ≈ 1.4458°
     dist_to_kp_boundary = kp_div_size - (lon_topo % kp_div_size)
     kp_sublord_risk = (dist_to_kp_boundary < 0.30) or ((lon_topo % kp_div_size) < 0.30)
 
@@ -356,23 +406,27 @@ def apply_topocentric_moon(
     if abs(delta_lon) >= 0.5:
         advisories.append(f"SIGNIFICANT parallax ({delta_lon:+.3f}°) — verify Moon Nakshatra")
     if nakshatra_shift:
-        advisories.append("Topocentric correction CROSSES nakshatra boundary — Vimshottari balance changes")
+        advisories.append(
+            "Topocentric correction CROSSES nakshatra boundary — Vimshottari balance changes"
+        )
     if sign_shift:
         advisories.append("Topocentric correction CROSSES sign boundary — Moon Rashi changes")
     if kp_sublord_risk:
         advisories.append("Moon near KP sub-lord boundary — Sub-Lord assignment may flip")
-    advisory = " | ".join(advisories) if advisories else "Within normal range — no boundary crossing"
+    advisory = (
+        " | ".join(advisories) if advisories else "Within normal range — no boundary crossing"
+    )
 
     return {
-        "lon_geo":          round(moon_lon_geo, 6),
-        "lat_geo":          round(moon_lat_geo, 6),
-        "delta_lon":        delta_lon,
-        "delta_lat":        delta_lat,
-        "lon_topo":         round(lon_topo, 6),
-        "lat_topo":         round(lat_topo, 6),
-        "HP_arcmin":        round(HP_deg * 60, 3),
-        "nakshatra_shift":  nakshatra_shift,
-        "sign_shift":       sign_shift,
-        "kp_sublord_risk":  kp_sublord_risk,
-        "advisory":         advisory,
+        "lon_geo": round(moon_lon_geo, 6),
+        "lat_geo": round(moon_lat_geo, 6),
+        "delta_lon": delta_lon,
+        "delta_lat": delta_lat,
+        "lon_topo": round(lon_topo, 6),
+        "lat_topo": round(lat_topo, 6),
+        "HP_arcmin": round(HP_deg * 60, 3),
+        "nakshatra_shift": nakshatra_shift,
+        "sign_shift": sign_shift,
+        "kp_sublord_risk": kp_sublord_risk,
+        "advisory": advisory,
     }

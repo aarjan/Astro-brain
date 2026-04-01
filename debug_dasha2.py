@@ -1,4 +1,5 @@
 """Debug: understand the dasha date computation approach."""
+
 from datetime import datetime, timedelta
 
 birth = datetime(1889, 11, 14)
@@ -22,6 +23,7 @@ print(f"Method 3 (Y/M/D): {years}y {months}m {days}d")
 # Add calendar-wise:
 try:
     from dateutil.relativedelta import relativedelta
+
     end3 = birth + relativedelta(years=years, months=months, days=days)
     print(f"  -> {end3.strftime('%Y-%m-%d')}")
 except ImportError:
@@ -31,10 +33,14 @@ except ImportError:
 print("\n--- Full period comparison ---")
 # Ketu 7 years from 1905-02-08
 d = datetime(1905, 2, 8)
-print(f"Ketu: timedelta = {(d + timedelta(days=7*365.25)).strftime('%Y-%m-%d')}, calendar = 1912-02-08")
+print(
+    f"Ketu: timedelta = {(d + timedelta(days=7 * 365.25)).strftime('%Y-%m-%d')}, calendar = 1912-02-08"
+)
 # Venus 20 years from 1912-02-08
 d = datetime(1912, 2, 8)
-print(f"Venus: timedelta = {(d + timedelta(days=20*365.25)).strftime('%Y-%m-%d')}, calendar = 1932-02-08")
+print(
+    f"Venus: timedelta = {(d + timedelta(days=20 * 365.25)).strftime('%Y-%m-%d')}, calendar = 1932-02-08"
+)
 
 # Key insight: AstroSage uses calendar year addition for full periods
 # So we should too. The balance period needs different handling.

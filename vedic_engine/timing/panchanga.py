@@ -18,89 +18,262 @@ Integration: These act as a DAILY TIMING QUALITY LAYER:
 
 References: BPHS Chapter on Muhurta, Jataka Parijata, Brihat Samhita.
 """
-from __future__ import annotations
-from typing import Dict, List, Optional, Tuple
 
+from __future__ import annotations
+
+from typing import Dict, List, Optional, Tuple
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 
 NAKSHATRA_NAMES = [
-    "Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra",
-    "Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni",
-    "Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha",
-    "Moola","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishtha",
-    "Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati",
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashira",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyeshtha",
+    "Moola",
+    "Purva Ashadha",
+    "Uttara Ashadha",
+    "Shravana",
+    "Dhanishtha",
+    "Shatabhisha",
+    "Purva Bhadrapada",
+    "Uttara Bhadrapada",
+    "Revati",
 ]
 
 # Nakshatra nature/quality for event timing
-# Dhruva=Fixed(stable,permanent), Chara=Movable(travel,change), 
+# Dhruva=Fixed(stable,permanent), Chara=Movable(travel,change),
 # Ugra=Fierce(force,conflict), Mridu=Soft(gentle,arts),
 # Tikshna=Sharp(cutting,weapons), Mishra=Mixed, Laghu=Light(swift,commerce)
 NAKSHATRA_NATURE = {
-    0:"Laghu",  1:"Ugra",   2:"Mishra", 3:"Dhruva", 4:"Mridu",  5:"Tikshna",
-    6:"Mishra", 7:"Mridu",  8:"Tikshna",9:"Ugra",   10:"Mridu", 11:"Dhruva",
-    12:"Laghu", 13:"Mridu", 14:"Chara", 15:"Mishra",16:"Mridu", 17:"Tikshna",
-    18:"Tikshna",19:"Ugra", 20:"Dhruva",21:"Mridu", 22:"Chara", 23:"Chara",
-    24:"Ugra",  25:"Dhruva",26:"Mridu",
+    0: "Laghu",
+    1: "Ugra",
+    2: "Mishra",
+    3: "Dhruva",
+    4: "Mridu",
+    5: "Tikshna",
+    6: "Mishra",
+    7: "Mridu",
+    8: "Tikshna",
+    9: "Ugra",
+    10: "Mridu",
+    11: "Dhruva",
+    12: "Laghu",
+    13: "Mridu",
+    14: "Chara",
+    15: "Mishra",
+    16: "Mridu",
+    17: "Tikshna",
+    18: "Tikshna",
+    19: "Ugra",
+    20: "Dhruva",
+    21: "Mridu",
+    22: "Chara",
+    23: "Chara",
+    24: "Ugra",
+    25: "Dhruva",
+    26: "Mridu",
 }
 
 # Nakshatra lords (Vimshottari sequence repeating across 27)
 NAKSHATRA_LORDS = [
-    "KETU","VENUS","SUN","MOON","MARS","RAHU","JUPITER","SATURN","MERCURY",  # 0-8
-    "KETU","VENUS","SUN","MOON","MARS","RAHU","JUPITER","SATURN","MERCURY",  # 9-17
-    "KETU","VENUS","SUN","MOON","MARS","RAHU","JUPITER","SATURN","MERCURY",  # 18-26
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",  # 0-8
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",  # 9-17
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",  # 18-26
 ]
 
 # 30 Tithis in a lunar month
 TITHI_NAMES = [
-    "Pratipada","Dvitiya","Tritiya","Chaturthi","Panchami",
-    "Shashthi","Saptami","Ashtami","Navami","Dashami",
-    "Ekadashi","Dvadashi","Trayodashi","Chaturdashi","Purnima/Amavasya",
+    "Pratipada",
+    "Dvitiya",
+    "Tritiya",
+    "Chaturthi",
+    "Panchami",
+    "Shashthi",
+    "Saptami",
+    "Ashtami",
+    "Navami",
+    "Dashami",
+    "Ekadashi",
+    "Dvadashi",
+    "Trayodashi",
+    "Chaturdashi",
+    "Purnima/Amavasya",
 ]
 
 # Tithi quality: 1=auspicious, 0=neutral, -1=inauspicious (classical muhurta rules)
 TITHI_QUALITY = {
-    1:1, 2:1, 3:1, 4:0, 5:1, 6:0, 7:1, 8:-1, 9:0, 10:1,
-    11:1, 12:1, 13:0, 14:-1, 15:1,                        # Shukla paksha
-    16:0, 17:1, 18:1, 19:1, 20:0, 21:1, 22:0, 23:1,
-    24:-1, 25:0, 26:1, 27:1, 28:1, 29:0, 30:-1,           # Krishna paksha
+    1: 1,
+    2: 1,
+    3: 1,
+    4: 0,
+    5: 1,
+    6: 0,
+    7: 1,
+    8: -1,
+    9: 0,
+    10: 1,
+    11: 1,
+    12: 1,
+    13: 0,
+    14: -1,
+    15: 1,  # Shukla paksha
+    16: 0,
+    17: 1,
+    18: 1,
+    19: 1,
+    20: 0,
+    21: 1,
+    22: 0,
+    23: 1,
+    24: -1,
+    25: 0,
+    26: 1,
+    27: 1,
+    28: 1,
+    29: 0,
+    30: -1,  # Krishna paksha
 }
 
 # 27 Yogas (Sun + Moon longitude divided)
 YOGA_NAMES = [
-    "Vishkambha","Priti","Ayushman","Saubhagya","Shobhana","Atiganda",
-    "Sukarma","Dhriti","Shula","Ganda","Vriddhi","Dhruva","Vyaghata",
-    "Harshana","Vajra","Siddhi","Vyatipata","Variyan","Parigha","Shiva",
-    "Siddha","Sadhya","Shubha","Shukla","Brahma","Indra","Vaidhriti",
+    "Vishkambha",
+    "Priti",
+    "Ayushman",
+    "Saubhagya",
+    "Shobhana",
+    "Atiganda",
+    "Sukarma",
+    "Dhriti",
+    "Shula",
+    "Ganda",
+    "Vriddhi",
+    "Dhruva",
+    "Vyaghata",
+    "Harshana",
+    "Vajra",
+    "Siddhi",
+    "Vyatipata",
+    "Variyan",
+    "Parigha",
+    "Shiva",
+    "Siddha",
+    "Sadhya",
+    "Shubha",
+    "Shukla",
+    "Brahma",
+    "Indra",
+    "Vaidhriti",
 ]
 
 # Yoga quality
 YOGA_QUALITY = {
-    0:-1, 1:1, 2:1, 3:1, 4:1, 5:-1, 6:1, 7:1, 8:-1, 9:-1,
-    10:1, 11:1, 12:-1, 13:1, 14:-1, 15:1, 16:-1, 17:1, 18:-1, 19:1,
-    20:1, 21:1, 22:1, 23:1, 24:1, 25:1, 26:-1,
+    0: -1,
+    1: 1,
+    2: 1,
+    3: 1,
+    4: 1,
+    5: -1,
+    6: 1,
+    7: 1,
+    8: -1,
+    9: -1,
+    10: 1,
+    11: 1,
+    12: -1,
+    13: 1,
+    14: -1,
+    15: 1,
+    16: -1,
+    17: 1,
+    18: -1,
+    19: 1,
+    20: 1,
+    21: 1,
+    22: 1,
+    23: 1,
+    24: 1,
+    25: 1,
+    26: -1,
 }
 
 # Karana types (60 per month, 11 types cycling)
 # Fixed Karanas: Shakuni(57), Chatushpada(58), Naga(59), Kimstughna(60/0)
 KARANA_NAMES = [
-    "Bava","Balava","Kaulava","Taitila","Garaja","Vanija","Vishti/Bhadra",
+    "Bava",
+    "Balava",
+    "Kaulava",
+    "Taitila",
+    "Garaja",
+    "Vanija",
+    "Vishti/Bhadra",
     # These 7 repeat 8 times (positions 0-55), then 4 fixed
-    "Shakuni","Chatushpada","Naga","Kimstughna",
+    "Shakuni",
+    "Chatushpada",
+    "Naga",
+    "Kimstughna",
 ]
 
 KARANA_QUALITY = {
-    0:1, 1:1, 2:1, 3:1, 4:0, 5:1, 6:-1,  # Vishti/Bhadra is inauspicious
-    7:-1, 8:-1, 9:-1, 10:1,               # Fixed karanas mostly inauspicious
+    0: 1,
+    1: 1,
+    2: 1,
+    3: 1,
+    4: 0,
+    5: 1,
+    6: -1,  # Vishti/Bhadra is inauspicious
+    7: -1,
+    8: -1,
+    9: -1,
+    10: 1,  # Fixed karanas mostly inauspicious
 }
 
 # Vara (weekday) planets and quality
-VARA_PLANETS = ["SUN","MOON","MARS","MERCURY","JUPITER","VENUS","SATURN"]
-VARA_NAMES   = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
-VARA_QUALITY = {0:1, 1:1, 2:0, 3:1, 4:1, 5:1, 6:0}   # Mars/Saturn moderate
+VARA_PLANETS = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"]
+VARA_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+VARA_QUALITY = {0: 1, 1: 1, 2: 0, 3: 1, 4: 1, 5: 1, 6: 0}  # Mars/Saturn moderate
 
 
 # ─── Core computations ───────────────────────────────────────────────────────
+
 
 def tithi(sun_lon: float, moon_lon: float) -> Dict:
     """
@@ -108,7 +281,7 @@ def tithi(sun_lon: float, moon_lon: float) -> Dict:
     Tithi = (Moon_lon - Sun_lon) / 12°, ceiling to 1-30.
     """
     diff = (moon_lon - sun_lon) % 360.0
-    tithi_num = int(diff / 12.0) + 1   # 1-30
+    tithi_num = int(diff / 12.0) + 1  # 1-30
     paksha = "Shukla" if tithi_num <= 15 else "Krishna"
     adj_num = tithi_num if tithi_num <= 15 else tithi_num - 15
     name = TITHI_NAMES[(adj_num - 1) % 15]
@@ -127,7 +300,8 @@ def tithi(sun_lon: float, moon_lon: float) -> Dict:
 def vara(analysis_date) -> Dict:
     """Compute Vara (weekday) from a datetime object."""
     import datetime as dt_module
-    if hasattr(analysis_date, 'date'):
+
+    if hasattr(analysis_date, "date"):
         day_of_week = analysis_date.weekday()  # 0=Monday in Python
     else:
         day_of_week = 0
@@ -138,7 +312,7 @@ def vara(analysis_date) -> Dict:
         "number": vedic_day,
         "name": VARA_NAMES[vedic_day],
         "planet": VARA_PLANETS[vedic_day],
-        "quality": {1:"Auspicious",0:"Neutral",-1:"Inauspicious"}[VARA_QUALITY[vedic_day]],
+        "quality": {1: "Auspicious", 0: "Neutral", -1: "Inauspicious"}[VARA_QUALITY[vedic_day]],
         "quality_score": VARA_QUALITY[vedic_day],
     }
 
@@ -151,14 +325,14 @@ def nakshatra_info(moon_lon: float) -> Dict:
     lord = NAKSHATRA_LORDS[nak_idx]
     # Quality based on nature
     nature_quality = {
-        "Mridu": (1,"Auspicious - soft events, arts, relations"),
-        "Laghu": (1,"Auspicious - commerce, swift actions"),
-        "Dhruva": (1,"Excellent - permanent, stable events"),
-        "Chara": (0,"Neutral - travel, change"),
-        "Mishra": (0,"Mixed - general activities"),
-        "Ugra":  (-1,"Fierce - aggressive actions, challenges"),
-        "Tikshna": (-1,"Sharp - cutting events, surgery, conflict"),
-    }.get(nature, (0,"Mixed"))
+        "Mridu": (1, "Auspicious - soft events, arts, relations"),
+        "Laghu": (1, "Auspicious - commerce, swift actions"),
+        "Dhruva": (1, "Excellent - permanent, stable events"),
+        "Chara": (0, "Neutral - travel, change"),
+        "Mishra": (0, "Mixed - general activities"),
+        "Ugra": (-1, "Fierce - aggressive actions, challenges"),
+        "Tikshna": (-1, "Sharp - cutting events, surgery, conflict"),
+    }.get(nature, (0, "Mixed"))
     return {
         "index": nak_idx,
         "name": NAKSHATRA_NAMES[nak_idx],
@@ -178,7 +352,7 @@ def yoga(sun_lon: float, moon_lon: float) -> Dict:
     combined = (sun_lon + moon_lon) % 360.0
     yoga_idx = int(combined / (360.0 / 27.0)) % 27
     quality_score = YOGA_QUALITY.get(yoga_idx, 0)
-    quality = {1:"Auspicious",0:"Neutral",-1:"Inauspicious"}[quality_score]
+    quality = {1: "Auspicious", 0: "Neutral", -1: "Inauspicious"}[quality_score]
     return {
         "index": yoga_idx,
         "name": YOGA_NAMES[yoga_idx],
@@ -193,8 +367,8 @@ def karana(sun_lon: float, moon_lon: float) -> Dict:
     Each tithi has 2 karanas (first half = odd karana, second = even).
     """
     diff = (moon_lon - sun_lon) % 360.0
-    karana_num = int(diff / 6.0)   # 0-59 for the lunar month
-    
+    karana_num = int(diff / 6.0)  # 0-59 for the lunar month
+
     if karana_num >= 57:
         # Fixed karanas at end
         k_idx = 7 + (karana_num - 57)
@@ -202,17 +376,18 @@ def karana(sun_lon: float, moon_lon: float) -> Dict:
         k_idx = karana_num % 7
 
     quality_score = KARANA_QUALITY.get(k_idx, 0)
-    is_vishti = (karana_num % 7 == 6)   # Bhadra karana is especially inauspicious
+    is_vishti = karana_num % 7 == 6  # Bhadra karana is especially inauspicious
     return {
         "number": karana_num + 1,
         "name": KARANA_NAMES[k_idx],
-        "quality": {1:"Auspicious",0:"Neutral",-1:"Inauspicious"}[quality_score],
+        "quality": {1: "Auspicious", 0: "Neutral", -1: "Inauspicious"}[quality_score],
         "quality_score": quality_score,
         "is_vishti_bhadra": is_vishti,
     }
 
 
 # ─── Composite Panchanga ────────────────────────────────────────────────────
+
 
 def compute_panchanga(
     sun_lon: float,
@@ -231,8 +406,13 @@ def compute_panchanga(
     k = karana(sun_lon, moon_lon)
 
     # Aggregate quality: average of 5 quality scores (-1 to +1 each)
-    scores = [t["quality_score"], v["quality_score"], n["quality_score"],
-              y["quality_score"], k["quality_score"]]
+    scores = [
+        t["quality_score"],
+        v["quality_score"],
+        n["quality_score"],
+        y["quality_score"],
+        k["quality_score"],
+    ]
     avg = sum(scores) / len(scores)
 
     # Moon phase

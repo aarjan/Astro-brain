@@ -6,17 +6,41 @@ Implements grid construction and Vedha (ray-cast) detection.
 
 Source: Research File 3 (Vedic Astrology Computational Systems, Part C)
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Set, Tuple
 
 # ── 28 Nakshatras (including Abhijit) ─────────────────────────────
 NAKSHATRAS_28 = [
-    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
-    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
-    "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha",
-    "Anuradha", "Jyestha", "Moola", "Purvashadha", "Uttarashadha",
-    "Abhijit", "Shravana", "Dhanishta", "Shatabhisha",
-    "Purvabhadrapada", "Uttarabhadrapada", "Revati",
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashira",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyestha",
+    "Moola",
+    "Purvashadha",
+    "Uttarashadha",
+    "Abhijit",
+    "Shravana",
+    "Dhanishta",
+    "Shatabhisha",
+    "Purvabhadrapada",
+    "Uttarabhadrapada",
+    "Revati",
 ]
 
 NAKSHATRAS_27 = [n for n in NAKSHATRAS_28 if n != "Abhijit"]
@@ -31,11 +55,18 @@ NAKSHATRAS_27 = [n for n in NAKSHATRAS_28 if n != "Abhijit"]
 # West edge  (col=0, rows 1-7): Anuradha→Shravana (top=row1 to bottom=row7)
 # North edge (row=0, cols 1-7): Bharani→Dhanishta (left=col1 to right=col7)
 
-_EAST  = ["Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha"]
+_EAST = ["Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha"]
 _SOUTH = ["Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha"]
-_WEST  = ["Anuradha", "Jyestha", "Moola", "Purvashadha", "Uttarashadha", "Abhijit", "Shravana"]
-_NORTH = ["Bharani", "Ashwini", "Revati", "Uttarabhadrapada", "Purvabhadrapada",
-          "Shatabhisha", "Dhanishta"]
+_WEST = ["Anuradha", "Jyestha", "Moola", "Purvashadha", "Uttarashadha", "Abhijit", "Shravana"]
+_NORTH = [
+    "Bharani",
+    "Ashwini",
+    "Revati",
+    "Uttarabhadrapada",
+    "Purvabhadrapada",
+    "Shatabhisha",
+    "Dhanishta",
+]
 
 # Build nakshatra → (row, col) map
 NAK_POSITIONS: Dict[str, Tuple[int, int]] = {}
@@ -57,34 +88,46 @@ POS_TO_NAK: Dict[Tuple[int, int], str] = {v: k for k, v in NAK_POSITIONS.items()
 # West inner: col=1, rows 7-5 → Scorpio, Sagittarius, Capricorn
 # North inner: row=1, cols 3-1 → Aquarius, Pisces, Aries
 SIGN_RING_CELLS: Dict[str, Tuple[int, int]] = {
-    "Taurus": (1, 7), "Gemini": (2, 7), "Cancer": (3, 7),
-    "Leo": (7, 7), "Virgo": (7, 6), "Libra": (7, 5),
-    "Scorpio": (7, 1), "Sagittarius": (6, 1), "Capricorn": (5, 1),
-    "Aquarius": (1, 3), "Pisces": (1, 2), "Aries": (1, 1),
+    "Taurus": (1, 7),
+    "Gemini": (2, 7),
+    "Cancer": (3, 7),
+    "Leo": (7, 7),
+    "Virgo": (7, 6),
+    "Libra": (7, 5),
+    "Scorpio": (7, 1),
+    "Sagittarius": (6, 1),
+    "Capricorn": (5, 1),
+    "Aquarius": (1, 3),
+    "Pisces": (1, 2),
+    "Aries": (1, 1),
 }
 SIGN_CELL_MAP: Dict[Tuple[int, int], str] = {v: k for k, v in SIGN_RING_CELLS.items()}
 
 # ── Tithi groups (inner ring, 5 types) ────────────────────────────
 TITHI_CELLS: Dict[str, List[Tuple[int, int]]] = {
-    "Nanda":  [(2, 6), (6, 6)],
+    "Nanda": [(2, 6), (6, 6)],
     "Bhadra": [(2, 2), (6, 2)],
-    "Jaya":   [(4, 6), (4, 2)],
-    "Rikta":  [(2, 4), (6, 4)],
-    "Poorna": [(4, 4)],           # center group
+    "Jaya": [(4, 6), (4, 2)],
+    "Rikta": [(2, 4), (6, 4)],
+    "Poorna": [(4, 4)],  # center group
 }
 
 TITHI_GROUPS = {
-    "Nanda":  [1, 6, 11, 16, 21, 26],
+    "Nanda": [1, 6, 11, 16, 21, 26],
     "Bhadra": [2, 7, 12, 17, 22, 27],
-    "Jaya":   [3, 8, 13, 18, 23, 28],
-    "Rikta":  [4, 9, 14, 19, 24, 29],
+    "Jaya": [3, 8, 13, 18, 23, 28],
+    "Rikta": [4, 9, 14, 19, 24, 29],
     "Poorna": [5, 10, 15, 20, 25, 30],
 }
 
 # ── Weekday cells (center) ────────────────────────────────────────
 WEEKDAY_CELLS: Dict[str, Tuple[int, int]] = {
-    "Sunday": (4, 5), "Monday": (4, 3), "Tuesday": (3, 4),
-    "Wednesday": (5, 4), "Thursday": (3, 5), "Friday": (3, 3),
+    "Sunday": (4, 5),
+    "Monday": (4, 3),
+    "Tuesday": (3, 4),
+    "Wednesday": (5, 4),
+    "Thursday": (3, 5),
+    "Friday": (3, 3),
     "Saturday": (5, 5),
 }
 
@@ -97,10 +140,14 @@ def nakshatra_of_lon(longitude: float) -> str:
 
 def _edge_of(row: int, col: int) -> str:
     """Return which edge/location a cell is on."""
-    if col == 8: return "east"
-    if row == 8: return "south"
-    if col == 0: return "west"
-    if row == 0: return "north"
+    if col == 8:
+        return "east"
+    if row == 8:
+        return "south"
+    if col == 0:
+        return "west"
+    if row == 0:
+        return "north"
     return "inner"
 
 
@@ -154,10 +201,10 @@ def _cast_ray(start_row: int, start_col: int, direction: str) -> List[Tuple[int,
 
 
 def construct_sbc_grid(
-        natal_nakshatra: str,
-        natal_sign: int,           # 0-based
-        birth_tithi: int,          # 1-30
-        birth_weekday: int,        # 0=Sunday, 1=Monday, ...
+    natal_nakshatra: str,
+    natal_sign: int,  # 0-based
+    birth_tithi: int,  # 1-30
+    birth_weekday: int,  # 0=Sunday, 1=Monday, ...
 ) -> Dict:
     """
     Construct SBC metadata for a natal chart.
@@ -171,12 +218,22 @@ def construct_sbc_grid(
             break
 
     _SIGN_NAMES = [
-        "Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-        "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces",
+        "Aries",
+        "Taurus",
+        "Gemini",
+        "Cancer",
+        "Leo",
+        "Virgo",
+        "Libra",
+        "Scorpio",
+        "Sagittarius",
+        "Capricorn",
+        "Aquarius",
+        "Pisces",
     ]
-    _WEEKDAY_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+    _WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
-    natal_sign_name  = _SIGN_NAMES[natal_sign % 12]
+    natal_sign_name = _SIGN_NAMES[natal_sign % 12]
     birth_weekday_name = _WEEKDAY_NAMES[birth_weekday % 7]
 
     # Natal nakshatra cell
@@ -186,29 +243,28 @@ def construct_sbc_grid(
     weekday_cell = WEEKDAY_CELLS.get(birth_weekday_name)
 
     return {
-        "natal_nakshatra":  natal_nakshatra,
-        "natal_sign":       natal_sign_name,
-        "birth_tithi":      birth_tithi,
+        "natal_nakshatra": natal_nakshatra,
+        "natal_sign": natal_sign_name,
+        "birth_tithi": birth_tithi,
         "birth_tithi_group": birth_tithi_group,
-        "birth_weekday":    birth_weekday_name,
-        "nak_cell":         nak_cell,
-        "sign_cell":        sign_cell,
-        "tithi_cells":      tithi_cells,
-        "weekday_cell":     weekday_cell,
+        "birth_weekday": birth_weekday_name,
+        "nak_cell": nak_cell,
+        "sign_cell": sign_cell,
+        "tithi_cells": tithi_cells,
+        "weekday_cell": weekday_cell,
         # Sensitive cells = all natal reference cells
-        "sensitive_cells":  {
-            c for c in [nak_cell, sign_cell, weekday_cell] + tithi_cells
-            if c is not None
+        "sensitive_cells": {
+            c for c in [nak_cell, sign_cell, weekday_cell] + tithi_cells if c is not None
         },
     }
 
 
 def check_sbc_vedha(
-        transit_planet: str,
-        transit_nakshatra: str,
-        sbc_grid: Dict,
-        is_retrograde: bool = False,
-        is_fast: bool = False,
+    transit_planet: str,
+    transit_nakshatra: str,
+    sbc_grid: Dict,
+    is_retrograde: bool = False,
+    is_fast: bool = False,
 ) -> Dict:
     """
     Detect SBC Vedha: which sensitive points are pierced by the transit.
@@ -233,9 +289,12 @@ def check_sbc_vedha(
     nak_pos = NAK_POSITIONS.get(transit_nakshatra)
     if not nak_pos:
         return {
-            "pierced_cells": [], "pierced_nakshatras": [],
-            "pierced_signs": [], "pierced_tithi_groups": [],
-            "natal_sensitive_pierced": False, "severity": 0.0,
+            "pierced_cells": [],
+            "pierced_nakshatras": [],
+            "pierced_signs": [],
+            "pierced_tithi_groups": [],
+            "natal_sensitive_pierced": False,
+            "severity": 0.0,
             "directions_used": [],
         }
 
@@ -254,8 +313,8 @@ def check_sbc_vedha(
     for d in directions:
         all_cells.update(_cast_ray(r, c, d))
 
-    pierced_naks   = [POS_TO_NAK[cell] for cell in all_cells if cell in POS_TO_NAK]
-    pierced_signs  = [SIGN_CELL_MAP[cell] for cell in all_cells if cell in SIGN_CELL_MAP]
+    pierced_naks = [POS_TO_NAK[cell] for cell in all_cells if cell in POS_TO_NAK]
+    pierced_signs = [SIGN_CELL_MAP[cell] for cell in all_cells if cell in SIGN_CELL_MAP]
 
     pierced_tithi_groups: List[str] = []
     for grp, tcells in TITHI_CELLS.items():
@@ -270,11 +329,11 @@ def check_sbc_vedha(
     severity = min(1.0, n_pierced * 0.25)
 
     return {
-        "pierced_cells":         list(all_cells),
-        "pierced_nakshatras":    pierced_naks,
-        "pierced_signs":         pierced_signs,
-        "pierced_tithi_groups":  pierced_tithi_groups,
+        "pierced_cells": list(all_cells),
+        "pierced_nakshatras": pierced_naks,
+        "pierced_signs": pierced_signs,
+        "pierced_tithi_groups": pierced_tithi_groups,
         "natal_sensitive_pierced": natal_hit,
-        "severity":              round(severity, 2),
-        "directions_used":       directions,
+        "severity": round(severity, 2),
+        "directions_used": directions,
     }

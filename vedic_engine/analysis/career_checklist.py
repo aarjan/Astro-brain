@@ -10,24 +10,34 @@ Implements the K.N. Rao / Sanjay Rath methodology for career synthesis:
 
 All rules come from: Deep Dive into Jyotish Logic.md (sections "Human Decision Tree")
 """
-from __future__ import annotations
-from typing import Dict, Any, List, Optional
 
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
 
 # ── Constants ────────────────────────────────────────────────────────────────
-KENDRA_HOUSES  = {1, 4, 7, 10}
+KENDRA_HOUSES = {1, 4, 7, 10}
 TRIKONA_HOUSES = {1, 5, 9}
 DUSTHANA_HOUSES = {6, 8, 12}
 
 SIGN_LORDS = {
-    0: "MARS",    1: "VENUS",   2: "MERCURY", 3: "MOON",
-    4: "SUN",     5: "MERCURY", 6: "VENUS",   7: "MARS",
-    8: "JUPITER", 9: "SATURN",  10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
-MOVABLE_SIGNS = {0, 3, 6, 9}   # Aries, Cancer, Libra, Capricorn
-FIXED_SIGNS   = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
-DUAL_SIGNS    = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
+MOVABLE_SIGNS = {0, 3, 6, 9}  # Aries, Cancer, Libra, Capricorn
+FIXED_SIGNS = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
+DUAL_SIGNS = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
 
 
 def _house_of(planet_sign: int, reference_sign: int) -> int:
@@ -44,7 +54,7 @@ def _trine_relation(sign_a: int, sign_b: int) -> bool:
 def _dusthana_relation(sign_a: int, sign_b: int) -> bool:
     """True if sign_a and sign_b are in 6/8 relationship."""
     diff = (sign_b - sign_a) % 12
-    return diff in (5, 7)   # 6th or 8th
+    return diff in (5, 7)  # 6th or 8th
 
 
 # ── Step 1: D1 Foundation ────────────────────────────────────────────────────
@@ -52,7 +62,7 @@ def _step1_d1_foundation(
     lagna_sign: int,
     moon_sign: int,
     sun_sign: int,
-    planet_signs: Dict[str, int],   # planet name → sign index (D1)
+    planet_signs: Dict[str, int],  # planet name → sign index (D1)
     planet_houses: Dict[str, int],  # planet name → house num from lagna
 ) -> Dict[str, Any]:
     """
@@ -61,12 +71,12 @@ def _step1_d1_foundation(
     10th lord dignity flags.
     """
     tenth_from_lagna = (lagna_sign + 9) % 12
-    tenth_from_moon  = (moon_sign  + 9) % 12
-    tenth_from_sun   = (sun_sign   + 9) % 12
+    tenth_from_moon = (moon_sign + 9) % 12
+    tenth_from_sun = (sun_sign + 9) % 12
 
     tenth_lord_lagna = SIGN_LORDS[tenth_from_lagna]
-    tenth_lord_moon  = SIGN_LORDS[tenth_from_moon]
-    tenth_lord_sun   = SIGN_LORDS[tenth_from_sun]
+    tenth_lord_moon = SIGN_LORDS[tenth_from_moon]
+    tenth_lord_sun = SIGN_LORDS[tenth_from_sun]
 
     # Determine strongest 10th lord (by house quality: kendra > trikona > else)
     def _house_quality(lord: str) -> int:
@@ -81,19 +91,19 @@ def _step1_d1_foundation(
 
     scores = {
         "lagna": (_house_quality(tenth_lord_lagna), tenth_lord_lagna),
-        "moon":  (_house_quality(tenth_lord_moon),  tenth_lord_moon),
-        "sun":   (_house_quality(tenth_lord_sun),   tenth_lord_sun),
+        "moon": (_house_quality(tenth_lord_moon), tenth_lord_moon),
+        "sun": (_house_quality(tenth_lord_sun), tenth_lord_sun),
     }
     primary_ref = max(scores, key=lambda k: scores[k][0])
     primary_tenth_lord = scores[primary_ref][1]
 
     # 6-10-11 nexus scan: look for houses 6/10/11 being connected through
     # planets occupying them or lords linking them.
-    h6_lord  = SIGN_LORDS[(lagna_sign + 5) % 12]
+    h6_lord = SIGN_LORDS[(lagna_sign + 5) % 12]
     h10_lord = SIGN_LORDS[tenth_from_lagna]
     h11_lord = SIGN_LORDS[(lagna_sign + 10) % 12]
 
-    house_of_6th_lord  = planet_houses.get(h6_lord, 0)
+    house_of_6th_lord = planet_houses.get(h6_lord, 0)
     house_of_10th_lord = planet_houses.get(h10_lord, 0)
     house_of_11th_lord = planet_houses.get(h11_lord, 0)
 
@@ -122,17 +132,23 @@ def _step1_d1_foundation(
         "nexus_6_10_11_active": nexus_active,
         "negative_modifiers": neg_modifiers,
         "d1_career_score": (
-            1.0 if tenth_lord_house in KENDRA_HOUSES else
-            0.75 if tenth_lord_house in TRIKONA_HOUSES else
-            0.3  if tenth_lord_house in DUSTHANA_HOUSES else 0.5
-        ) + (0.2 if nexus_active else 0.0) - (0.1 * len(neg_modifiers)),
+            1.0
+            if tenth_lord_house in KENDRA_HOUSES
+            else 0.75
+            if tenth_lord_house in TRIKONA_HOUSES
+            else 0.3
+            if tenth_lord_house in DUSTHANA_HOUSES
+            else 0.5
+        )
+        + (0.2 if nexus_active else 0.0)
+        - (0.1 * len(neg_modifiers)),
     }
 
 
 # ── Step 2: Jaimini Variables ────────────────────────────────────────────────
 def _step2_jaimini(
-    ak_sign: int,    # Atmakaraka sign
-    amk_sign: int,   # Amatyakaraka sign
+    ak_sign: int,  # Atmakaraka sign
+    amk_sign: int,  # Amatyakaraka sign
     amk_planet: str,
 ) -> Dict[str, Any]:
     """
@@ -178,7 +194,7 @@ def _step2_jaimini(
 # ── Step 3: D10 Microscope ───────────────────────────────────────────────────
 def _step3_d10(
     d1_tenth_lord: str,
-    d10_planet_houses: Dict[str, int],   # houses from D10 Ascendant
+    d10_planet_houses: Dict[str, int],  # houses from D10 Ascendant
 ) -> Dict[str, Any]:
     """
     Locate D1 10th lord within the D10 chart.
@@ -229,7 +245,7 @@ def _step3_d10(
 
 # ── Step 4: D3 Karmic Roots ──────────────────────────────────────────────────
 def _step4_d3_karmic(
-    d3_tenth_house_planets: List[str],   # planets in 10th house of D3
+    d3_tenth_house_planets: List[str],  # planets in 10th house of D3
     d3_tenth_lord: Optional[str] = None,
     d3_tenth_lord_house: int = 0,
 ) -> Dict[str, Any]:
@@ -238,15 +254,15 @@ def _step4_d3_karmic(
     """
     karmic_skills: List[str] = []
     _skill_map = {
-        "SUN":     "leadership, authority, government service (past-life royalty or administration)",
-        "MOON":    "nurturing, arts, healing, public engagement (past-life service or creative role)",
-        "MARS":    "engineering, military, surgery, sports (past-life warrior or craftsman)",
+        "SUN": "leadership, authority, government service (past-life royalty or administration)",
+        "MOON": "nurturing, arts, healing, public engagement (past-life service or creative role)",
+        "MARS": "engineering, military, surgery, sports (past-life warrior or craftsman)",
         "MERCURY": "communication, trade, writing, mathematics (past-life merchant or scholar)",
         "JUPITER": "teaching, law, finance, counsel (past-life Guru or judge)",
-        "VENUS":   "aesthetics, luxury trade, diplomacy (past-life artist or diplomat)",
-        "SATURN":  "discipline, structure, labour, research (past-life ascetic or scientist)",
-        "RAHU":    "technology, foreign connections, unconventional fields (karmic accumulation)",
-        "KETU":    "spirituality, occult, medicine, liberation (karmic completion cycle)",
+        "VENUS": "aesthetics, luxury trade, diplomacy (past-life artist or diplomat)",
+        "SATURN": "discipline, structure, labour, research (past-life ascetic or scientist)",
+        "RAHU": "technology, foreign connections, unconventional fields (karmic accumulation)",
+        "KETU": "spirituality, occult, medicine, liberation (karmic completion cycle)",
     }
     for p in d3_tenth_house_planets:
         if p.upper() in _skill_map:
@@ -267,7 +283,11 @@ def _step4_d3_karmic(
         "d3_tenth_lord_quality": d3_lord_quality,
         "d3_note": (
             "Past-life skills and karmic career drives via D3 10th: "
-            + (", ".join(karmic_skills) if karmic_skills else "None identified; neutral karmic slate.")
+            + (
+                ", ".join(karmic_skills)
+                if karmic_skills
+                else "None identified; neutral karmic slate."
+            )
         ),
     }
 
@@ -279,10 +299,10 @@ def _step5_dasha_transit(
     d1_tenth_lord: str,
     d1_eleventh_lord: str,
     amk_planet: str,
-    tenth_house_occupants: List[str],   # planets in D1 10th house
-    saturn_transit_house: int,          # Saturn's current house from lagna
-    jupiter_transit_house: int,         # Jupiter's current house from lagna
-    d1_tenth_lord_house: int,           # natal house of 10th lord
+    tenth_house_occupants: List[str],  # planets in D1 10th house
+    saturn_transit_house: int,  # Saturn's current house from lagna
+    jupiter_transit_house: int,  # Jupiter's current house from lagna
+    d1_tenth_lord_house: int,  # natal house of 10th lord
 ) -> Dict[str, Any]:
     """
     Step 5: Career Dasha Activation + Double Transit check.
@@ -295,7 +315,7 @@ def _step5_dasha_transit(
     career_planets = {d1_tenth_lord, d1_eleventh_lord, amk_planet} | set(tenth_house_occupants)
 
     md_active = md_lord in career_planets
-    ad_active = ad_lord  in career_planets
+    ad_active = ad_lord in career_planets
 
     dasha_active = md_active or ad_active
     dasha_note_parts = []
@@ -308,8 +328,8 @@ def _step5_dasha_transit(
 
     # Double transit: both Saturn AND Jupiter activating 10th house or 10th lord's natal house
     target_houses = {10, d1_tenth_lord_house} if d1_tenth_lord_house else {10}
-    sat_hits  = saturn_transit_house  in target_houses
-    jup_hits  = jupiter_transit_house in target_houses
+    sat_hits = saturn_transit_house in target_houses
+    jup_hits = jupiter_transit_house in target_houses
     double_transit = sat_hits and jup_hits
 
     transit_note = ""
@@ -337,9 +357,11 @@ def _step5_dasha_transit(
         "jupiter_transit_house": jupiter_transit_house,
         "transit_note": transit_note,
         "timing_score": (
-            1.0 if (dasha_active and double_transit) else
-            0.7 if (dasha_active or double_transit) else
-            0.2
+            1.0
+            if (dasha_active and double_transit)
+            else 0.7
+            if (dasha_active or double_transit)
+            else 0.2
         ),
     }
 
@@ -349,8 +371,8 @@ def compute_career_checklist(
     lagna_sign: int,
     moon_sign: int,
     sun_sign: int,
-    planet_signs: Dict[str, int],           # P → sign idx (D1)
-    planet_houses: Dict[str, int],          # P → house num from lagna (D1)
+    planet_signs: Dict[str, int],  # P → sign idx (D1)
+    planet_houses: Dict[str, int],  # P → house num from lagna (D1)
     ak_sign: int,
     amk_sign: int,
     amk_planet: str,
@@ -378,7 +400,7 @@ def compute_career_checklist(
         notes               : list of key narrative findings
     """
     tenth_from_lagna = (lagna_sign + 9) % 12
-    d1_tenth_lord    = SIGN_LORDS[tenth_from_lagna]
+    d1_tenth_lord = SIGN_LORDS[tenth_from_lagna]
     d1_eleventh_lord = SIGN_LORDS[(lagna_sign + 10) % 12]
     d1_tenth_lord_house = planet_houses.get(d1_tenth_lord, 0)
 
@@ -387,20 +409,24 @@ def compute_career_checklist(
     s3 = _step3_d10(d1_tenth_lord, d10_planet_houses)
     s4 = _step4_d3_karmic(d3_tenth_house_planets, d3_tenth_lord, d3_tenth_lord_house)
     s5 = _step5_dasha_transit(
-        md_lord, ad_lord,
-        d1_tenth_lord, d1_eleventh_lord, amk_planet,
+        md_lord,
+        ad_lord,
+        d1_tenth_lord,
+        d1_eleventh_lord,
+        amk_planet,
         tenth_house_occupants,
-        saturn_transit_house, jupiter_transit_house,
+        saturn_transit_house,
+        jupiter_transit_house,
         d1_tenth_lord_house,
     )
 
     # Composite weighted score (Step weights: D1=25%, Jaimini=20%, D10=25%, D3=10%, Timing=20%)
     career_score = (
-        0.25 * max(0.0, min(1.0, s1["d1_career_score"])) +
-        0.20 * s2["jaimini_score"] +
-        0.25 * s3["d10_score"] +
-        0.10 * (1.0 if s4["d3_tenth_house_planets"] else 0.5) +
-        0.20 * s5["timing_score"]
+        0.25 * max(0.0, min(1.0, s1["d1_career_score"]))
+        + 0.20 * s2["jaimini_score"]
+        + 0.25 * s3["d10_score"]
+        + 0.10 * (1.0 if s4["d3_tenth_house_planets"] else 0.5)
+        + 0.20 * s5["timing_score"]
     )
 
     notes = []

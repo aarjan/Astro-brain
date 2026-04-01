@@ -10,9 +10,12 @@ Provides ``calc_sunrise_sunset()``, ``is_daytime()`` and ``get_paksha()`` for
 the prediction engine.  Sunrise/sunset precision is critical because it drives
 Gulika/Mandi, Hora Bala, Tribhaga Bala, and the day/night birth classification.
 """
+
 from __future__ import annotations
+
 import math
-from datetime import datetime, timedelta, date as date_type
+from datetime import date as date_type
+from datetime import datetime, timedelta
 from typing import Optional, Tuple
 
 # ─── Swiss Ephemeris tier-1 ───────────────────────────────────────────────────
@@ -20,12 +23,14 @@ from typing import Optional, Tuple
 _SWE_RISE_AVAILABLE = False
 try:
     from vedic_engine.core.swisseph_bridge import compute_sunrise_sunset_swe
+
     _SWE_RISE_AVAILABLE = True
 except ImportError:
     pass
 
 
 # ─── Core NOAA algorithm ─────────────────────────────────────────────────────
+
 
 def _julian_day(year: int, month: int, day: int) -> float:
     """Compute Julian Day Number for noon UTC on given date."""
@@ -43,8 +48,8 @@ def _solar_declination_and_eot(jd: float) -> Tuple[float, float]:
     Algorithm: Spencer (1971) as refined by NOAA.
     Returns (declination_radians, eot_minutes).
     """
-    n = jd - 2451545.0          # days from J2000.0
-    L = (280.460 + 0.9856474 * n) % 360.0          # mean longitude (deg)
+    n = jd - 2451545.0  # days from J2000.0
+    L = (280.460 + 0.9856474 * n) % 360.0  # mean longitude (deg)
     g = math.radians((357.528 + 0.9856003 * n) % 360.0)  # mean anomaly (rad)
 
     # Apparent ecliptic longitude
@@ -110,18 +115,18 @@ def calc_sunrise_sunset(
     cos_ha = numerator / denominator
 
     if cos_ha > 1.0:
-        return None, None   # Polar night — sun never rises
+        return None, None  # Polar night — sun never rises
 
     if cos_ha < -1.0:
         # Polar day — sun never sets; return midnight-to-midnight
         d_start = datetime(year, month, day, 0, 0, 0)
-        d_end   = datetime(year, month, day, 23, 59, 59)
+        d_end = datetime(year, month, day, 23, 59, 59)
         return d_start, d_end
 
     ha_deg = math.degrees(math.acos(cos_ha))  # hours-of-arc
 
     sunrise_utc_h = solar_noon_utc - ha_deg / 15.0
-    sunset_utc_h  = solar_noon_utc + ha_deg / 15.0
+    sunset_utc_h = solar_noon_utc + ha_deg / 15.0
 
     def _h_to_dt(h: float) -> datetime:
         total_sec = int(round(h * 3600))
@@ -131,6 +136,7 @@ def calc_sunrise_sunset(
 
 
 # ─── Engine helpers ───────────────────────────────────────────────────────────
+
 
 def compute_is_daytime(
     latitude: float,
@@ -157,9 +163,7 @@ def compute_is_daytime(
     try:
         birth_dt_utc = birth_dt_local - timedelta(hours=tz_offset_hours)
 
-        sunrise_utc, sunset_utc = calc_sunrise_sunset(
-            latitude, longitude, birth_dt_utc.date()
-        )
+        sunrise_utc, sunset_utc = calc_sunrise_sunset(latitude, longitude, birth_dt_utc.date())
 
         if sunrise_utc is None:
             # Polar night — treat as nighttime
@@ -168,7 +172,7 @@ def compute_is_daytime(
         return sunrise_utc <= birth_dt_utc <= sunset_utc
 
     except Exception:
-        return True   # safe default (matches the old hardcoded value)
+        return True  # safe default (matches the old hardcoded value)
 
 
 def compute_paksha(sun_lon: float, moon_lon: float) -> str:
@@ -183,6 +187,7 @@ def compute_paksha(sun_lon: float, moon_lon: float) -> str:
 
 
 # ─── High-level API: decimal-hour sunrise/sunset ─────────────────────────────
+
 
 def get_sunrise_sunset_hours(
     birth_dt: datetime,
@@ -203,9 +208,7 @@ def get_sunrise_sunset_hours(
     # Tier-1 : Swiss Ephemeris
     if _SWE_RISE_AVAILABLE:
         try:
-            swe_data = compute_sunrise_sunset_swe(
-                birth_dt, latitude, longitude, tz_offset
-            )
+            swe_data = compute_sunrise_sunset_swe(birth_dt, latitude, longitude, tz_offset)
             return swe_data["sunrise_hour_local"], swe_data["sunset_hour_local"]
         except Exception:
             pass  # fall through to NOAA
@@ -213,9 +216,7 @@ def get_sunrise_sunset_hours(
     # Tier-2 : NOAA pure-Python
     try:
         birth_utc = birth_dt - timedelta(hours=tz_offset)
-        sunrise_utc, sunset_utc = calc_sunrise_sunset(
-            latitude, longitude, birth_utc.date()
-        )
+        sunrise_utc, sunset_utc = calc_sunrise_sunset(latitude, longitude, birth_utc.date())
         if sunrise_utc is not None and sunset_utc is not None:
             sr_local = sunrise_utc + timedelta(hours=tz_offset)
             ss_local = sunset_utc + timedelta(hours=tz_offset)

@@ -18,10 +18,12 @@ Karaka roles and life domains:
   GK  = Gnati Karaka     → Enemies, obstacles, conflict, relatives
   DK  = Dara Karaka      → Spouse, marriage, partnerships
 """
-from __future__ import annotations
-from typing import Dict, List, Tuple
-from vedic_engine.core.coordinates import degree_in_sign
 
+from __future__ import annotations
+
+from typing import Dict, List, Tuple
+
+from vedic_engine.core.coordinates import degree_in_sign
 
 KARAKA_ROLES = ["AK", "AmK", "BK", "MK", "PK", "GK", "DK"]
 KARAKA_NAMES = [
@@ -47,8 +49,8 @@ PLANET_NAMES_7 = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"
 
 
 def compute_chara_karakas(
-        planet_lons: Dict[str, float],
-        include_rahu: bool = False,
+    planet_lons: Dict[str, float],
+    include_rahu: bool = False,
 ) -> List[Dict]:
     """
     Compute and rank Jaimini Chara Karakas.
@@ -81,14 +83,16 @@ def compute_chara_karakas(
 
     karakas = []
     for i, (pname, deg) in enumerate(degrees[:7]):
-        karakas.append({
-            "rank": i + 1,
-            "role": KARAKA_ROLES[i],
-            "role_name": KARAKA_NAMES[i],
-            "planet": pname,
-            "degree": round(deg, 3),
-            "signifies": KARAKA_SIGNIFIES[i],
-        })
+        karakas.append(
+            {
+                "rank": i + 1,
+                "role": KARAKA_ROLES[i],
+                "role_name": KARAKA_NAMES[i],
+                "planet": pname,
+                "degree": round(deg, 3),
+                "signifies": KARAKA_SIGNIFIES[i],
+            }
+        )
 
     return karakas
 
@@ -106,9 +110,9 @@ def get_amatya_karaka(planet_lons: Dict[str, float]) -> str:
 
 
 def analyze_karaka_relationships(
-        karakas: List[Dict],
-        planet_houses: Dict[str, int],
-        shadbala_ratios: Dict[str, float],
+    karakas: List[Dict],
+    planet_houses: Dict[str, int],
+    shadbala_ratios: Dict[str, float],
 ) -> Dict:
     """
     Analyze key Jaimini relationships:
@@ -155,11 +159,13 @@ def analyze_karaka_relationships(
         "ak_strength": ak_strength,
         "amk_strength": amk_strength,
         "career_note": (
-            "Strong career potential" if amk_strength >= 1.0
+            "Strong career potential"
+            if amk_strength >= 1.0
             else "Career requires effort / Saturn-like discipline"
         ),
         "soul_note": (
-            "Soul planet strong → clear life purpose" if ak_strength >= 1.0
+            "Soul planet strong → clear life purpose"
+            if ak_strength >= 1.0
             else "Soul planet weak → identity/purpose exploration needed"
         ),
         "all_karakas": karakas,

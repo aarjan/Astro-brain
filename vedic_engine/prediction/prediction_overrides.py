@@ -49,14 +49,26 @@ def check_master_overrides(
     transit_positions = computed.get("transit_positions", {})
     moon_lon = _extract_longitude(computed.get("moon_longitude"))
     lagna_lon = _extract_longitude(computed.get("lagna_longitude"))
-    sat_lon = _extract_longitude(transit_positions.get("SATURN")) if isinstance(transit_positions, dict) else None
-    rahu_lon = _extract_longitude(transit_positions.get("RAHU")) if isinstance(transit_positions, dict) else None
+    sat_lon = (
+        _extract_longitude(transit_positions.get("SATURN"))
+        if isinstance(transit_positions, dict)
+        else None
+    )
+    rahu_lon = (
+        _extract_longitude(transit_positions.get("RAHU"))
+        if isinstance(transit_positions, dict)
+        else None
+    )
     if sat_lon is not None and rahu_lon is not None:
         if _angular_distance(sat_lon, rahu_lon) <= 3.0:
             if (moon_lon is not None and _angular_distance(sat_lon, moon_lon) <= 5.0) or (
                 lagna_lon is not None and _angular_distance(sat_lon, lagna_lon) <= 5.0
             ):
-                return (True, 0.15, "Transit Saturn-Rahu conjunction on Lagna/Moon: Karmic crisis window")
+                return (
+                    True,
+                    0.15,
+                    "Transit Saturn-Rahu conjunction on Lagna/Moon: Karmic crisis window",
+                )
 
     active_dasha_lord = str(computed.get("active_dasha", {}).get("lord", "")).upper()
     yogas = computed.get("yogas", [])

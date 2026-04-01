@@ -21,7 +21,9 @@ All results stored in static['computed'] by the prediction layer (Phase 5).
 
 References: BPHS Muhurta chapters, Muhurta Chintamani, Brihat Samhita.
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -31,11 +33,11 @@ from typing import Dict, List, Optional, Tuple
 # Tithi classification cycles every 5: Nanda(1,6,11), Bhadra(2,7,12),
 # Jaya(3,8,13), Rikta(4,9,14), Purna(5,10,15/30)
 TITHI_CLASSES = {
-    "Nanda":  {"ruler": "VENUS",   "nature": "Joyous",     "tithis": {1, 6, 11, 16, 21, 26}},
-    "Bhadra": {"ruler": "MERCURY", "nature": "Fortunate",  "tithis": {2, 7, 12, 17, 22, 27}},
-    "Jaya":   {"ruler": "MARS",    "nature": "Victorious", "tithis": {3, 8, 13, 18, 23, 28}},
-    "Rikta":  {"ruler": "SATURN",  "nature": "Empty",      "tithis": {4, 9, 14, 19, 24, 29}},
-    "Purna":  {"ruler": "JUPITER", "nature": "Full",       "tithis": {5, 10, 15, 20, 25, 30}},
+    "Nanda": {"ruler": "VENUS", "nature": "Joyous", "tithis": {1, 6, 11, 16, 21, 26}},
+    "Bhadra": {"ruler": "MERCURY", "nature": "Fortunate", "tithis": {2, 7, 12, 17, 22, 27}},
+    "Jaya": {"ruler": "MARS", "nature": "Victorious", "tithis": {3, 8, 13, 18, 23, 28}},
+    "Rikta": {"ruler": "SATURN", "nature": "Empty", "tithis": {4, 9, 14, 19, 24, 29}},
+    "Purna": {"ruler": "JUPITER", "nature": "Full", "tithis": {5, 10, 15, 20, 25, 30}},
 }
 
 
@@ -53,8 +55,13 @@ def classify_tithi(tithi_num: int) -> Dict:
                 "is_rikta": cls_name == "Rikta",
                 "is_purna": cls_name == "Purna",
             }
-    return {"class": "Unknown", "ruler": "Unknown", "nature": "Unknown",
-            "is_rikta": False, "is_purna": False}
+    return {
+        "class": "Unknown",
+        "ruler": "Unknown",
+        "nature": "Unknown",
+        "is_rikta": False,
+        "is_purna": False,
+    }
 
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -62,13 +69,13 @@ def classify_tithi(tithi_num: int) -> Dict:
 # ════════════════════════════════════════════════════════════════════════════════
 
 VARA_ELEMENTS = {
-    0: {"day": "Sunday",    "ruler": "SUN",     "element": "Agni",    "element_en": "Fire"},
-    1: {"day": "Monday",    "ruler": "MOON",    "element": "Jala",    "element_en": "Water"},
-    2: {"day": "Tuesday",   "ruler": "MARS",    "element": "Agni",    "element_en": "Fire"},
+    0: {"day": "Sunday", "ruler": "SUN", "element": "Agni", "element_en": "Fire"},
+    1: {"day": "Monday", "ruler": "MOON", "element": "Jala", "element_en": "Water"},
+    2: {"day": "Tuesday", "ruler": "MARS", "element": "Agni", "element_en": "Fire"},
     3: {"day": "Wednesday", "ruler": "MERCURY", "element": "Prithvi", "element_en": "Earth"},
-    4: {"day": "Thursday",  "ruler": "JUPITER", "element": "Akasha",  "element_en": "Ether"},
-    5: {"day": "Friday",    "ruler": "VENUS",   "element": "Jala",    "element_en": "Water"},
-    6: {"day": "Saturday",  "ruler": "SATURN",  "element": "Vayu",    "element_en": "Air"},
+    4: {"day": "Thursday", "ruler": "JUPITER", "element": "Akasha", "element_en": "Ether"},
+    5: {"day": "Friday", "ruler": "VENUS", "element": "Jala", "element_en": "Water"},
+    6: {"day": "Saturday", "ruler": "SATURN", "element": "Vayu", "element_en": "Air"},
 }
 
 
@@ -200,13 +207,13 @@ _WEEKDAY_LORDS = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"
 
 # Activity suitability per Hora planet
 HORA_ACTIVITIES = {
-    "SUN":     "Government, authority, oaths, vitality, medical treatments",
-    "MOON":    "Gardening, food business, emotional bonding, maternal affairs, sea travel",
-    "MARS":    "Courage, sports, engineering, surgery, confrontation. AVOID peace/diplomacy",
+    "SUN": "Government, authority, oaths, vitality, medical treatments",
+    "MOON": "Gardening, food business, emotional bonding, maternal affairs, sea travel",
+    "MARS": "Courage, sports, engineering, surgery, confrontation. AVOID peace/diplomacy",
     "MERCURY": "Commerce, signing contracts, communications, intellectual/educational pursuits",
     "JUPITER": "Marriage, banking, teaching, legal judgments, spiritual initiations",
-    "VENUS":   "Romance, jewelry, artistic endeavors, cosmetic procedures, luxury purchases",
-    "SATURN":  "Discipline, long-term foundational work, agriculture. AVOID swift tasks",
+    "VENUS": "Romance, jewelry, artistic endeavors, cosmetic procedures, luxury purchases",
+    "SATURN": "Discipline, long-term foundational work, agriculture. AVOID swift tasks",
 }
 
 
@@ -297,13 +304,13 @@ def get_full_hora_sequence(vedic_weekday: int) -> List[str]:
 
 # 7 Choghadiya types with quality
 CHOGHADIYA_TYPES = {
-    "Udveg":  {"ruler": "SUN",     "quality": "Inauspicious", "nature": "Anxiety, stress"},
-    "Amrit":  {"ruler": "MOON",    "quality": "Highly Auspicious", "nature": "Nectar, life-giving"},
-    "Rog":    {"ruler": "MARS",    "quality": "Inauspicious", "nature": "Disease, conflict"},
-    "Labh":   {"ruler": "MERCURY", "quality": "Auspicious", "nature": "Profit, gain"},
-    "Shubh":  {"ruler": "JUPITER", "quality": "Highly Auspicious", "nature": "Purity, success"},
-    "Char":   {"ruler": "VENUS",   "quality": "Auspicious", "nature": "Movement, travel"},
-    "Kaal":   {"ruler": "SATURN",  "quality": "Inauspicious", "nature": "Severe delays, loss"},
+    "Udveg": {"ruler": "SUN", "quality": "Inauspicious", "nature": "Anxiety, stress"},
+    "Amrit": {"ruler": "MOON", "quality": "Highly Auspicious", "nature": "Nectar, life-giving"},
+    "Rog": {"ruler": "MARS", "quality": "Inauspicious", "nature": "Disease, conflict"},
+    "Labh": {"ruler": "MERCURY", "quality": "Auspicious", "nature": "Profit, gain"},
+    "Shubh": {"ruler": "JUPITER", "quality": "Highly Auspicious", "nature": "Purity, success"},
+    "Char": {"ruler": "VENUS", "quality": "Auspicious", "nature": "Movement, travel"},
+    "Kaal": {"ruler": "SATURN", "quality": "Inauspicious", "nature": "Severe delays, loss"},
 }
 
 # Day sequence start index per weekday (Sun=0..Sat=6)
@@ -400,28 +407,39 @@ def get_full_choghadiya_schedule(
         s = sunrise_minutes + i * chog_day
         e = s + chog_day
         info = CHOGHADIYA_TYPES.get(name, {})
-        schedule["day"].append({
-            "period": i + 1, "name": name,
-            "quality": info.get("quality", ""), "ruler": info.get("ruler", ""),
-            "start": _mins_to_time(s), "end": _mins_to_time(e),
-        })
+        schedule["day"].append(
+            {
+                "period": i + 1,
+                "name": name,
+                "quality": info.get("quality", ""),
+                "ruler": info.get("ruler", ""),
+                "start": _mins_to_time(s),
+                "end": _mins_to_time(e),
+            }
+        )
     ns = _CHOG_NIGHT_START[wd]
     for i in range(8):
         name = _CHOG_NIGHT_NAMES[(ns + i) % 7]
         s = (sunset_minutes + i * chog_night) % 1440
         e = (s + chog_night) % 1440
         info = CHOGHADIYA_TYPES.get(name, {})
-        schedule["night"].append({
-            "period": i + 1, "name": name,
-            "quality": info.get("quality", ""), "ruler": info.get("ruler", ""),
-            "start": _mins_to_time(s), "end": _mins_to_time(e),
-        })
+        schedule["night"].append(
+            {
+                "period": i + 1,
+                "name": name,
+                "quality": info.get("quality", ""),
+                "ruler": info.get("ruler", ""),
+                "start": _mins_to_time(s),
+                "end": _mins_to_time(e),
+            }
+        )
     return schedule
 
 
 # ════════════════════════════════════════════════════════════════════════════════
 # 6. ABHIJIT MUHURTA (Universal Midday Window)
 # ════════════════════════════════════════════════════════════════════════════════
+
 
 def compute_abhijit_muhurta(
     sunrise_minutes: float,
@@ -475,13 +493,13 @@ def compute_abhijit_muhurta(
 # Hours after sunrise for each Durmuhurta pocket (each ~48 minutes = 1/15 of day)
 # Format: list of (hours_after_sunrise, is_night_pocket)
 DURMUHURTA_OFFSETS = {
-    0: [(10.24, False)],                          # Sunday
-    1: [(6.24, False), (8.48, False)],             # Monday
-    2: [(2.24, False), (5.36, True)],              # Tuesday (night: after sunset)
-    3: [(5.36, False)],                            # Wednesday
-    4: [(4.00, False), (8.48, False)],             # Thursday
-    5: [(2.24, False), (8.48, False)],             # Friday
-    6: [(6.24, False)],                            # Saturday
+    0: [(10.24, False)],  # Sunday
+    1: [(6.24, False), (8.48, False)],  # Monday
+    2: [(2.24, False), (5.36, True)],  # Tuesday (night: after sunset)
+    3: [(5.36, False)],  # Wednesday
+    4: [(4.00, False), (8.48, False)],  # Thursday
+    5: [(2.24, False), (8.48, False)],  # Friday
+    6: [(6.24, False)],  # Saturday
 }
 
 
@@ -511,14 +529,16 @@ def compute_durmuhurta(
         else:
             start = sunrise_minutes + hrs_offset * 60
         end = start + muhurta_dur
-        windows.append({
-            "start": _mins_to_time(start),
-            "end": _mins_to_time(end),
-            "start_minutes": round(start, 2),
-            "end_minutes": round(end, 2),
-            "is_night": is_night,
-            "label": "Durmuhurta",
-        })
+        windows.append(
+            {
+                "start": _mins_to_time(start),
+                "end": _mins_to_time(end),
+                "start_minutes": round(start, 2),
+                "end_minutes": round(end, 2),
+                "is_night": is_night,
+                "label": "Durmuhurta",
+            }
+        )
 
     return windows
 
@@ -644,13 +664,13 @@ def compute_all_inauspicious_windows(
 
 # Forbidden travel directions per weekday
 DIRECTIONAL_SHOOLAS = {
-    0: ["West"],                 # Sunday: West
-    1: ["East"],                 # Monday: East
-    2: ["North"],                # Tuesday: North
-    3: ["North"],                # Wednesday: North
-    4: ["South"],                # Thursday: South
-    5: ["West"],                 # Friday: West
-    6: ["East"],                 # Saturday: East
+    0: ["West"],  # Sunday: West
+    1: ["East"],  # Monday: East
+    2: ["North"],  # Tuesday: North
+    3: ["North"],  # Wednesday: North
+    4: ["South"],  # Thursday: South
+    5: ["West"],  # Friday: West
+    6: ["East"],  # Saturday: East
 }
 
 
@@ -666,11 +686,14 @@ def check_directional_shoola(vedic_weekday: int, travel_direction: str) -> Dict:
 
     return {
         "direction": direction,
-        "weekday": ["Sunday", "Monday", "Tuesday", "Wednesday",
-                     "Thursday", "Friday", "Saturday"][wd],
+        "weekday": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][
+            wd
+        ],
         "is_blocked": is_blocked,
         "forbidden_directions": forbidden,
-        "warning": f"Shoola active: {direction} travel forbidden on {['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][wd]}" if is_blocked else "",
+        "warning": f"Shoola active: {direction} travel forbidden on {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][wd]}"
+        if is_blocked
+        else "",
     }
 
 
@@ -682,9 +705,9 @@ MARRIAGE_APPROVED_MONTHS = {"Magha", "Phalguna", "Vaisakha", "Jyeshtha"}
 MARRIAGE_APPROVED_TITHIS = {2, 3, 5, 7, 10, 11, 13}  # both Shukla and Krishna
 MARRIAGE_APPROVED_WEEKDAYS = {1, 3, 4, 5}  # Mon, Wed, Thu, Fri
 MARRIAGE_APPROVED_NAKSHATRAS = {
-    3,   # Rohini
-    4,   # Mrigashira
-    9,   # Magha
+    3,  # Rohini
+    4,  # Mrigashira
+    9,  # Magha
     11,  # Uttara Phalguni
     12,  # Hasta
     14,  # Swati
@@ -778,8 +801,8 @@ def check_marriage_muhurta(
 GRIHA_PRAVESH_MONTHS = {"Magha", "Phalguna", "Vaisakha", "Jyeshtha"}
 GRIHA_PRAVESH_BAD_WEEKDAYS = {0, 2}  # Sunday, Tuesday
 GRIHA_PRAVESH_NAKSHATRAS = {
-    3,   # Rohini
-    4,   # Mrigashira
+    3,  # Rohini
+    4,  # Mrigashira
     11,  # Uttara Phalguni
     13,  # Chitra
     16,  # Anuradha
@@ -843,8 +866,8 @@ BUSINESS_WEEKDAY_QUALITY = {
 
 # Nakshatra type suitability for business type
 BUSINESS_NAK_TYPES = {
-    "stable": {3, 11, 20, 25},   # Dhruva/Fixed: Rohini, U.Phalguni, U.Ashadha, U.Bhadrapada
-    "fast_moving": {0, 7, 12},    # Kshipra/Swift: Ashwini, Pushya, Hasta
+    "stable": {3, 11, 20, 25},  # Dhruva/Fixed: Rohini, U.Phalguni, U.Ashadha, U.Bhadrapada
+    "fast_moving": {0, 7, 12},  # Kshipra/Swift: Ashwini, Pushya, Hasta
     "general": {3, 7, 11, 12, 14, 20, 22, 25, 26},  # broad set
 }
 
@@ -894,13 +917,16 @@ def check_business_muhurta(
         "passed": passed,
         "total": len(checks),
         "failed": failed,
-        "verdict": "APPROVED" if len(failed) == 0 else ("MARGINAL" if len(failed) <= 1 else "REJECTED"),
+        "verdict": "APPROVED"
+        if len(failed) == 0
+        else ("MARGINAL" if len(failed) <= 1 else "REJECTED"),
     }
 
 
 # ════════════════════════════════════════════════════════════════════════════════
 # 13. TRAVEL MUHURTA RULES
 # ════════════════════════════════════════════════════════════════════════════════
+
 
 def check_travel_muhurta(
     vedic_weekday: int,
@@ -945,49 +971,49 @@ def check_travel_muhurta(
 
 # 12-sign macro body mapping (Moon's transit sign → forbidden surgical zones)
 SIGN_BODY_MAP = {
-    0:  "Head, Brain, Face, Arteries",                           # Aries
-    1:  "Eyes, Throat, Neck, Lips, Speech organs",               # Taurus
-    2:  "Lungs, Hands, Arms, Shoulders",                         # Gemini
-    3:  "Chest, Breasts, Stomach, Ribs",                         # Cancer
-    4:  "Heart, Spine, Forearms",                                # Leo
-    5:  "Intestines, Lower stomach, Spleen",                     # Virgo
-    6:  "Kidneys, Lumbar region, Skin, Groin",                   # Libra
-    7:  "Excretory organs, Bladder, Private parts, Appendix",    # Scorpio
-    8:  "Hips, Thighs, Arteries, Nerves",                       # Sagittarius
-    9:  "Knees, Joints, Bones, Teeth",                           # Capricorn
-    10: "Calves, Ankles, Blood circulation",                     # Aquarius
-    11: "Feet, Toes, Lymphatic system",                          # Pisces
+    0: "Head, Brain, Face, Arteries",  # Aries
+    1: "Eyes, Throat, Neck, Lips, Speech organs",  # Taurus
+    2: "Lungs, Hands, Arms, Shoulders",  # Gemini
+    3: "Chest, Breasts, Stomach, Ribs",  # Cancer
+    4: "Heart, Spine, Forearms",  # Leo
+    5: "Intestines, Lower stomach, Spleen",  # Virgo
+    6: "Kidneys, Lumbar region, Skin, Groin",  # Libra
+    7: "Excretory organs, Bladder, Private parts, Appendix",  # Scorpio
+    8: "Hips, Thighs, Arteries, Nerves",  # Sagittarius
+    9: "Knees, Joints, Bones, Teeth",  # Capricorn
+    10: "Calves, Ankles, Blood circulation",  # Aquarius
+    11: "Feet, Toes, Lymphatic system",  # Pisces
 }
 
 # 27-nakshatra micro body mapping
 NAKSHATRA_BODY_MAP = {
-    0:  "Knees, top of feet",                                    # Ashwini
-    1:  "Head, bottom of feet",                                  # Bharani
-    2:  "Waist, hip joints, crown of head",                      # Krittika
-    3:  "Legs, forehead, ankles, shins, calves",                 # Rohini
-    4:  "Eyes, eyebrows",                                        # Mrigashira
-    5:  "Hair, eyes, front/back of head (brain)",                # Ardra
-    6:  "Fingers, nose",                                         # Punarvasu
-    7:  "Mouth, face, bone joints, elbows",                      # Pushya
-    8:  "Nails, knuckles, kneecaps, ears",                       # Ashlesha
-    9:  "Nose, lips, chin",                                      # Magha
-    10: "Sexual organs, right hand",                             # Purva Phalguni
-    11: "Sexual organs, left hand",                              # Uttara Phalguni
-    12: "Hands",                                                 # Hasta
-    13: "Forehead, neck",                                        # Chitra
-    14: "Teeth, chest, respiratory process",                     # Swati
-    15: "Upper limbs, arms, breasts",                            # Vishakha
-    16: "Heart, breasts, stomach, womb",                         # Anuradha
-    17: "Tongue, neck, right side of torso",                     # Jyeshtha
-    18: "Both feet, left side of torso, back",                   # Moola
-    19: "Both thighs",                                           # Purva Ashadha
-    20: "Thighs, waist",                                        # Uttara Ashadha
-    21: "Ears, sex organs, gait mechanisms",                     # Shravana
-    22: "Back, anus",                                            # Dhanishtha
-    23: "Jaw, chin, right thigh",                                # Shatabhisha
-    24: "Ribs, abdomen, sides of legs, left thigh, soles",       # Purva Bhadrapada
-    25: "Sides of body, shins, soles of feet",                   # Uttara Bhadrapada
-    26: "Armpits, abdomen, groin",                               # Revati
+    0: "Knees, top of feet",  # Ashwini
+    1: "Head, bottom of feet",  # Bharani
+    2: "Waist, hip joints, crown of head",  # Krittika
+    3: "Legs, forehead, ankles, shins, calves",  # Rohini
+    4: "Eyes, eyebrows",  # Mrigashira
+    5: "Hair, eyes, front/back of head (brain)",  # Ardra
+    6: "Fingers, nose",  # Punarvasu
+    7: "Mouth, face, bone joints, elbows",  # Pushya
+    8: "Nails, knuckles, kneecaps, ears",  # Ashlesha
+    9: "Nose, lips, chin",  # Magha
+    10: "Sexual organs, right hand",  # Purva Phalguni
+    11: "Sexual organs, left hand",  # Uttara Phalguni
+    12: "Hands",  # Hasta
+    13: "Forehead, neck",  # Chitra
+    14: "Teeth, chest, respiratory process",  # Swati
+    15: "Upper limbs, arms, breasts",  # Vishakha
+    16: "Heart, breasts, stomach, womb",  # Anuradha
+    17: "Tongue, neck, right side of torso",  # Jyeshtha
+    18: "Both feet, left side of torso, back",  # Moola
+    19: "Both thighs",  # Purva Ashadha
+    20: "Thighs, waist",  # Uttara Ashadha
+    21: "Ears, sex organs, gait mechanisms",  # Shravana
+    22: "Back, anus",  # Dhanishtha
+    23: "Jaw, chin, right thigh",  # Shatabhisha
+    24: "Ribs, abdomen, sides of legs, left thigh, soles",  # Purva Bhadrapada
+    25: "Sides of body, shins, soles of feet",  # Uttara Bhadrapada
+    26: "Armpits, abdomen, groin",  # Revati
 }
 
 # Optimal nakshatras for surgery (Tikshna/Sharp types)
@@ -1089,6 +1115,7 @@ def get_forbidden_surgery_zones(
 # 15. COMPOSITE DAILY MUHURTA ANALYSIS
 # ════════════════════════════════════════════════════════════════════════════════
 
+
 def analyze_daily_muhurta(
     vedic_weekday: int,
     sunrise_minutes: float,
@@ -1106,11 +1133,23 @@ def analyze_daily_muhurta(
     sunrise/sunset_minutes: from midnight
     sun_lon/moon_lon: sidereal longitudes
     """
-    from vedic_engine.timing.panchanga import (
-        tithi as _tithi, vara as _vara, nakshatra_info as _nak,
-        yoga as _yoga, karana as _karana,
-    )
     import datetime
+
+    from vedic_engine.timing.panchanga import (
+        karana as _karana,
+    )
+    from vedic_engine.timing.panchanga import (
+        nakshatra_info as _nak,
+    )
+    from vedic_engine.timing.panchanga import (
+        tithi as _tithi,
+    )
+    from vedic_engine.timing.panchanga import (
+        vara as _vara,
+    )
+    from vedic_engine.timing.panchanga import (
+        yoga as _yoga,
+    )
 
     # Panchanga elements
     t = _tithi(sun_lon, moon_lon)

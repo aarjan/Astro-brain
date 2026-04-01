@@ -21,32 +21,43 @@ Sanskrit etymology: "badh" = obstruction / harassment / delay — not denial.
 
 Source: Deep Dive into Jyotish Logic.md (section "Badhaka Thresholds")
 """
+
 from __future__ import annotations
-from typing import Dict, Any, Optional
+
+from typing import Any, Dict, Optional
 
 # ── Ascendant modality → Badhaka house ───────────────────────────────────────
 # Sign indices 0-11: Aries=0, Taurus=1, ... Pisces=11
-MOVABLE_SIGNS = {0, 3, 6, 9}   # Aries, Cancer, Libra, Capricorn
-FIXED_SIGNS   = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
-DUAL_SIGNS    = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
+MOVABLE_SIGNS = {0, 3, 6, 9}  # Aries, Cancer, Libra, Capricorn
+FIXED_SIGNS = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
+DUAL_SIGNS = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
 
 BADHAKA_HOUSE = {
     "movable": 11,
-    "fixed":    9,
-    "dual":     7,
+    "fixed": 9,
+    "dual": 7,
 }
 
 SIGN_LORDS = {
-    0: "MARS",    1: "VENUS",   2: "MERCURY", 3: "MOON",
-    4: "SUN",     5: "MERCURY", 6: "VENUS",   7: "MARS",
-    8: "JUPITER", 9: "SATURN",  10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
 NATURAL_MALEFICS = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
 NATURAL_BENEFICS = {"JUPITER", "VENUS", "MERCURY", "MOON"}
 
-KENDRA_HOUSES   = {1, 4, 7, 10}
-TRIKONA_HOUSES  = {1, 5, 9}
+KENDRA_HOUSES = {1, 4, 7, 10}
+TRIKONA_HOUSES = {1, 5, 9}
 DUSTHANA_HOUSES = {6, 8, 12}
 
 
@@ -71,8 +82,8 @@ def get_badhaka_house(lagna_sign: int) -> Dict[str, Any]:
         badhakesh        : planet name that lords the Badhaka house
     """
     modality = _modality_of(lagna_sign)
-    bh       = BADHAKA_HOUSE[modality]
-    bh_sign  = (lagna_sign + bh - 1) % 12
+    bh = BADHAKA_HOUSE[modality]
+    bh_sign = (lagna_sign + bh - 1) % 12
     badhakesh = SIGN_LORDS[bh_sign]
 
     return {
@@ -86,11 +97,11 @@ def get_badhaka_house(lagna_sign: int) -> Dict[str, Any]:
 
 def compute_badhaka_friction(
     lagna_sign: int,
-    badhakesh_house: int,               # natal house of Badhakesh from lagna
+    badhakesh_house: int,  # natal house of Badhakesh from lagna
     badhakesh_is_functional_benefic: bool = False,
     badhakesh_shadbala_ratio: float = 1.0,  # actual/required; < 1.0 = weak
     current_dasha_lord: Optional[str] = None,
-    badhakesh: Optional[str] = None,    # planet name for comparison
+    badhakesh: Optional[str] = None,  # planet name for comparison
     event_domain: str = "general",
 ) -> Dict[str, Any]:
     """
@@ -109,12 +120,12 @@ def compute_badhaka_friction(
         friction_multiplier   : (1.0 − friction_pct/100) to multiply into confidence
         note                  : human-readable narrative
     """
-    bh_info   = get_badhaka_house(lagna_sign)
+    bh_info = get_badhaka_house(lagna_sign)
     badhakesh = badhakesh or bh_info["badhakesh"]
 
     is_natural_malefic = badhakesh.upper() in NATURAL_MALEFICS
-    in_dusthana        = badhakesh_house in DUSTHANA_HOUSES
-    in_kendra_trikona  = badhakesh_house in (KENDRA_HOUSES | TRIKONA_HOUSES)
+    in_dusthana = badhakesh_house in DUSTHANA_HOUSES
+    in_kendra_trikona = badhakesh_house in (KENDRA_HOUSES | TRIKONA_HOUSES)
 
     # ── Determine friction tier ──────────────────────────────────────
     if is_natural_malefic and in_dusthana and badhakesh_shadbala_ratio < 1.0:
@@ -178,8 +189,7 @@ def compute_badhaka_friction(
 
     # ── Check if current Dasha lord IS the Badhakesh ─────────────────
     badhaka_active = (
-        current_dasha_lord is not None and
-        current_dasha_lord.upper() == badhakesh.upper()
+        current_dasha_lord is not None and current_dasha_lord.upper() == badhakesh.upper()
     )
     if badhaka_active:
         note += (
@@ -246,7 +256,7 @@ def apply_badhaka_to_confidence(
     if badhaka_active_in_dasha:
         # Amplify the penalty while Badhakesh runs as Dasha lord
         effective_friction = 1.0 - (1.0 - friction_multiplier) * 1.5
-        effective_friction = max(0.2, effective_friction)   # never reduce below 20% chance
+        effective_friction = max(0.2, effective_friction)  # never reduce below 20% chance
     else:
         effective_friction = friction_multiplier
 

@@ -17,11 +17,13 @@ Usage:
     result = compute_bayesian_confidence(components, domain)
     # result: {posterior_mean, credible_interval, evidence_weight, ...}
 """
+
 from __future__ import annotations
+
 from typing import Dict, Tuple
 
-
 # ─── Prior setting ────────────────────────────────────────────────────────────
+
 
 def _structural_prior(yoga: float, functional: float) -> Tuple[float, float]:
     """
@@ -42,7 +44,7 @@ def _structural_prior(yoga: float, functional: float) -> Tuple[float, float]:
     natal = 0.55 * yoga + 0.45 * functional
     natal = max(0.05, min(0.95, natal))
 
-    concentration = 4.0   # how strongly we trust the prior (4 = weak)
+    concentration = 4.0  # how strongly we trust the prior (4 = weak)
     alpha = natal * concentration
     beta_ = (1.0 - natal) * concentration
     return alpha, beta_
@@ -52,6 +54,7 @@ def _structural_prior(yoga: float, functional: float) -> Tuple[float, float]:
 # Each active system contributes pseudo-counts to the posterior.
 # Think of each "unit of evidence" as a Bernoulli trial: success = favors domain,
 # failure = doesn't. Beta is the conjugate prior for Bernoulli.
+
 
 def _dasha_evidence(dasha_alignment: float) -> Tuple[float, float]:
     """Dasha is the primary timer — carries most weight (equiv. 3 observations)."""
@@ -83,11 +86,12 @@ def _kp_evidence(kp_confirmation: float) -> Tuple[float, float]:
 
 # ─── Main function ─────────────────────────────────────────────────────────────
 
+
 def compute_bayesian_confidence(
     components: Dict[str, float],
     domain: str = "generic",
-    dasha_convergence: "float | None" = None,   # Phase 2G: 1.5 pseudo-obs
-    varshaphala_score: "float | None" = None,   # Phase 2H: 1.0 pseudo-obs
+    dasha_convergence: "float | None" = None,  # Phase 2G: 1.5 pseudo-obs
+    varshaphala_score: "float | None" = None,  # Phase 2H: 1.0 pseudo-obs
 ) -> Dict:
     """
     Bayesian Beta-conjugate update of domain success probability.
@@ -124,16 +128,16 @@ def compute_bayesian_confidence(
     """
     from scipy.stats import beta as beta_dist
 
-    da  = float(components.get("dasha_alignment",     0.30))
-    ts  = float(components.get("transit_support",     0.30))
-    av  = float(components.get("ashtakvarga_support", 0.30))
-    yo  = float(components.get("yoga_activation",     0.30))
-    kp  = float(components.get("kp_confirmation",     0.00))
-    fn  = float(components.get("functional_alignment",0.50))
-    hl  = float(components.get("house_lord_strength", 0.30))
+    da = float(components.get("dasha_alignment", 0.30))
+    ts = float(components.get("transit_support", 0.30))
+    av = float(components.get("ashtakvarga_support", 0.30))
+    yo = float(components.get("yoga_activation", 0.30))
+    kp = float(components.get("kp_confirmation", 0.00))
+    fn = float(components.get("functional_alignment", 0.50))
+    hl = float(components.get("house_lord_strength", 0.30))
 
     # ── Overlap detection: dasha planet also a strong transit planet ──
-    dasha_planet          = components.get("dasha_planet", "")
+    dasha_planet = components.get("dasha_planet", "")
     strong_transit_planets = components.get("strong_transit_planets", [])
     overlap = bool(dasha_planet and dasha_planet in strong_transit_planets)
 
@@ -150,21 +154,25 @@ def compute_bayesian_confidence(
         merged_strength = 3.0
         m_a = merged_signal * merged_strength
         m_b = (1.0 - merged_signal) * merged_strength
-        alpha += m_a; beta_ += m_b
+        alpha += m_a
+        beta_ += m_b
         factors["dasha_transit_merged"] = round(m_a / (m_a + m_b + 1e-9), 3)
         factors["overlap_detected"] = True
     else:
         # No overlap: apply dasha (3 obs) and transit (2 obs) separately
         da_a, da_b = _dasha_evidence(da)
-        alpha += da_a; beta_ += da_b
+        alpha += da_a
+        beta_ += da_b
         factors["dasha"] = round(da_a / (da_a + da_b + 1e-9), 3)
 
         tr_a, tr_b = _transit_evidence(ts, av)
-        alpha += tr_a; beta_ += tr_b
+        alpha += tr_a
+        beta_ += tr_b
         factors["transit"] = round(tr_a / (tr_a + tr_b + 1e-9), 3)
 
     kp_a, kp_b = _kp_evidence(kp)
-    alpha += kp_a; beta_ += kp_b
+    alpha += kp_a
+    beta_ += kp_b
     factors["kp"] = round(kp_a / (kp_a + kp_b + 1e-9), 3)
 
     # ── Phase 2G: Multi-dasha convergence (1.5 pseudo-obs) ────────
@@ -172,7 +180,7 @@ def compute_bayesian_confidence(
         _dc = max(0.0, min(1.0, float(dasha_convergence)))
         _dc_str = 1.5
         alpha += _dc * _dc_str
-        beta_  += (1.0 - _dc) * _dc_str
+        beta_ += (1.0 - _dc) * _dc_str
         factors["dasha_convergence_2g"] = round(_dc, 3)
 
     # ── Phase 2H: Varshaphala alignment (1.0 pseudo-obs) ──────────
@@ -180,15 +188,15 @@ def compute_bayesian_confidence(
         _vs = max(0.0, min(1.0, float(varshaphala_score)))
         _vs_str = 1.0
         alpha += _vs * _vs_str
-        beta_  += (1.0 - _vs) * _vs_str
+        beta_ += (1.0 - _vs) * _vs_str
         factors["varshaphala_2h"] = round(_vs, 3)
 
     # ── Posterior statistics ──────────────────────────────────────
     posterior_mean = alpha / (alpha + beta_)
     # 80% credible interval (10th – 90th percentile)
-    credible_low  = beta_dist.ppf(0.10, alpha, beta_)
+    credible_low = beta_dist.ppf(0.10, alpha, beta_)
     credible_high = beta_dist.ppf(0.90, alpha, beta_)
-    uncertainty   = credible_high - credible_low
+    uncertainty = credible_high - credible_low
 
     # ── Verdict ───────────────────────────────────────────────────
     if posterior_mean >= 0.70:
@@ -211,17 +219,17 @@ def compute_bayesian_confidence(
         certainty = "UNCERTAIN"
 
     return {
-        "posterior_mean":   round(posterior_mean, 3),
-        "credible_low":     round(credible_low, 3),
-        "credible_high":    round(credible_high, 3),
-        "uncertainty":      round(uncertainty, 3),
-        "evidence_weight":  round(alpha + beta_, 2),
-        "alpha":            round(alpha, 3),
-        "beta_":            round(beta_, 3),
+        "posterior_mean": round(posterior_mean, 3),
+        "credible_low": round(credible_low, 3),
+        "credible_high": round(credible_high, 3),
+        "uncertainty": round(uncertainty, 3),
+        "evidence_weight": round(alpha + beta_, 2),
+        "alpha": round(alpha, 3),
+        "beta_": round(beta_, 3),
         "bayesian_verdict": verdict,
-        "certainty_label":  certainty,
-        "factors":          factors,
-        "domain":           domain,
+        "certainty_label": certainty,
+        "factors": factors,
+        "domain": domain,
     }
 
 

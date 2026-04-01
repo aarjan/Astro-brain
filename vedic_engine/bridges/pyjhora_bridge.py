@@ -10,6 +10,7 @@ Key rules:
   - Divisional chart factor 1 = Rasi, 9 = Navamsa, etc.
   - Each dasha module has its own function name + arg pattern (mapped below)
 """
+
 from __future__ import annotations
 
 import importlib
@@ -23,15 +24,22 @@ logger = logging.getLogger(__name__)
 # Conditional import — everything fails gracefully if PyJHora is absent
 # ──────────────────────────────────────────────────────────────────────
 try:
-    from jhora.panchanga import drik
     from jhora import utils as jhora_utils
     from jhora.horoscope.chart import (
-        charts, yoga, sphuta, strength,
-        ashtakavarga, arudhas, house, dosha,
+        arudhas,
+        ashtakavarga,
+        charts,
+        dosha,
+        house,
         raja_yoga,
+        sphuta,
+        strength,
+        yoga,
     )
     from jhora.horoscope.main import Horoscope
     from jhora.horoscope.match import compatibility
+    from jhora.panchanga import drik
+
     PYJHORA_AVAILABLE = True
 except ImportError:
     PYJHORA_AVAILABLE = False
@@ -41,6 +49,7 @@ except ImportError:
 # Internal helpers
 # ──────────────────────────────────────────────────────────────────────
 
+
 def _safe_call(func, *args, **kwargs):
     """Call a PyJHora function; return None on any error (never crash)."""
     if not PYJHORA_AVAILABLE:
@@ -49,7 +58,7 @@ def _safe_call(func, *args, **kwargs):
         result = func(*args, **kwargs)
         return result
     except Exception as exc:
-        logger.debug("PyJHora _safe_call(%s) failed: %s", getattr(func, '__name__', func), exc)
+        logger.debug("PyJHora _safe_call(%s) failed: %s", getattr(func, "__name__", func), exc)
         return None
 
 
@@ -57,11 +66,10 @@ def _make_place(lat: float, lon: float, tz: float):
     """Create a PyJHora Place object."""
     if not PYJHORA_AVAILABLE:
         return None
-    return drik.Place('', lat, lon, tz)
+    return drik.Place("", lat, lon, tz)
 
 
-def _make_jd(year: int, month: int, day: int,
-             hour: int, minute: int, second: int):
+def _make_jd(year: int, month: int, day: int, hour: int, minute: int, second: int):
     """Create Julian Day + dob + tob from birth data.
 
     Returns (jd, dob, tob) or None on failure.
@@ -102,29 +110,29 @@ def _get_chart_data(jd, place):
 #   arg_type 'jd'  → fn(jd, place)
 _GRAHA_DASHA_MAP: Dict[str, Tuple[str, str]] = {
     # ── vimsottari & ashtottari (the two "standard" ones) ──
-    'vimsottari':       ('get_vimsottari_dhasa_bhukthi', 'jd'),
-    'ashtottari':       ('get_ashtottari_dhasa_bhukthi', 'jd'),
+    "vimsottari": ("get_vimsottari_dhasa_bhukthi", "jd"),
+    "ashtottari": ("get_ashtottari_dhasa_bhukthi", "jd"),
     # ── remaining 20 graha dashas proven in test v2 ──
-    'buddhi_gathi':                 ('get_dhasa_bhukthi', 'dob'),
-    'kaala':                        ('get_dhasa_antardhasa', 'dob'),
-    'karaka':                       ('get_dhasa_antardhasa', 'dob'),
-    'naisargika':                   ('get_dhasa_bhukthi', 'dob'),
-    'shastihayani':                 ('get_dhasa_bhukthi', 'dob'),
-    'yoga_vimsottari':              ('get_dhasa_bhukthi', 'jd'),
-    'tithi_ashtottari':             ('get_ashtottari_dhasa_bhukthi', 'jd'),
-    'tithi_yogini':                 ('get_dhasa_bhukthi', 'dob'),
-    'saptharishi_nakshathra':       ('get_dhasa_bhukthi', 'dob'),
-    'yogini':                       ('get_dhasa_bhukthi', 'dob'),
-    'shodasottari':                 ('get_dhasa_bhukthi', 'dob'),
-    'dwadasottari':                 ('get_dhasa_bhukthi', 'dob'),
-    'dwisatpathi':                  ('get_dhasa_bhukthi', 'dob'),
-    'panchottari':                  ('get_dhasa_bhukthi', 'dob'),
-    'sataatbika':                   ('get_dhasa_bhukthi', 'dob'),
-    'chathuraaseethi_sama':         ('get_dhasa_bhukthi', 'dob'),
-    'shattrimsa_sama':              ('get_dhasa_bhukthi', 'dob'),
-    'tara':                         ('get_dhasa_bhukthi', 'dob'),
-    'karana_chathuraaseethi_sama':  ('get_dhasa_bhukthi', 'dob'),
-    'aayu':                         ('get_dhasa_antardhasa', 'jd'),
+    "buddhi_gathi": ("get_dhasa_bhukthi", "dob"),
+    "kaala": ("get_dhasa_antardhasa", "dob"),
+    "karaka": ("get_dhasa_antardhasa", "dob"),
+    "naisargika": ("get_dhasa_bhukthi", "dob"),
+    "shastihayani": ("get_dhasa_bhukthi", "dob"),
+    "yoga_vimsottari": ("get_dhasa_bhukthi", "jd"),
+    "tithi_ashtottari": ("get_ashtottari_dhasa_bhukthi", "jd"),
+    "tithi_yogini": ("get_dhasa_bhukthi", "dob"),
+    "saptharishi_nakshathra": ("get_dhasa_bhukthi", "dob"),
+    "yogini": ("get_dhasa_bhukthi", "dob"),
+    "shodasottari": ("get_dhasa_bhukthi", "dob"),
+    "dwadasottari": ("get_dhasa_bhukthi", "dob"),
+    "dwisatpathi": ("get_dhasa_bhukthi", "dob"),
+    "panchottari": ("get_dhasa_bhukthi", "dob"),
+    "sataatbika": ("get_dhasa_bhukthi", "dob"),
+    "chathuraaseethi_sama": ("get_dhasa_bhukthi", "dob"),
+    "shattrimsa_sama": ("get_dhasa_bhukthi", "dob"),
+    "tara": ("get_dhasa_bhukthi", "dob"),
+    "karana_chathuraaseethi_sama": ("get_dhasa_bhukthi", "dob"),
+    "aayu": ("get_dhasa_antardhasa", "jd"),
 }
 
 
@@ -138,11 +146,11 @@ def get_all_graha_dashas(jd, place, dob, tob) -> Dict[str, Any]:
         return {}
     results: Dict[str, Any] = {}
     for dasha_name, (fn_name, arg_type) in _GRAHA_DASHA_MAP.items():
-        mod_path = f'jhora.horoscope.dhasa.graha.{dasha_name}'
+        mod_path = f"jhora.horoscope.dhasa.graha.{dasha_name}"
         try:
             mod = importlib.import_module(mod_path)
             fn = getattr(mod, fn_name)
-            if arg_type == 'dob':
+            if arg_type == "dob":
                 result = fn(dob, tob, place)
             else:
                 result = fn(jd, place)
@@ -159,29 +167,29 @@ def get_all_graha_dashas(jd, place, dob, tob) -> Dict[str, Any]:
 
 _RASI_DASHA_MAP: Dict[str, Tuple[str, str]] = {
     # Standard get_dhasa_antardhasa(dob, tob, place) pattern:
-    'chakra':           ('get_dhasa_antardhasa', 'dob'),
-    'sthira':           ('get_dhasa_antardhasa', 'dob'),
-    'varnada':          ('get_dhasa_antardhasa', 'dob'),
-    'yogardha':         ('get_dhasa_antardhasa', 'dob'),
-    'paryaaya':         ('get_dhasa_antardhasa', 'dob'),
-    'sandhya':          ('get_dhasa_antardhasa', 'dob'),
-    'tara_lagna':       ('get_dhasa_antardhasa', 'dob'),
-    'lagnamsaka':       ('get_dhasa_antardhasa', 'dob'),
-    'chara':            ('get_dhasa_antardhasa', 'dob'),
-    'brahma':           ('get_dhasa_antardhasa', 'dob'),
-    'mandooka':         ('get_dhasa_antardhasa', 'dob'),
-    'padhanadhamsa':    ('get_dhasa_antardhasa', 'dob'),
-    'navamsa':          ('get_dhasa_antardhasa', 'dob'),
-    'trikona':          ('get_dhasa_antardhasa', 'dob'),
+    "chakra": ("get_dhasa_antardhasa", "dob"),
+    "sthira": ("get_dhasa_antardhasa", "dob"),
+    "varnada": ("get_dhasa_antardhasa", "dob"),
+    "yogardha": ("get_dhasa_antardhasa", "dob"),
+    "paryaaya": ("get_dhasa_antardhasa", "dob"),
+    "sandhya": ("get_dhasa_antardhasa", "dob"),
+    "tara_lagna": ("get_dhasa_antardhasa", "dob"),
+    "lagnamsaka": ("get_dhasa_antardhasa", "dob"),
+    "chara": ("get_dhasa_antardhasa", "dob"),
+    "brahma": ("get_dhasa_antardhasa", "dob"),
+    "mandooka": ("get_dhasa_antardhasa", "dob"),
+    "padhanadhamsa": ("get_dhasa_antardhasa", "dob"),
+    "navamsa": ("get_dhasa_antardhasa", "dob"),
+    "trikona": ("get_dhasa_antardhasa", "dob"),
     # Custom function names:
-    'narayana':         ('narayana_dhasa_for_rasi_chart', 'dob'),
-    'kendradhi_rasi':   ('kendradhi_rasi_dhasa', 'dob'),
-    'shoola':           ('shoola_dhasa_bhukthi', 'dob'),
-    'sudasa':           ('sudasa_dhasa_bhukthi', 'dob'),
-    'nirayana':         ('nirayana_shoola_dhasa_bhukthi', 'dob'),
-    'moola':            ('moola_dhasa', 'dob'),
-    'kalachakra':       ('get_dhasa_bhukthi', 'dob'),
-    'drig':             ('drig_dhasa_bhukthi', 'dob'),
+    "narayana": ("narayana_dhasa_for_rasi_chart", "dob"),
+    "kendradhi_rasi": ("kendradhi_rasi_dhasa", "dob"),
+    "shoola": ("shoola_dhasa_bhukthi", "dob"),
+    "sudasa": ("sudasa_dhasa_bhukthi", "dob"),
+    "nirayana": ("nirayana_shoola_dhasa_bhukthi", "dob"),
+    "moola": ("moola_dhasa", "dob"),
+    "kalachakra": ("get_dhasa_bhukthi", "dob"),
+    "drig": ("drig_dhasa_bhukthi", "dob"),
 }
 
 
@@ -195,11 +203,11 @@ def get_all_rasi_dashas(jd, place, dob, tob) -> Dict[str, Any]:
         return {}
     results: Dict[str, Any] = {}
     for dasha_name, (fn_name, arg_type) in _RASI_DASHA_MAP.items():
-        mod_path = f'jhora.horoscope.dhasa.raasi.{dasha_name}'
+        mod_path = f"jhora.horoscope.dhasa.raasi.{dasha_name}"
         try:
             mod = importlib.import_module(mod_path)
             fn = getattr(mod, fn_name)
-            if arg_type == 'dob':
+            if arg_type == "dob":
                 result = fn(dob, tob, place)
             else:
                 result = fn(jd, place)
@@ -214,6 +222,7 @@ def get_all_rasi_dashas(jd, place, dob, tob) -> Dict[str, Any]:
 # Section 2b: Annual Dashas + Sudarshana Chakra
 # ──────────────────────────────────────────────────────────────────────
 
+
 def get_annual_dashas(jd, place, dob_tuple) -> Dict[str, Any]:
     """Compute annual/special dasha systems.
 
@@ -226,29 +235,30 @@ def get_annual_dashas(jd, place, dob_tuple) -> Dict[str, Any]:
     # Mudda (Varsha Vimsottari)
     try:
         from jhora.horoscope.dhasa.annual import mudda
+
         r = mudda.varsha_vimsottari_dhasa_bhukthi(jd, place, 1)
         if r is not None:
-            results['mudda_varsha_vimsottari'] = r
+            results["mudda_varsha_vimsottari"] = r
     except Exception as exc:
         logger.debug("mudda dasha failed: %s", exc)
 
     # Patyayini
     try:
         from jhora.horoscope.dhasa.annual import patyayini
+
         r = patyayini.patyayini_dhasa(jd, place)
         if r is not None:
-            results['patyayini'] = r
+            results["patyayini"] = r
     except Exception as exc:
         logger.debug("patyayini dasha failed: %s", exc)
 
     # Sudarshana Chakra
     try:
         from jhora.horoscope.dhasa import sudharsana_chakra
-        r = sudharsana_chakra.sudharsana_chakra_dhasa_for_divisional_chart(
-            jd, place, dob_tuple
-        )
+
+        r = sudharsana_chakra.sudharsana_chakra_dhasa_for_divisional_chart(jd, place, dob_tuple)
         if r is not None:
-            results['sudarshana_chakra'] = r
+            results["sudarshana_chakra"] = r
     except Exception as exc:
         logger.debug("sudarshana chakra dasha failed: %s", exc)
 
@@ -258,6 +268,7 @@ def get_annual_dashas(jd, place, dob_tuple) -> Dict[str, Any]:
 # ──────────────────────────────────────────────────────────────────────
 # Section 3: ALL Yogas (300+ via _from_jd_place functions)
 # ──────────────────────────────────────────────────────────────────────
+
 
 def get_all_yogas(jd, place) -> Dict[str, Any]:
     """Detect ALL yogas from PyJHora's yoga module (~300 functions).
@@ -272,13 +283,12 @@ def get_all_yogas(jd, place) -> Dict[str, Any]:
 
     # Discover all *_from_jd_place functions (proven to work with (jd, place))
     jd_place_funcs = [
-        f for f in dir(yoga)
-        if f.endswith('_from_jd_place') and callable(getattr(yoga, f, None))
+        f for f in dir(yoga) if f.endswith("_from_jd_place") and callable(getattr(yoga, f, None))
     ]
 
     for fname in jd_place_funcs:
         # Derive a clean yoga name: "gaja_kesari_yoga_from_jd_place" → "gaja_kesari_yoga"
-        clean_name = fname.replace('_from_jd_place', '')
+        clean_name = fname.replace("_from_jd_place", "")
         try:
             result = getattr(yoga, fname)(jd, place)
             if result is not None:
@@ -290,7 +300,7 @@ def get_all_yogas(jd, place) -> Dict[str, Any]:
     try:
         raja = raja_yoga.get_raja_yoga_details(jd, place)
         if raja is not None:
-            results['raja_yoga_details'] = raja
+            results["raja_yoga_details"] = raja
     except Exception as exc:
         logger.debug("raja_yoga failed: %s", exc)
 
@@ -302,11 +312,20 @@ def get_all_yogas(jd, place) -> Dict[str, Any]:
 # ──────────────────────────────────────────────────────────────────────
 
 _SPHUTA_NAMES = [
-    'tri_sphuta', 'chatur_sphuta', 'pancha_sphuta',
-    'prana_sphuta', 'deha_sphuta', 'mrityu_sphuta',
-    'sookshma_tri_sphuta', 'beeja_sphuta', 'kshetra_sphuta',
-    'tithi_sphuta', 'yoga_sphuta', 'yogi_sphuta',
-    'avayogi_sphuta', 'rahu_tithi_sphuta',
+    "tri_sphuta",
+    "chatur_sphuta",
+    "pancha_sphuta",
+    "prana_sphuta",
+    "deha_sphuta",
+    "mrityu_sphuta",
+    "sookshma_tri_sphuta",
+    "beeja_sphuta",
+    "kshetra_sphuta",
+    "tithi_sphuta",
+    "yoga_sphuta",
+    "yogi_sphuta",
+    "avayogi_sphuta",
+    "rahu_tithi_sphuta",
 ]
 
 
@@ -331,22 +350,24 @@ def get_all_sphutas(dob, tob, place) -> Dict[str, Any]:
 # Section 5: Strengths (Shadbala, Bhava Bala, Harsha Bala, Vargeeya)
 # ──────────────────────────────────────────────────────────────────────
 
+
 def get_strengths(jd, place, dob, tob) -> Dict[str, Any]:
     """Shadbala, Bhava/Pancha/Dwadhasa Vargeeya Bala, Harsha Bala."""
     if not PYJHORA_AVAILABLE:
         return {}
     return {
-        'shad_bala':             _safe_call(strength.shad_bala, jd, place),
-        'bhava_bala':            _safe_call(strength.bhava_bala, jd, place),
-        'pancha_vargeeya_bala':  _safe_call(strength.pancha_vargeeya_bala, jd, place),
-        'dwadhasa_vargeeya_bala': _safe_call(strength.dwadhasa_vargeeya_bala, jd, place),
-        'harsha_bala':           _safe_call(strength.harsha_bala, dob, tob, place),
+        "shad_bala": _safe_call(strength.shad_bala, jd, place),
+        "bhava_bala": _safe_call(strength.bhava_bala, jd, place),
+        "pancha_vargeeya_bala": _safe_call(strength.pancha_vargeeya_bala, jd, place),
+        "dwadhasa_vargeeya_bala": _safe_call(strength.dwadhasa_vargeeya_bala, jd, place),
+        "harsha_bala": _safe_call(strength.harsha_bala, dob, tob, place),
     }
 
 
 # ──────────────────────────────────────────────────────────────────────
 # Section 6: Ashtakavarga
 # ──────────────────────────────────────────────────────────────────────
+
 
 def get_ashtakavarga(h_to_p_list) -> Dict[str, Any]:
     """Ashtakavarga (BAV + SAV + Prastara) from house_planet_list.
@@ -359,17 +380,18 @@ def get_ashtakavarga(h_to_p_list) -> Dict[str, Any]:
     av = _safe_call(ashtakavarga.get_ashtaka_varga, h_to_p_list)
     if av is None:
         return {}
-    result = {'bav_sav_prastara': av}
+    result = {"bav_sav_prastara": av}
     # Sodhaya pindas (has a library bug, but try anyway)
     sp = _safe_call(ashtakavarga.sodhaya_pindas, av, h_to_p_list)
     if sp is not None:
-        result['sodhaya_pindas'] = sp
+        result["sodhaya_pindas"] = sp
     return result
 
 
 # ──────────────────────────────────────────────────────────────────────
 # Section 7: Doshas
 # ──────────────────────────────────────────────────────────────────────
+
 
 def get_doshas(jd, place, pp, h_to_p_list) -> Dict[str, Any]:
     """All doshas from PyJHora.
@@ -384,22 +406,22 @@ def get_doshas(jd, place, pp, h_to_p_list) -> Dict[str, Any]:
     # Full dosha details (jd, place)
     r = _safe_call(dosha.get_dosha_details, jd, place)
     if r is not None:
-        results['all_dosha_details'] = r
+        results["all_dosha_details"] = r
 
     # Kala Sarpa needs house_planet_list
     if h_to_p_list is not None:
         r = _safe_call(dosha.kala_sarpa, h_to_p_list)
         if r is not None:
-            results['kala_sarpa'] = r
+            results["kala_sarpa"] = r
 
     # Manglik & Shrapit need planet_positions
     if pp is not None:
         r = _safe_call(dosha.manglik, pp)
         if r is not None:
-            results['manglik'] = r
+            results["manglik"] = r
         r = _safe_call(dosha.shrapit, pp)
         if r is not None:
-            results['shrapit'] = r
+            results["shrapit"] = r
 
     return results
 
@@ -407,6 +429,7 @@ def get_doshas(jd, place, pp, h_to_p_list) -> Dict[str, Any]:
 # ──────────────────────────────────────────────────────────────────────
 # Section 8: Arudhas (Bhava, Graha, Chandra, Surya)
 # ──────────────────────────────────────────────────────────────────────
+
 
 def get_arudhas(pp, h_to_p_list) -> Dict[str, Any]:
     """All arudha computations.
@@ -421,21 +444,21 @@ def get_arudhas(pp, h_to_p_list) -> Dict[str, Any]:
     if h_to_p_list is not None:
         r = _safe_call(arudhas.bhava_arudhas, h_to_p_list)
         if r is not None:
-            results['bhava_arudhas'] = r
+            results["bhava_arudhas"] = r
         r = _safe_call(arudhas.graha_arudhas, h_to_p_list)
         if r is not None:
-            results['graha_arudhas'] = r
+            results["graha_arudhas"] = r
 
     if pp is not None:
         r = _safe_call(arudhas.bhava_arudhas_from_planet_positions, pp)
         if r is not None:
-            results['bhava_arudhas_from_pp'] = r
+            results["bhava_arudhas_from_pp"] = r
         r = _safe_call(arudhas.chandra_arudhas_from_planet_positions, pp)
         if r is not None:
-            results['chandra_arudhas'] = r
+            results["chandra_arudhas"] = r
         r = _safe_call(arudhas.surya_arudhas_from_planet_positions, pp)
         if r is not None:
-            results['surya_arudhas'] = r
+            results["surya_arudhas"] = r
 
     return results
 
@@ -443,6 +466,7 @@ def get_arudhas(pp, h_to_p_list) -> Dict[str, Any]:
 # ──────────────────────────────────────────────────────────────────────
 # Section 9: House Analysis (Karakas, Brahma, Rudra, Marakas, Longevity)
 # ──────────────────────────────────────────────────────────────────────
+
 
 def get_house_analysis(dob, tob, place, pp, h_to_p_list) -> Dict[str, Any]:
     """House-based analysis: chara karakas, brahma, rudra, marakas, longevity."""
@@ -453,26 +477,26 @@ def get_house_analysis(dob, tob, place, pp, h_to_p_list) -> Dict[str, Any]:
     if pp is not None:
         r = _safe_call(house.chara_karakas, pp)
         if r is not None:
-            results['chara_karakas'] = r
+            results["chara_karakas"] = r
         r = _safe_call(house.brahma, pp)
         if r is not None:
-            results['brahma'] = r
+            results["brahma"] = r
         r = _safe_call(house.rudra, pp)
         if r is not None:
-            results['rudra'] = r
+            results["rudra"] = r
 
     if h_to_p_list is not None:
         r = _safe_call(house.marakas, h_to_p_list)
         if r is not None:
-            results['marakas'] = r
+            results["marakas"] = r
 
     r = _safe_call(house.maheshwara, dob, tob, place)
     if r is not None:
-        results['maheshwara'] = r
+        results["maheshwara"] = r
 
     r = _safe_call(house.longevity, dob, tob, place)
     if r is not None:
-        results['longevity'] = r
+        results["longevity"] = r
 
     return results
 
@@ -482,11 +506,22 @@ def get_house_analysis(dob, tob, place, pp, h_to_p_list) -> Dict[str, Any]:
 # ──────────────────────────────────────────────────────────────────────
 
 _DIVISIONAL_FACTORS = {
-    1: 'Rasi', 2: 'Hora', 3: 'Drekkana', 4: 'Chaturthamsa',
-    7: 'Saptamsa', 9: 'Navamsa', 10: 'Dasamsa', 12: 'Dwadasamsa',
-    16: 'Shodasamsa', 20: 'Vimsamsa', 24: 'Chaturvimsamsa',
-    27: 'Nakshatramsa', 30: 'Trimsamsa', 40: 'Khavedamsa',
-    45: 'Akshavedamsa', 60: 'Shashtiamsa',
+    1: "Rasi",
+    2: "Hora",
+    3: "Drekkana",
+    4: "Chaturthamsa",
+    7: "Saptamsa",
+    9: "Navamsa",
+    10: "Dasamsa",
+    12: "Dwadasamsa",
+    16: "Shodasamsa",
+    20: "Vimsamsa",
+    24: "Chaturvimsamsa",
+    27: "Nakshatramsa",
+    30: "Trimsamsa",
+    40: "Khavedamsa",
+    45: "Akshavedamsa",
+    60: "Shashtiamsa",
 }
 
 
@@ -499,15 +534,15 @@ def get_divisional_charts(jd, place) -> Dict[str, Any]:
     for dcf, dname in _DIVISIONAL_FACTORS.items():
         r = _safe_call(charts.divisional_chart, jd, place, dcf)
         if r is not None:
-            results[f'D{dcf}_{dname}'] = r
+            results[f"D{dcf}_{dname}"] = r
 
     r = _safe_call(charts.bhava_chart, jd, place)
     if r is not None:
-        results['bhava_chart'] = r
+        results["bhava_chart"] = r
 
     r = _safe_call(charts.benefics_and_malefics, jd, place)
     if r is not None:
-        results['benefics_malefics'] = r
+        results["benefics_malefics"] = r
 
     return results
 
@@ -516,6 +551,7 @@ def get_divisional_charts(jd, place) -> Dict[str, Any]:
 # Section 11: Panchanga Data
 # ──────────────────────────────────────────────────────────────────────
 
+
 def get_panchanga(jd, place) -> Dict[str, Any]:
     """Core panchanga data: tithi, nakshatra, yogam, karana, vaara, etc."""
     if not PYJHORA_AVAILABLE:
@@ -523,13 +559,13 @@ def get_panchanga(jd, place) -> Dict[str, Any]:
     results: Dict[str, Any] = {}
 
     for name, fn, args in [
-        ('ascendant',       drik.ascendant,       (jd, place)),
-        ('tithi',           drik.tithi,            (jd, place)),
-        ('nakshatra',       drik.nakshatra,        (jd, place)),
-        ('yogam',           drik.yogam,            (jd, place)),
-        ('karana',          drik.karana,            (jd, place)),
-        ('vaara',           drik.vaara,            (jd,)),
-        ('moonrise',        drik.moonrise,         (jd, place)),
+        ("ascendant", drik.ascendant, (jd, place)),
+        ("tithi", drik.tithi, (jd, place)),
+        ("nakshatra", drik.nakshatra, (jd, place)),
+        ("yogam", drik.yogam, (jd, place)),
+        ("karana", drik.karana, (jd, place)),
+        ("vaara", drik.vaara, (jd,)),
+        ("moonrise", drik.moonrise, (jd, place)),
     ]:
         r = _safe_call(fn, *args)
         if r is not None:
@@ -539,13 +575,20 @@ def get_panchanga(jd, place) -> Dict[str, Any]:
     sr = _safe_call(drik.sunrise, jd, place)
     ss = _safe_call(drik.sunset, jd, place)
     if sr is not None or ss is not None:
-        results['sunrise'] = sr
-        results['sunset'] = ss
+        results["sunrise"] = sr
+        results["sunset"] = ss
 
     # Extra panchanga items
-    for fn_name in ['abhijit_muhurta', 'durmuhurtam', 'gulikai_kaalam',
-                    'raahu_kaalam', 'yamagandam', 'lunar_month',
-                    'day_length', 'is_night_birth']:
+    for fn_name in [
+        "abhijit_muhurta",
+        "durmuhurtam",
+        "gulikai_kaalam",
+        "raahu_kaalam",
+        "yamagandam",
+        "lunar_month",
+        "day_length",
+        "is_night_birth",
+    ]:
         fn = getattr(drik, fn_name, None)
         if fn is None:
             continue
@@ -568,6 +611,7 @@ def get_panchanga(jd, place) -> Dict[str, Any]:
 # Section 12: Compatibility (for synastry)
 # ──────────────────────────────────────────────────────────────────────
 
+
 def get_compatibility(jd1, place1, jd2, place2) -> Optional[Any]:
     """Compute Ashtakoota compatibility between two charts.
 
@@ -586,10 +630,17 @@ def get_compatibility(jd1, place1, jd2, place2) -> Optional[Any]:
 # MASTER FUNCTION — compute EVERYTHING PyJHora offers
 # ══════════════════════════════════════════════════════════════════════
 
+
 def compute_all_pyjhora(
-    year: int, month: int, day: int,
-    hour: int, minute: int, second: int,
-    lat: float, lon: float, tz: float,
+    year: int,
+    month: int,
+    day: int,
+    hour: int,
+    minute: int,
+    second: int,
+    lat: float,
+    lon: float,
+    tz: float,
 ) -> Dict[str, Any]:
     """
     Master function: compute EVERYTHING PyJHora offers.
@@ -619,16 +670,16 @@ def compute_all_pyjhora(
     return {
         "available": True,
         "jd": jd,
-        "panchanga":        get_panchanga(jd, place),
+        "panchanga": get_panchanga(jd, place),
         "divisional_charts": get_divisional_charts(jd, place),
-        "graha_dashas":     get_all_graha_dashas(jd, place, dob, tob),
-        "rasi_dashas":      get_all_rasi_dashas(jd, place, dob, tob),
-        "annual_dashas":    get_annual_dashas(jd, place, dob_tuple),
-        "yogas":            get_all_yogas(jd, place),
-        "sphutas":          get_all_sphutas(dob, tob, place),
-        "strengths":        get_strengths(jd, place, dob, tob),
-        "ashtakavarga":     get_ashtakavarga(h_to_p),
-        "doshas":           get_doshas(jd, place, pp, h_to_p),
-        "arudhas":          get_arudhas(pp, h_to_p),
-        "house_analysis":   get_house_analysis(dob, tob, place, pp, h_to_p),
+        "graha_dashas": get_all_graha_dashas(jd, place, dob, tob),
+        "rasi_dashas": get_all_rasi_dashas(jd, place, dob, tob),
+        "annual_dashas": get_annual_dashas(jd, place, dob_tuple),
+        "yogas": get_all_yogas(jd, place),
+        "sphutas": get_all_sphutas(dob, tob, place),
+        "strengths": get_strengths(jd, place, dob, tob),
+        "ashtakavarga": get_ashtakavarga(h_to_p),
+        "doshas": get_doshas(jd, place, pp, h_to_p),
+        "arudhas": get_arudhas(pp, h_to_p),
+        "house_analysis": get_house_analysis(dob, tob, place, pp, h_to_p),
     }

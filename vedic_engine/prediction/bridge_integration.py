@@ -14,6 +14,7 @@ Integration principles (backed by the 6 research files):
   • Net modifier is multiplicative and bounded to [0.88, 1.15] so bridges
     can never wildly over-ride the core research pipeline.
 """
+
 from __future__ import annotations
 
 import logging
@@ -44,16 +45,17 @@ def _yoga_name_forms(name: str) -> Set[str]:
     # Form 3: remove trailing "yoga"/"yog" suffix
     for suffix in ("yoga", "yog"):
         if collapsed.endswith(suffix) and len(collapsed) > len(suffix) + 2:
-            forms.add(collapsed[:-len(suffix)])
+            forms.add(collapsed[: -len(suffix)])
         s2 = spaced.rstrip()
         if s2.endswith(" " + suffix):
-            forms.add(s2[:-(len(suffix) + 1)].strip())
+            forms.add(s2[: -(len(suffix) + 1)].strip())
     return forms
 
 
 # ══════════════════════════════════════════════════════════════════════
 # 1. YOGA CROSS-VALIDATION  (Research File 4)
 # ══════════════════════════════════════════════════════════════════════
+
 
 def cross_validate_yogas(
     our_yogas: list,
@@ -77,7 +79,7 @@ def cross_validate_yogas(
     # ── Our yoga names (normalised — multiple forms for matching)
     our_names: set = set()
     our_name_map: Dict[str, str] = {}  # canonical → original
-    for y in (our_yogas or []):
+    for y in our_yogas or []:
         name = ""
         if isinstance(y, dict):
             name = y.get("name", "")
@@ -95,11 +97,11 @@ def cross_validate_yogas(
                 pj_names.add(form)
 
     confirmed = our_names & pj_names
-    extra_pj  = pj_names - our_names
+    extra_pj = pj_names - our_names
 
     confirmed_boost = min(0.10, len(confirmed) * 0.02)
-    extra_boost     = min(0.03, len(extra_pj)  * 0.006)
-    total           = round(confirmed_boost + extra_boost, 4)
+    extra_boost = min(0.03, len(extra_pj) * 0.006)
+    total = round(confirmed_boost + extra_boost, 4)
 
     return {
         "available": True,
@@ -119,22 +121,44 @@ def cross_validate_yogas(
 # Map VedAstro prediction tags → engine domains
 _TAG_DOMAIN: Dict[str, str] = {
     # Career
-    "Career": "career", "Profession": "career", "Government": "career",
-    "Authority": "career", "Fame": "career", "Leadership": "career",
-    "Power": "career", "Status": "career", "Business": "career",
+    "Career": "career",
+    "Profession": "career",
+    "Government": "career",
+    "Authority": "career",
+    "Fame": "career",
+    "Leadership": "career",
+    "Power": "career",
+    "Status": "career",
+    "Business": "career",
     "Education": "career",
     # Finance
-    "Finance": "finance", "Wealth": "finance", "Property": "finance",
-    "Income": "finance", "Money": "finance", "Gains": "finance",
-    "Prosperity": "finance", "Lottery": "finance",
+    "Finance": "finance",
+    "Wealth": "finance",
+    "Property": "finance",
+    "Income": "finance",
+    "Money": "finance",
+    "Gains": "finance",
+    "Prosperity": "finance",
+    "Lottery": "finance",
     # Marriage
-    "Marriage": "marriage", "Relationship": "marriage", "Partner": "marriage",
-    "Spouse": "marriage", "Love": "marriage", "Romance": "marriage",
-    "Children": "marriage", "Family": "marriage",
+    "Marriage": "marriage",
+    "Relationship": "marriage",
+    "Partner": "marriage",
+    "Spouse": "marriage",
+    "Love": "marriage",
+    "Romance": "marriage",
+    "Children": "marriage",
+    "Family": "marriage",
     # Health
-    "Health": "health", "Disease": "health", "Longevity": "health",
-    "Body": "health", "Mind": "health", "Medical": "health",
-    "MedicalAstrology": "health", "Accident": "health", "Death": "health",
+    "Health": "health",
+    "Disease": "health",
+    "Longevity": "health",
+    "Body": "health",
+    "Mind": "health",
+    "Medical": "health",
+    "MedicalAstrology": "health",
+    "Accident": "health",
+    "Death": "health",
     "Danger": "health",
 }
 
@@ -216,9 +240,15 @@ def extract_vedastro_domain_score(
 
 # VedAstro uses full English planet names; our engine uses uppercase abbreviations.
 _VA_PLANET_MAP: Dict[str, str] = {
-    "sun": "SUN", "moon": "MOON", "mars": "MARS", "mercury": "MERCURY",
-    "jupiter": "JUPITER", "venus": "VENUS", "saturn": "SATURN",
-    "rahu": "RAHU", "ketu": "KETU",
+    "sun": "SUN",
+    "moon": "MOON",
+    "mars": "MARS",
+    "mercury": "MERCURY",
+    "jupiter": "JUPITER",
+    "venus": "VENUS",
+    "saturn": "SATURN",
+    "rahu": "RAHU",
+    "ketu": "KETU",
 }
 
 
@@ -292,6 +322,7 @@ def cross_validate_dasha(
 # 4. DOSHA CROSS-VALIDATION  (Research File 3)
 # ══════════════════════════════════════════════════════════════════════
 
+
 def cross_validate_doshas(
     our_doshas: Dict[str, Any],
     pyjhora: Dict[str, Any],
@@ -314,7 +345,7 @@ def cross_validate_doshas(
 
     # Kala Sarpa
     our_ks = our_doshas.get("kala_sarpa", {})
-    pj_ks  = pj_doshas.get("kala_sarpa")
+    pj_ks = pj_doshas.get("kala_sarpa")
     our_ks_active = bool(
         (isinstance(our_ks, dict) and our_ks.get("active", our_ks.get("present", False)))
         or (isinstance(our_ks, bool) and our_ks)
@@ -325,7 +356,7 @@ def cross_validate_doshas(
 
     # Manglik
     our_mg = our_doshas.get("manglik", {})
-    pj_mg  = pj_doshas.get("manglik")
+    pj_mg = pj_doshas.get("manglik")
     our_mg_active = bool(
         (isinstance(our_mg, dict) and our_mg.get("active", our_mg.get("present", False)))
         or (isinstance(our_mg, bool) and our_mg)
@@ -350,7 +381,10 @@ def cross_validate_doshas(
     if isinstance(pj_all, (list, dict)):
         our_pitru = our_doshas.get("pitru", {})
         our_pitru_active = bool(
-            (isinstance(our_pitru, dict) and our_pitru.get("active", our_pitru.get("present", False)))
+            (
+                isinstance(our_pitru, dict)
+                and our_pitru.get("active", our_pitru.get("present", False))
+            )
             or (isinstance(our_pitru, bool) and our_pitru)
         )
         # Look for pitru-related entries in PyJHora results
@@ -386,6 +420,7 @@ def cross_validate_doshas(
 # 5. PYJHORA STRENGTH DATA EXTRACTION  (Research File 1)
 # ══════════════════════════════════════════════════════════════════════
 
+
 def extract_pyjhora_harsha_bala(
     pyjhora: Dict[str, Any],
     planet: str,
@@ -413,7 +448,12 @@ def extract_pyjhora_harsha_bala(
         try:
             raw = float(score)
             normalised = min(1.0, max(0.0, raw / 60.0)) if raw >= 0 else 0.0
-            return {"available": True, "raw": raw, "harsha_score": round(normalised, 4), "source": "harsha_bala"}
+            return {
+                "available": True,
+                "raw": raw,
+                "harsha_score": round(normalised, 4),
+                "source": "harsha_bala",
+            }
         except (TypeError, ValueError):
             pass
 
@@ -427,7 +467,12 @@ def extract_pyjhora_harsha_bala(
             # Minimum required varies by planet (~300 virupas for Sun/Jupiter)
             # Normalise: 150 virupas = 0.5, 300 = 1.0
             normalised = min(1.0, max(0.0, raw / 300.0)) if raw >= 0 else 0.0
-            return {"available": True, "raw": raw, "harsha_score": round(normalised, 4), "source": "shad_bala"}
+            return {
+                "available": True,
+                "raw": raw,
+                "harsha_score": round(normalised, 4),
+                "source": "shad_bala",
+            }
         except (TypeError, ValueError):
             pass
 
@@ -494,6 +539,7 @@ def _extract_planet_score(data, p_upper: str, planet_order: list):
 # 6. PYJHORA ASHTAKAVARGA CROSS-CHECK  (Research File 6)
 # ══════════════════════════════════════════════════════════════════════
 
+
 def cross_validate_ashtakavarga(
     our_av: Dict[str, Any],
     pyjhora: Dict[str, Any],
@@ -549,6 +595,7 @@ def cross_validate_ashtakavarga(
 # 7. VEDASTRO PLANET DATA CROSS-CHECK
 # ══════════════════════════════════════════════════════════════════════
 
+
 def extract_vedastro_planet_dignity(
     vedastro: Dict[str, Any],
 ) -> Dict[str, Any]:
@@ -576,6 +623,7 @@ def extract_vedastro_planet_dignity(
 # ══════════════════════════════════════════════════════════════════════
 # 8. PYJHORA HOUSE ANALYSIS INTEGRATION  (Research Files 1 & 3)
 # ══════════════════════════════════════════════════════════════════════
+
 
 def extract_pyjhora_longevity(
     pyjhora: Dict[str, Any],
@@ -634,6 +682,7 @@ def extract_pyjhora_chara_karakas(
 # 9. PYJHORA DASHA SYSTEMS — EXTRA CONVERGENCE SIGNALS  (RF5)
 # ══════════════════════════════════════════════════════════════════════
 
+
 def extract_pyjhora_extra_dashas(
     pyjhora: Dict[str, Any],
     domain_planets: List[str],
@@ -651,7 +700,7 @@ def extract_pyjhora_extra_dashas(
         return empty
 
     graha_dashas = pyjhora.get("graha_dashas", {})
-    rasi_dashas  = pyjhora.get("rasi_dashas", {})
+    rasi_dashas = pyjhora.get("rasi_dashas", {})
     if not isinstance(graha_dashas, dict) and not isinstance(rasi_dashas, dict):
         return empty
 
@@ -776,6 +825,7 @@ def _extract_dasha_lord(dasha_data) -> Optional[str]:
 # 10. PYJHORA SPHUTAS — SPECIAL POINT SIGNALS
 # ══════════════════════════════════════════════════════════════════════
 
+
 def extract_pyjhora_sphutas(
     pyjhora: Dict[str, Any],
     domain: str,
@@ -798,9 +848,9 @@ def extract_pyjhora_sphutas(
         return empty
 
     domain_keys = {
-        "career":  ["yogi_sphuta", "avayogi_sphuta"],
+        "career": ["yogi_sphuta", "avayogi_sphuta"],
         "finance": ["prana_sphuta", "deha_sphuta", "sri_lagna"],
-        "health":  ["mrityu_sphuta", "deha_sphuta"],
+        "health": ["mrityu_sphuta", "deha_sphuta"],
         "marriage": ["kshetra_sphuta", "beeja_sphuta"],
     }
     keys = domain_keys.get(domain.lower(), [])
@@ -820,8 +870,8 @@ def extract_pyjhora_sphutas(
 # ★ MASTER FUNCTION — Aggregate all bridge signals into one modifier
 # ══════════════════════════════════════════════════════════════════════
 
-_BRIDGE_MOD_FLOOR = 0.88   # Never penalise more than −12%
-_BRIDGE_MOD_CAP   = 1.15   # Never boost more than +15%
+_BRIDGE_MOD_FLOOR = 0.88  # Never penalise more than −12%
+_BRIDGE_MOD_CAP = 1.15  # Never boost more than +15%
 
 
 def compute_bridge_modifier(

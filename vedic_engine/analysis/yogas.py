@@ -13,41 +13,54 @@ Implements ~30 major yogas with:
   - Cancellation checks (combustion, debilitation, malefic aspect)
   - Domain tags (career, wealth, marriage, health, moksha)
 """
+
 from __future__ import annotations
-from typing import Dict, List, Set, Optional
+
 from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Set
 
 from vedic_engine.config import (
-    Planet, NATURAL_BENEFICS, NATURAL_MALEFICS,
-    EXALTATION_DEGREES, DEBILITATION_DEGREES,
-    OWN_SIGNS, MOOLATRIKONA, SIGN_LORDS, Sign,
-    NAISARGIKA_FRIENDS, SHADBALA_MINIMUMS,
+    DEBILITATION_DEGREES,
+    EXALTATION_DEGREES,
+    MOOLATRIKONA,
+    NAISARGIKA_FRIENDS,
+    NATURAL_BENEFICS,
+    NATURAL_MALEFICS,
+    OWN_SIGNS,
+    SHADBALA_MINIMUMS,
+    SIGN_LORDS,
+    Planet,
+    Sign,
 )
-from vedic_engine.core.coordinates import sign_of, angular_distance, house_from_moon
+from vedic_engine.core.coordinates import angular_distance, house_from_moon, sign_of
 from vedic_engine.core.divisional import D9 as _D9_navamsa
 
 PLANET_NAMES_7 = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"]
 
 _P = {
-    "SUN": Planet.SUN, "MOON": Planet.MOON, "MARS": Planet.MARS,
-    "MERCURY": Planet.MERCURY, "JUPITER": Planet.JUPITER,
-    "VENUS": Planet.VENUS, "SATURN": Planet.SATURN,
+    "SUN": Planet.SUN,
+    "MOON": Planet.MOON,
+    "MARS": Planet.MARS,
+    "MERCURY": Planet.MERCURY,
+    "JUPITER": Planet.JUPITER,
+    "VENUS": Planet.VENUS,
+    "SATURN": Planet.SATURN,
 }
 
 
 @dataclass
 class YogaResult:
     name: str
-    category: str          # "raj", "dhana", "moksha", "pancha_mahapurusha", etc.
+    category: str  # "raj", "dhana", "moksha", "pancha_mahapurusha", etc.
     detected: bool
-    strength: float        # 0.0 - 1.0
+    strength: float  # 0.0 - 1.0
     planets: List[str]
     houses: List[int]
     description: str
     activating_dasha: List[str] = field(default_factory=list)
     cancellation_reason: str = ""
     # ── Research Brief additions ─────────────────────────────────
-    tier: int = 4          # Hierarchy: 1=Pancha Mahapurusha, 2=Raja, 3=Dhana, 4=Simple
+    tier: int = 4  # Hierarchy: 1=Pancha Mahapurusha, 2=Raja, 3=Dhana, 4=Simple
     activation_score: float = 0.0  # 0.0–1.0; 1.0=constituent lord MD/AD active
     bhanga_model: dict = field(default_factory=dict)
     # bhanga_model: {struggle_phase: bool, rescue_planet: str, cancellation_type: str}
@@ -114,15 +127,16 @@ def _is_combust(pname: str, planet_lons: Dict[str, float]) -> bool:
 
 # ─── Individual Yoga Detectors ────────────────────────────────────
 
+
 def _budha_aditya(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
 ) -> YogaResult:
     """Sun and Mercury in same house/sign."""
     sun_h = _planet_house("SUN", planet_houses)
     mer_h = _planet_house("MERCURY", planet_houses)
-    detected = (sun_h == mer_h and sun_h > 0)
+    detected = sun_h == mer_h and sun_h > 0
     combust = _is_combust("MERCURY", planet_lons)
     strength = _avg_strength(["SUN", "MERCURY"], shadbala_ratios)
     return YogaResult(
@@ -139,9 +153,9 @@ def _budha_aditya(
 
 
 def _gajakesari(
-        planet_houses: Dict[str, int],
-        moon_sign: int,
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    moon_sign: int,
+    shadbala_ratios: Dict[str, float],
 ) -> YogaResult:
     """Jupiter in kendra (1/4/7/10) from Moon → prosperity and honors."""
     jup_sign = sign_of(0)  # default
@@ -150,6 +164,7 @@ def _gajakesari(
 
     # Jupiter's house from Moon
     from vedic_engine.core.coordinates import house_from
+
     # Get Moon sign from its house: moon_sign is passed directly
     jup_from_moon = 0
     for pname, h in planet_houses.items():
@@ -174,17 +189,15 @@ def _gajakesari(
 
 
 def _chandra_mangal(
-        planet_houses: Dict[str, int],
-        asp_map: Dict,
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    asp_map: Dict,
+    shadbala_ratios: Dict[str, float],
 ) -> YogaResult:
     """Moon and Mars conjunct or in mutual aspect → wealth through mother."""
     moon_h = _planet_house("MOON", planet_houses)
     mars_h = _planet_house("MARS", planet_houses)
-    conjunction = (moon_h == mars_h and moon_h > 0)
-    mutual_aspect = (
-        ("MOON", "MARS") in asp_map or ("MARS", "MOON") in asp_map
-    )
+    conjunction = moon_h == mars_h and moon_h > 0
+    mutual_aspect = ("MOON", "MARS") in asp_map or ("MARS", "MOON") in asp_map
     detected = conjunction or mutual_aspect
     strength = _avg_strength(["MOON", "MARS"], shadbala_ratios)
     return YogaResult(
@@ -200,20 +213,20 @@ def _chandra_mangal(
 
 
 def _detect_pancha_mahapurusha(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Pancha Mahapurusha Yogas: one of 5 planets (Mars/Mercury/Jupiter/Venus/Saturn)
     must be in own sign or exaltation AND in a Kendra house (1/4/7/10).
     """
     yogas_def = [
-        ("MARS",    "Ruchaka",  "warrior, land, property"),
-        ("MERCURY", "Bhadra",   "intellect, business, speech"),
-        ("JUPITER", "Hamsa",    "philanthropy, wisdom, spirituality"),
-        ("VENUS",   "Malavya",  "luxury, arts, marriage, beauty"),
-        ("SATURN",  "Shasha",   "discipline, service, mass appeal"),
+        ("MARS", "Ruchaka", "warrior, land, property"),
+        ("MERCURY", "Bhadra", "intellect, business, speech"),
+        ("JUPITER", "Hamsa", "philanthropy, wisdom, spirituality"),
+        ("VENUS", "Malavya", "luxury, arts, marriage, beauty"),
+        ("SATURN", "Shasha", "discipline, service, mass appeal"),
     ]
     results = []
     for pname, yoga_name, theme in yogas_def:
@@ -224,23 +237,25 @@ def _detect_pancha_mahapurusha(
         in_kendra = _is_in_kendra(h)
         detected = (own or exalted) and in_kendra
         strength = shadbala_ratios.get(pname, 0.5)
-        results.append(YogaResult(
-            name=f"{yoga_name} Yoga (Pancha Mahapurusha)",
-            category="pancha_mahapurusha",
-            detected=detected,
-            strength=strength if detected else 0.0,
-            planets=[pname],
-            houses=[h],
-            description=f"{pname} in own/exaltation sign in kendra → {theme}.",
-            activating_dasha=[pname],
-        ))
+        results.append(
+            YogaResult(
+                name=f"{yoga_name} Yoga (Pancha Mahapurusha)",
+                category="pancha_mahapurusha",
+                detected=detected,
+                strength=strength if detected else 0.0,
+                planets=[pname],
+                houses=[h],
+                description=f"{pname} in own/exaltation sign in kendra → {theme}.",
+                activating_dasha=[pname],
+            )
+        )
     return results
 
 
 def _vipreet_raj_yoga(
-        planet_houses: Dict[str, int],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Vipreet Raja Yoga: lords of 6th, 8th, 12th (trik houses) placed in
@@ -262,27 +277,29 @@ def _vipreet_raj_yoga(
         if lord_in in TRIK and lord_in != trik_house:
             # Lord of trik in a DIFFERENT trik → stronger Vipreet
             strength = shadbala_ratios.get(lord, 0.5)
-            results.append(YogaResult(
-                name=f"Vipreet Raja Yoga – {yoga_name}",
-                category="raj",
-                detected=True,
-                strength=strength * 0.8,
-                planets=[lord],
-                houses=[lord_in],
-                description=(
-                    f"Lord of {trik_house}th ({lord}) deposited in {lord_in}th "
-                    f"→ {yoga_name} Yoga: rise through hardship, unexpected triumph."
-                ),
-                activating_dasha=[lord],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"Vipreet Raja Yoga – {yoga_name}",
+                    category="raj",
+                    detected=True,
+                    strength=strength * 0.8,
+                    planets=[lord],
+                    houses=[lord_in],
+                    description=(
+                        f"Lord of {trik_house}th ({lord}) deposited in {lord_in}th "
+                        f"→ {yoga_name} Yoga: rise through hardship, unexpected triumph."
+                    ),
+                    activating_dasha=[lord],
+                )
+            )
     return results
 
 
 def _parivartana_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Parivartana (Mutual Exchange) Yoga: Planet A is in sign of Planet B, AND
@@ -293,7 +310,8 @@ def _parivartana_yoga(
       Dainya Parivartana – at least one house is trik (6/8/12) → difficult
       Kahala Parivartana – trik lord exchanges with non-trik
     """
-    from vedic_engine.config import SIGN_LORDS, Sign as _Sign
+    from vedic_engine.config import SIGN_LORDS
+    from vedic_engine.config import Sign as _Sign
     from vedic_engine.core.coordinates import sign_of
 
     results = []
@@ -345,26 +363,28 @@ def _parivartana_yoga(
 
             strength = base_strength * _avg_strength([pA, pB], shadbala_ratios)
 
-            results.append(YogaResult(
-                name=f"{grade} ({pA}↔{pB})",
-                category="parivartana",
-                detected=True,
-                strength=round(strength, 3),
-                planets=[pA, pB],
-                houses=[hA, hB],
-                description=(
-                    f"{pA} (H{hA} lord) in H{hB} and {pB} (H{hB} lord) in H{hA}. "
-                    f"{grade}: merges significations of houses {hA} and {hB}. "
-                    f"Domain activated during dasha of either planet."
-                ),
-                activating_dasha=[pA, pB],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"{grade} ({pA}↔{pB})",
+                    category="parivartana",
+                    detected=True,
+                    strength=round(strength, 3),
+                    planets=[pA, pB],
+                    houses=[hA, hB],
+                    description=(
+                        f"{pA} (H{hA} lord) in H{hB} and {pB} (H{hB} lord) in H{hA}. "
+                        f"{grade}: merges significations of houses {hA} and {hB}. "
+                        f"Domain activated during dasha of either planet."
+                    ),
+                    activating_dasha=[pA, pB],
+                )
+            )
     return results
 
 
 def _kalasarpa_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Kalasarpa Yoga: ALL 7 classical planets are hemmed between Rahu and Ketu
@@ -378,14 +398,14 @@ def _kalasarpa_yoga(
     # All planets must lie within this 180° arc OR all in the other half.
     classical = [p for p in PLANET_NAMES_7 if p in planet_lons]
 
-    in_rahu_to_ketu = 0   # planets in rahu→ketu arc (going clockwise = adding degrees)
+    in_rahu_to_ketu = 0  # planets in rahu→ketu arc (going clockwise = adding degrees)
     in_ketu_to_rahu = 0
 
     for pname in classical:
         lon = planet_lons[pname]
         # Angular distance from Rahu, going clockwise (increasing longitude)
         d = (lon - rahu_lon) % 360
-        if 0 < d < 180:    # within Rahu→Ketu half-circle
+        if 0 < d < 180:  # within Rahu→Ketu half-circle
             in_rahu_to_ketu += 1
         elif d > 0:
             in_ketu_to_rahu += 1
@@ -410,9 +430,9 @@ def _kalasarpa_yoga(
 
 
 def _kemadrum_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Kemadrum Yoga: Moon has no planet in the 2nd or 12th from *itself*
@@ -430,14 +450,15 @@ def _kemadrum_yoga(
     if moon_h == 0:
         return None
 
-    second_from_moon  = (moon_h % 12) + 1           # 2nd from Moon
-    twelfth_from_moon = (moon_h - 2) % 12 + 1       # 12th from Moon
+    second_from_moon = (moon_h % 12) + 1  # 2nd from Moon
+    twelfth_from_moon = (moon_h - 2) % 12 + 1  # 12th from Moon
 
     surrounding_houses = {moon_h, second_from_moon, twelfth_from_moon}
 
     # Cancel 1: Any planet (except Rahu/Ketu) in these positions
     planets_nearby = [
-        p for p in PLANET_NAMES_7
+        p
+        for p in PLANET_NAMES_7
         if p != "MOON" and _planet_house(p, planet_houses) in surrounding_houses
     ]
     if planets_nearby:
@@ -464,7 +485,7 @@ def _kemadrum_yoga(
 
     # Cancel 5: Full Moon (within 30° of opposition to Sun = strong)
     moon_lon = planet_lons.get("MOON", 0.0)
-    sun_lon  = planet_lons.get("SUN", 0.0)
+    sun_lon = planet_lons.get("SUN", 0.0)
     sun_moon_dist = abs(moon_lon - sun_lon) % 360
     sun_moon_dist = min(sun_moon_dist, 360 - sun_moon_dist)
     if sun_moon_dist >= 150:  # Near-full Moon (150-180° from Sun)
@@ -475,7 +496,7 @@ def _kemadrum_yoga(
         name="Kemadrum Yoga",
         category="challenging",
         detected=True,
-        strength=1.0 - moon_strength,   # stronger yoga = weaker Moon
+        strength=1.0 - moon_strength,  # stronger yoga = weaker Moon
         planets=["MOON"],
         houses=[moon_h],
         description=(
@@ -490,19 +511,38 @@ def _kemadrum_yoga(
 # ─── NBRY sign-lord & exaltation tables ──────────────────────────────────────
 # Debilitation sign (0-based) per planet
 _DEBIL_SIGN: Dict[str, int] = {
-    "SUN": 6, "MOON": 9, "MARS": 3, "MERCURY": 11,
-    "JUPITER": 9, "VENUS": 5, "SATURN": 0,
+    "SUN": 6,
+    "MOON": 9,
+    "MARS": 3,
+    "MERCURY": 11,
+    "JUPITER": 9,
+    "VENUS": 5,
+    "SATURN": 0,
 }
 # Exaltation sign per planet
 _EXALT_SIGN: Dict[str, int] = {
-    "SUN": 0, "MOON": 1, "MARS": 9, "MERCURY": 5,
-    "JUPITER": 3, "VENUS": 11, "SATURN": 6,
+    "SUN": 0,
+    "MOON": 1,
+    "MARS": 9,
+    "MERCURY": 5,
+    "JUPITER": 3,
+    "VENUS": 11,
+    "SATURN": 6,
 }
 # Sign lords (0-based sign → planet name)
 _SIGN_LORD_MAP: Dict[int, str] = {
-    0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON",
-    4: "SUN", 5: "MERCURY", 6: "VENUS", 7: "MARS",
-    8: "JUPITER", 9: "SATURN", 10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 # Planet whose exaltation sign equals the debilitation sign (the "exaltation lord in debil sign")
 # i.e., the planet that would be exalted IN the sign where our planet is debilitated
@@ -512,8 +552,7 @@ _EXALT_LORD_IN_DEBIL_SIGN: Dict[str, str] = {
 }
 for _p, _e_sign in _EXALT_SIGN.items():
     _EXALT_LORD_IN_DEBIL_SIGN[_p] = next(
-        (q for q, es in _EXALT_SIGN.items() if es == _DEBIL_SIGN.get(_p, -1)),
-        ""
+        (q for q, es in _EXALT_SIGN.items() if es == _DEBIL_SIGN.get(_p, -1)), ""
     )
 
 # Cancer ascendant (sign index 3) exception — NBRY does not bring boon
@@ -521,11 +560,11 @@ _NBRY_CANCER_EXCEPTION_LAGNA = 3
 
 
 def _neechabhanga_raj_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
-        lagna_sign: int = 0,
-        moon_sign: int = 0,
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
+    lagna_sign: int = 0,
+    moon_sign: int = 0,
 ) -> List[YogaResult]:
     """
     Full 8-condition Neechabhanga Raja Yoga implementation.
@@ -546,7 +585,7 @@ def _neechabhanga_raj_yoga(
     Parabolic Trajectory: Initial penalty (years 1-20), massive spike at mature Dasha.
     """
     results = []
-    cancer_lagna = (lagna_sign == _NBRY_CANCER_EXCEPTION_LAGNA)
+    cancer_lagna = lagna_sign == _NBRY_CANCER_EXCEPTION_LAGNA
 
     for pname in PLANET_NAMES_7:
         lon = planet_lons.get(pname)
@@ -558,17 +597,17 @@ def _neechabhanga_raj_yoga(
         h = _planet_house(pname, planet_houses)
         strength = shadbala_ratios.get(pname, 0.5)
         debil_sign = _DEBIL_SIGN.get(pname, -1)
-        depositor  = _SIGN_LORD_MAP.get(debil_sign, "")     # lord of the debilitation sign
+        depositor = _SIGN_LORD_MAP.get(debil_sign, "")  # lord of the debilitation sign
         exalt_lord = _EXALT_LORD_IN_DEBIL_SIGN.get(pname, "")  # planet exalted in debil sign
 
-        depositor_h  = _planet_house(depositor,  planet_houses) if depositor  else 0
+        depositor_h = _planet_house(depositor, planet_houses) if depositor else 0
         exalt_lord_h = _planet_house(exalt_lord, planet_houses) if exalt_lord else 0
 
         conditions_met: List[str] = []
 
         # ── Condition 1 & 3: Depositor/Sign Lord in Kendra (from Lagna or Moon) ──
         dep_from_lagna = (depositor_h - lagna_sign) % 12 + 1 if depositor_h else 0
-        dep_from_moon  = (depositor_h - moon_sign)  % 12 + 1 if depositor_h else 0
+        dep_from_moon = (depositor_h - moon_sign) % 12 + 1 if depositor_h else 0
         if depositor_h and (_is_in_kendra(dep_from_lagna) or _is_in_kendra(dep_from_moon)):
             conditions_met.append("C1_depositor_kendra")
 
@@ -626,8 +665,8 @@ def _neechabhanga_raj_yoga(
             if not other_lon:
                 continue
             other_sign = sign_of(other_lon)
-            other_p    = _P.get(other)
-            other_own  = OWN_SIGNS.get(other_p, [])
+            other_p = _P.get(other)
+            other_own = OWN_SIGNS.get(other_p, [])
             # Exchange: pname in other's sign AND other in pname's sign
             if cur_sign in other_own and other_sign in (pname_own_signs or []):
                 conditions_met.append(f"C8_parivartana_{other}")
@@ -641,8 +680,8 @@ def _neechabhanga_raj_yoga(
                 # Depositor is itself debilitated — check if IT has cancellation
                 dep_h2 = _planet_house(depositor, planet_houses)
                 dep_debil_sign2 = _DEBIL_SIGN.get(depositor, -1)
-                dep_depositor2  = _SIGN_LORD_MAP.get(dep_debil_sign2, "")
-                dep_dep_h2      = _planet_house(dep_depositor2, planet_houses) if dep_depositor2 else 0
+                dep_depositor2 = _SIGN_LORD_MAP.get(dep_debil_sign2, "")
+                dep_dep_h2 = _planet_house(dep_depositor2, planet_houses) if dep_depositor2 else 0
                 if dep_dep_h2 and _is_in_kendra(dep_dep_h2):
                     chained = True
                     conditions_met.append("CHAINED_NBRY_cascading_proxy")
@@ -653,23 +692,25 @@ def _neechabhanga_raj_yoga(
 
         # Cancer lagna exception
         if cancer_lagna:
-            results.append(YogaResult(
-                name=f"NBRY Obstruction ({pname}) [Cancer Lagna Exception]",
-                category="challenging",
-                detected=True,
-                tier=4,
-                strength=strength * 0.3,
-                activation_score=0.0,
-                planets=[pname],
-                houses=[h],
-                description=(
-                    f"{pname} debilitated with NBRY conditions ({', '.join(conditions_met)}) "
-                    "BUT Cancer Lagna Exception applies — NBRY acts as ongoing obstruction, not boon."
-                ),
-                activating_dasha=[pname],
-                nbry_conditions=conditions_met,
-                parabolic_trajectory=False,
-            ))
+            results.append(
+                YogaResult(
+                    name=f"NBRY Obstruction ({pname}) [Cancer Lagna Exception]",
+                    category="challenging",
+                    detected=True,
+                    tier=4,
+                    strength=strength * 0.3,
+                    activation_score=0.0,
+                    planets=[pname],
+                    houses=[h],
+                    description=(
+                        f"{pname} debilitated with NBRY conditions ({', '.join(conditions_met)}) "
+                        "BUT Cancer Lagna Exception applies — NBRY acts as ongoing obstruction, not boon."
+                    ),
+                    activating_dasha=[pname],
+                    nbry_conditions=conditions_met,
+                    parabolic_trajectory=False,
+                )
+            )
             continue
 
         # Strength proportional to conditions met (more conditions = stronger)
@@ -677,42 +718,44 @@ def _neechabhanga_raj_yoga(
         if chained:
             nbry_strength *= 0.80  # chained = delayed but massive; slight reduction early
 
-        results.append(YogaResult(
-            name=f"Neechabhanga Raja Yoga ({pname})",
-            category="raj",
-            detected=True,
-            tier=2,   # Raja tier
-            strength=nbry_strength,
-            activation_score=0.0,  # Set during dasha scoring
-            planets=[pname, depositor] if depositor else [pname],
-            houses=[h, depositor_h] if depositor_h else [h],
-            description=(
-                f"{pname} debilitated → NBRY via {len(conditions_met)} condition(s): "
-                f"{', '.join(conditions_met)}. "
-                f"{'CHAINED NBRY (cascading via proxy): ' if chained else ''}"
-                f"Parabolic trajectory: early-life struggle (decade 1-2), "
-                f"massive strength spike during mature Dasha. "
-                f"Peak strength situationally SUPERIOR to standard unchallenged exaltation."
-            ),
-            activating_dasha=[pname, depositor] if depositor else [pname],
-            nbry_conditions=conditions_met,
-            parabolic_trajectory=True,
-            bhanga_model={
-                "struggle_phase": True,
-                "rescue_planet": depositor or pname,
-                "cancellation_type": "neechabhanga",
-                "chained": chained,
-                "parabolic_peak": "mature_dasha_activation",
-            },
-        ))
+        results.append(
+            YogaResult(
+                name=f"Neechabhanga Raja Yoga ({pname})",
+                category="raj",
+                detected=True,
+                tier=2,  # Raja tier
+                strength=nbry_strength,
+                activation_score=0.0,  # Set during dasha scoring
+                planets=[pname, depositor] if depositor else [pname],
+                houses=[h, depositor_h] if depositor_h else [h],
+                description=(
+                    f"{pname} debilitated → NBRY via {len(conditions_met)} condition(s): "
+                    f"{', '.join(conditions_met)}. "
+                    f"{'CHAINED NBRY (cascading via proxy): ' if chained else ''}"
+                    f"Parabolic trajectory: early-life struggle (decade 1-2), "
+                    f"massive strength spike during mature Dasha. "
+                    f"Peak strength situationally SUPERIOR to standard unchallenged exaltation."
+                ),
+                activating_dasha=[pname, depositor] if depositor else [pname],
+                nbry_conditions=conditions_met,
+                parabolic_trajectory=True,
+                bhanga_model={
+                    "struggle_phase": True,
+                    "rescue_planet": depositor or pname,
+                    "cancellation_type": "neechabhanga",
+                    "chained": chained,
+                    "parabolic_peak": "mature_dasha_activation",
+                },
+            )
+        )
 
     return results
 
 
 def _adhi_yoga(
-        planet_houses: Dict[str, int],
-        moon_house: int,
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    moon_house: int,
+    shadbala_ratios: Dict[str, float],
 ) -> YogaResult:
     """
     Mercury, Venus, Jupiter in 6th, 7th, 8th from Moon → Adhi Yoga.
@@ -744,16 +787,15 @@ def _adhi_yoga(
 
 
 def _amala_yoga(
-        planet_houses: Dict[str, int],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    shadbala_ratios: Dict[str, float],
 ) -> YogaResult:
     """
     Natural benefic in 10th from Lagna or Moon → Amala Yoga → fame, virtue.
     """
     h10 = 10  # 10th house from lagna
     benefics_in_10 = [
-        p for p in ["JUPITER", "VENUS", "MERCURY"]
-        if _planet_house(p, planet_houses) == h10
+        p for p in ["JUPITER", "VENUS", "MERCURY"] if _planet_house(p, planet_houses) == h10
     ]
     detected = len(benefics_in_10) > 0
     strength = _avg_strength(benefics_in_10, shadbala_ratios) if benefics_in_10 else 0.0
@@ -770,8 +812,8 @@ def _amala_yoga(
 
 
 def _sunapha_anapha_durudhara(
-        planet_houses: Dict[str, int],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Moon-flanking wealth yogas:
@@ -785,76 +827,80 @@ def _sunapha_anapha_durudhara(
     if moon_h == 0:
         return results
 
-    second_from_moon  = (moon_h % 12) + 1        # 2nd from Moon
-    twelfth_from_moon = (moon_h - 2) % 12 + 1    # 12th from Moon
+    second_from_moon = (moon_h % 12) + 1  # 2nd from Moon
+    twelfth_from_moon = (moon_h - 2) % 12 + 1  # 12th from Moon
 
     # Only natural benefics (not Sun, Mars, Saturn, Rahu, Ketu) qualify
     qualifying = ["MERCURY", "VENUS", "JUPITER"]
 
-    planets_2nd  = [p for p in qualifying
-                    if _planet_house(p, planet_houses) == second_from_moon]
-    planets_12th = [p for p in qualifying
-                    if _planet_house(p, planet_houses) == twelfth_from_moon]
+    planets_2nd = [p for p in qualifying if _planet_house(p, planet_houses) == second_from_moon]
+    planets_12th = [p for p in qualifying if _planet_house(p, planet_houses) == twelfth_from_moon]
 
-    has_2nd  = len(planets_2nd) > 0
+    has_2nd = len(planets_2nd) > 0
     has_12th = len(planets_12th) > 0
 
     if has_2nd and has_12th:
         # Durudhara subsumes both Sunapha and Anapha
         all_planets = list(set(planets_2nd + planets_12th))
         strength = _avg_strength(all_planets, shadbala_ratios)
-        results.append(YogaResult(
-            name="Durudhara Yoga",
-            category="dhana",
-            detected=True,
-            strength=strength,
-            planets=all_planets,
-            houses=[second_from_moon, twelfth_from_moon],
-            description=(
-                "Benefic planets in both 2nd and 12th from Moon → "
-                "Durudhara: prosperity, generous nature, resources from multiple streams."
-            ),
-            activating_dasha=all_planets,
-        ))
+        results.append(
+            YogaResult(
+                name="Durudhara Yoga",
+                category="dhana",
+                detected=True,
+                strength=strength,
+                planets=all_planets,
+                houses=[second_from_moon, twelfth_from_moon],
+                description=(
+                    "Benefic planets in both 2nd and 12th from Moon → "
+                    "Durudhara: prosperity, generous nature, resources from multiple streams."
+                ),
+                activating_dasha=all_planets,
+            )
+        )
     else:
         if has_2nd:
             strength = _avg_strength(planets_2nd, shadbala_ratios)
-            results.append(YogaResult(
-                name="Sunapha Yoga",
-                category="dhana",
-                detected=True,
-                strength=strength,
-                planets=planets_2nd,
-                houses=[second_from_moon],
-                description=(
-                    f"Benefic planet(s) ({', '.join(planets_2nd)}) in 2nd from Moon → "
-                    "Sunapha: self-made wealth, good reputation, stable resources."
-                ),
-                activating_dasha=planets_2nd,
-            ))
+            results.append(
+                YogaResult(
+                    name="Sunapha Yoga",
+                    category="dhana",
+                    detected=True,
+                    strength=strength,
+                    planets=planets_2nd,
+                    houses=[second_from_moon],
+                    description=(
+                        f"Benefic planet(s) ({', '.join(planets_2nd)}) in 2nd from Moon → "
+                        "Sunapha: self-made wealth, good reputation, stable resources."
+                    ),
+                    activating_dasha=planets_2nd,
+                )
+            )
         if has_12th:
             strength = _avg_strength(planets_12th, shadbala_ratios)
-            results.append(YogaResult(
-                name="Anapha Yoga",
-                category="dhana",
-                detected=True,
-                strength=strength,
-                planets=planets_12th,
-                houses=[twelfth_from_moon],
-                description=(
-                    f"Benefic planet(s) ({', '.join(planets_12th)}) in 12th from Moon → "
-                    "Anapha: good health, freedom from debt, renown in later life."
-                ),
-                activating_dasha=planets_12th,
-            ))
+            results.append(
+                YogaResult(
+                    name="Anapha Yoga",
+                    category="dhana",
+                    detected=True,
+                    strength=strength,
+                    planets=planets_12th,
+                    houses=[twelfth_from_moon],
+                    description=(
+                        f"Benefic planet(s) ({', '.join(planets_12th)}) in 12th from Moon → "
+                        "Anapha: good health, freedom from debt, renown in later life."
+                    ),
+                    activating_dasha=planets_12th,
+                )
+            )
 
     return results
 
 
 def _saraswati_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Saraswati Yoga: Venus, Jupiter, and Mercury all placed in kendra (1/4/7/10)
@@ -902,9 +948,9 @@ def _saraswati_yoga(
 
 
 def _dhana_yogas(
-        planet_houses: Dict[str, int],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Dhana (wealth) yoga: lord of 2nd/11th conjunct with or aspect from 5th/9th lord.
@@ -926,30 +972,32 @@ def _dhana_yogas(
             continue
         h = _planet_house(lord_name, planet_houses)
         if h in gain_houses:
-            results.append(YogaResult(
-                name=f"Dhana Yoga (Lord of {tag} in gain house)",
-                category="dhana",
-                detected=True,
-                strength=shadbala_ratios.get(lord_name, 0.5),
-                planets=[lord_name],
-                houses=[h],
-                description=f"Lord of {tag} in {h}th → wealth accumulation.",
-                activating_dasha=[lord_name],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"Dhana Yoga (Lord of {tag} in gain house)",
+                    category="dhana",
+                    detected=True,
+                    strength=shadbala_ratios.get(lord_name, 0.5),
+                    planets=[lord_name],
+                    houses=[h],
+                    description=f"Lord of {tag} in {h}th → wealth accumulation.",
+                    activating_dasha=[lord_name],
+                )
+            )
     return results
 
 
 def _raj_yoga(
-        planet_houses: Dict[str, int],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Raj Yoga: lord of kendra (1/4/7/10) + lord of trikona (5/9) relationship
     (conjunction, mutual aspect, or exchange).
     """
     kendra_houses = [1, 4, 7, 10]
-    trikona_houses = [5, 9]   # 1st is both kendra and trikona
+    trikona_houses = [5, 9]  # 1st is both kendra and trikona
     results = []
 
     for kh in kendra_houses:
@@ -963,18 +1011,20 @@ def _raj_yoga(
             # Conjunction
             if kl_h == tl_h and kl_h > 0:
                 s = _avg_strength([kl, tl], shadbala_ratios)
-                results.append(YogaResult(
-                    name=f"Raj Yoga (H{kh}L + H{th}L conjunction)",
-                    category="raj",
-                    detected=True,
-                    strength=s,
-                    planets=[kl, tl],
-                    houses=[kl_h],
-                    description=(
-                        f"Lords of {kh}th and {th}th together → power, authority, success."
-                    ),
-                    activating_dasha=[kl, tl],
-                ))
+                results.append(
+                    YogaResult(
+                        name=f"Raj Yoga (H{kh}L + H{th}L conjunction)",
+                        category="raj",
+                        detected=True,
+                        strength=s,
+                        planets=[kl, tl],
+                        houses=[kl_h],
+                        description=(
+                            f"Lords of {kh}th and {th}th together → power, authority, success."
+                        ),
+                        activating_dasha=[kl, tl],
+                    )
+                )
     return results
 
 
@@ -983,13 +1033,14 @@ def _raj_yoga(
 # Source: Algorithmic Vedic Astrology Yoga Engine research file
 # ═══════════════════════════════════════════════════════════════════
 
+
 def _dharma_karmadhipati_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
-        asp_map: Dict,
-        lagna_sign: int = 0,
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
+    asp_map: Dict,
+    lagna_sign: int = 0,
 ) -> List[YogaResult]:
     """
     Dharma-Karmadhipati Raja Yoga: mutual aspect, conjunction, or sign-exchange
@@ -998,23 +1049,21 @@ def _dharma_karmadhipati_yoga(
     Bhanga: 10th lord in the 3rd house (6th from 10th).
     """
     results = []
-    l9  = house_lords.get(9, "")
+    l9 = house_lords.get(9, "")
     l10 = house_lords.get(10, "")
     if not l9 or not l10 or l9 == l10:
         return results
 
-    h9  = _planet_house(l9,  planet_houses)
+    h9 = _planet_house(l9, planet_houses)
     h10 = _planet_house(l10, planet_houses)
 
     # Bhanga: 10th lord in 3rd house
     if h10 == 3:
         return results
 
-    conjunction = (h9 == h10 and h9 > 0)
-    exchange    = (h9 == 10 and h10 == 9)
-    mutual_asp  = (
-        (l9, l10) in asp_map or (l10, l9) in asp_map
-    )
+    conjunction = h9 == h10 and h9 > 0
+    exchange = h9 == 10 and h10 == 9
+    mutual_asp = (l9, l10) in asp_map or (l10, l9) in asp_map
 
     detected = conjunction or exchange or mutual_asp
     if not detected:
@@ -1028,28 +1077,30 @@ def _dharma_karmadhipati_yoga(
     _DKA_BLEMISH = {0: 0.70, 2: 0.40, 4: 0.80, 9: 0.80, 10: 0.80}
     blemish_factor = _DKA_BLEMISH.get(lagna_sign, 1.0)
     s = _avg_strength([l9, l10], shadbala_ratios) * blemish_factor
-    results.append(YogaResult(
-        name="Dharma-Karmadhipati Raja Yoga",
-        category="raj",
-        detected=True,
-        tier=2,
-        strength=s,
-        planets=[l9, l10],
-        houses=[h9, h10],
-        description=(
-            f"9th lord ({l9}) and 10th lord ({l10}) in {mode}. "
-            "Dharma-Karmadhipati: high career status, authority, dharmic vocation, "
-            "ruling power. One of the most powerful Raja Yogas."
-        ),
-        activating_dasha=[l9, l10],
-    ))
+    results.append(
+        YogaResult(
+            name="Dharma-Karmadhipati Raja Yoga",
+            category="raj",
+            detected=True,
+            tier=2,
+            strength=s,
+            planets=[l9, l10],
+            houses=[h9, h10],
+            description=(
+                f"9th lord ({l9}) and 10th lord ({l10}) in {mode}. "
+                "Dharma-Karmadhipati: high career status, authority, dharmic vocation, "
+                "ruling power. One of the most powerful Raja Yogas."
+            ),
+            activating_dasha=[l9, l10],
+        )
+    )
     return results
 
 
 def _kahala_yoga(
-        planet_houses: Dict[str, int],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Kahala Yoga: Lords of 4th and 9th in mutual Kendras from each other,
@@ -1098,10 +1149,10 @@ def _kahala_yoga(
 
 
 def _lakshmi_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Lakshmi Yoga: Lagna lord is strong (Shadbala >= 1.0 OR in Kendra/Trikona),
@@ -1116,7 +1167,7 @@ def _lakshmi_yoga(
 
     h1_lord = _planet_house(l1, planet_houses)
     h9_lord = _planet_house(l9, planet_houses)
-    lon9    = planet_lons.get(l9, 0.0)
+    lon9 = planet_lons.get(l9, 0.0)
 
     # Lagna lord must be strong
     l1_str = shadbala_ratios.get(l1, 0.0)
@@ -1152,9 +1203,9 @@ def _lakshmi_yoga(
 
 
 def _voshi_veshi_ubhayachari_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Solar-flanking yogas (Voshi, Veshi, Ubhayachari):
@@ -1168,16 +1219,20 @@ def _voshi_veshi_ubhayachari_yoga(
     if sun_h == 0:
         return results
 
-    second_from_sun  = (sun_h % 12) + 1
+    second_from_sun = (sun_h % 12) + 1
     twelfth_from_sun = (sun_h - 2) % 12 + 1
 
     excluded = {"SUN", "MOON", "RAHU", "KETU"}
-    planets_2nd  = [p for p in PLANET_NAMES_7
-                    if p not in excluded
-                    and _planet_house(p, planet_houses) == second_from_sun]
-    planets_12th = [p for p in PLANET_NAMES_7
-                    if p not in excluded
-                    and _planet_house(p, planet_houses) == twelfth_from_sun]
+    planets_2nd = [
+        p
+        for p in PLANET_NAMES_7
+        if p not in excluded and _planet_house(p, planet_houses) == second_from_sun
+    ]
+    planets_12th = [
+        p
+        for p in PLANET_NAMES_7
+        if p not in excluded and _planet_house(p, planet_houses) == twelfth_from_sun
+    ]
 
     nat_benefics_set = {"JUPITER", "VENUS", "MERCURY"}
 
@@ -1197,60 +1252,66 @@ def _voshi_veshi_ubhayachari_yoga(
         # Ubhayachari subsumes both
         all_ps = list(set(planets_2nd + planets_12th))
         strength = _sun_yoga_quality(all_ps)
-        results.append(YogaResult(
-            name="Ubhayachari Yoga",
-            category="raj",
-            detected=True,
-            tier=2,
-            strength=strength,
-            planets=all_ps,
-            houses=[second_from_sun, twelfth_from_sun],
-            description=(
-                f"Planets ({', '.join(all_ps)}) flanking Sun in 2nd and 12th. "
-                "Ubhayachari: king-like physique, great responsibility, balanced outlook."
-            ),
-            activating_dasha=all_ps,
-        ))
+        results.append(
+            YogaResult(
+                name="Ubhayachari Yoga",
+                category="raj",
+                detected=True,
+                tier=2,
+                strength=strength,
+                planets=all_ps,
+                houses=[second_from_sun, twelfth_from_sun],
+                description=(
+                    f"Planets ({', '.join(all_ps)}) flanking Sun in 2nd and 12th. "
+                    "Ubhayachari: king-like physique, great responsibility, balanced outlook."
+                ),
+                activating_dasha=all_ps,
+            )
+        )
     else:
         if planets_2nd:
             strength = _sun_yoga_quality(planets_2nd)
-            results.append(YogaResult(
-                name="Veshi Yoga",
-                category="raj",
-                detected=True,
-                tier=3,
-                strength=strength,
-                planets=planets_2nd,
-                houses=[second_from_sun],
-                description=(
-                    f"Planet(s) ({', '.join(planets_2nd)}) in 2nd from Sun. "
-                    "Veshi: wealth, capability to defeat opponents, powerful eloquence."
-                ),
-                activating_dasha=planets_2nd,
-            ))
+            results.append(
+                YogaResult(
+                    name="Veshi Yoga",
+                    category="raj",
+                    detected=True,
+                    tier=3,
+                    strength=strength,
+                    planets=planets_2nd,
+                    houses=[second_from_sun],
+                    description=(
+                        f"Planet(s) ({', '.join(planets_2nd)}) in 2nd from Sun. "
+                        "Veshi: wealth, capability to defeat opponents, powerful eloquence."
+                    ),
+                    activating_dasha=planets_2nd,
+                )
+            )
         if planets_12th:
             strength = _sun_yoga_quality(planets_12th)
-            results.append(YogaResult(
-                name="Voshi Yoga",
-                category="raj",
-                detected=True,
-                tier=3,
-                strength=strength,
-                planets=planets_12th,
-                houses=[twelfth_from_sun],
-                description=(
-                    f"Planet(s) ({', '.join(planets_12th)}) in 12th from Sun. "
-                    "Voshi: eloquence, renown, scientific pursuits (if benefic)."
-                ),
-                activating_dasha=planets_12th,
-            ))
+            results.append(
+                YogaResult(
+                    name="Voshi Yoga",
+                    category="raj",
+                    detected=True,
+                    tier=3,
+                    strength=strength,
+                    planets=planets_12th,
+                    houses=[twelfth_from_sun],
+                    description=(
+                        f"Planet(s) ({', '.join(planets_12th)}) in 12th from Sun. "
+                        "Voshi: eloquence, renown, scientific pursuits (if benefic)."
+                    ),
+                    activating_dasha=planets_12th,
+                )
+            )
     return results
 
 
 def _mangal_budha_yoga(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Mangal-Budha Yoga: Mars and Mercury conjunct in the same house.
@@ -1286,15 +1347,15 @@ def _mangal_budha_yoga(
 
 
 def _uttamadi_yoga(
-        planet_houses: Dict[str, int],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    shadbala_ratios: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Uttamadi Yoga: Moon in Apoklima (3,6,9,12) from the Sun.
     → Wealth, learning, and widespread fame.
     Bhanga: Moon debilitated (in Scorpio, sign 7) or conjunct Ketu.
     """
-    sun_h  = _planet_house("SUN",  planet_houses)
+    sun_h = _planet_house("SUN", planet_houses)
     moon_h = _planet_house("MOON", planet_houses)
     ketu_h = planet_houses.get("KETU", 0)
     if sun_h == 0 or moon_h == 0:
@@ -1330,9 +1391,9 @@ def _uttamadi_yoga(
 
 
 def _akhanda_samrajya_yoga(
-        planet_houses: Dict[str, int],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> Optional[YogaResult]:
     """
     Akhanda Samrajya Yoga: Lord of 11th, 9th, or 2nd placed in Kendra from Moon,
@@ -1340,8 +1401,8 @@ def _akhanda_samrajya_yoga(
     Source: Jyotisharnava Navanitam.
     Bhanga: Jupiter debilitated or combust.
     """
-    moon_h  = planet_houses.get("MOON", 0)
-    jup_h   = planet_houses.get("JUPITER", 0)
+    moon_h = planet_houses.get("MOON", 0)
+    jup_h = planet_houses.get("JUPITER", 0)
     if not moon_h:
         return None
 
@@ -1399,11 +1460,12 @@ def _akhanda_samrajya_yoga(
 
 # Classification per Uttara Kalamrita
 _PAURA_PLANETS = {"MERCURY", "JUPITER", "SATURN"}
-_YAYI_PLANETS  = {"MARS", "VENUS"}
+_YAYI_PLANETS = {"MARS", "VENUS"}
+
 
 def _detect_graha_yuddha(
-        planet_lons: Dict[str, float],
-        planet_lats: Dict[str, float] = None,
+    planet_lons: Dict[str, float],
+    planet_lats: Dict[str, float] = None,
 ) -> List[Dict]:
     """
     Detect Graha Yuddha (planetary war) between non-luminary, non-nodal planets.
@@ -1419,7 +1481,7 @@ def _detect_graha_yuddha(
     checked: Set[str] = set()
 
     for i, pA in enumerate(war_planets):
-        for pB in war_planets[i+1:]:
+        for pB in war_planets[i + 1 :]:
             pair = f"{pA}_{pB}"
             if pair in checked:
                 continue
@@ -1457,7 +1519,7 @@ def _detect_graha_yuddha(
             catB = "paura" if pB in _PAURA_PLANETS else "yayi"
             if catA == "paura" and catB == "paura":
                 severity = "severe"
-                cancellation_weight = 0.95   # near-total cancellation of defeated
+                cancellation_weight = 0.95  # near-total cancellation of defeated
             elif catA != catB:
                 severity = "moderate"
                 cancellation_weight = 0.65
@@ -1465,27 +1527,29 @@ def _detect_graha_yuddha(
                 severity = "mild"
                 cancellation_weight = 0.35
 
-            wars.append({
-                "planet_A": pA,
-                "planet_B": pB,
-                "victor": victor,
-                "defeated": defeated,
-                "orb_deg": round(dist, 3),
-                "severity": severity,
-                "cancellation_weight": cancellation_weight,
-                "note": (
-                    f"{defeated} defeated by {victor} in Graha Yuddha "
-                    f"({severity}, orb {dist:.2f}°). "
-                    f"All yogas of {defeated} reduced by {int(cancellation_weight*100)}%."
-                ),
-            })
+            wars.append(
+                {
+                    "planet_A": pA,
+                    "planet_B": pB,
+                    "victor": victor,
+                    "defeated": defeated,
+                    "orb_deg": round(dist, 3),
+                    "severity": severity,
+                    "cancellation_weight": cancellation_weight,
+                    "note": (
+                        f"{defeated} defeated by {victor} in Graha Yuddha "
+                        f"({severity}, orb {dist:.2f}°). "
+                        f"All yogas of {defeated} reduced by {int(cancellation_weight * 100)}%."
+                    ),
+                }
+            )
 
     return wars
 
 
 def _apply_graha_yuddha_cancellations(
-        yogas: List[YogaResult],
-        wars: List[Dict],
+    yogas: List[YogaResult],
+    wars: List[Dict],
 ) -> None:
     """
     Mutate yoga results: reduce strength of yogas involving defeated war planets.
@@ -1497,9 +1561,7 @@ def _apply_graha_yuddha_cancellations(
         def_planet = war["defeated"]
         weight = war["cancellation_weight"]
         # Take the most severe reduction for each defeated planet
-        defeated_reductions[def_planet] = max(
-            defeated_reductions.get(def_planet, 0.0), weight
-        )
+        defeated_reductions[def_planet] = max(defeated_reductions.get(def_planet, 0.0), weight)
 
     for yoga in yogas:
         if not yoga.detected:
@@ -1510,9 +1572,7 @@ def _apply_graha_yuddha_cancellations(
                 yoga.strength = round(yoga.strength * factor, 3)
                 old_reason = yoga.cancellation_reason
                 war_note = f"{p} defeated in Graha Yuddha (strength *= {factor:.2f})"
-                yoga.cancellation_reason = (
-                    f"{old_reason}; {war_note}" if old_reason else war_note
-                )
+                yoga.cancellation_reason = f"{old_reason}; {war_note}" if old_reason else war_note
                 break  # apply worst reduction once per yoga
 
 
@@ -1521,10 +1581,11 @@ def _apply_graha_yuddha_cancellations(
 # Source: Phaladeepika, Uttara Kalamrita
 # ═══════════════════════════════════════════════════════════════════
 
+
 def get_effective_retrograde_dignity(
-        pname: str,
-        planet_lons: Dict[str, float],
-        is_retrograde: bool,
+    pname: str,
+    planet_lons: Dict[str, float],
+    is_retrograde: bool,
 ) -> str:
     """
     Compute effective dignity after retrograde paradox:
@@ -1540,20 +1601,20 @@ def get_effective_retrograde_dignity(
     if lon is None:
         return "standard"
 
-    exalted   = _is_exalted(pname, lon)
+    exalted = _is_exalted(pname, lon)
     debilited = _is_debilitated(pname, lon)
 
     if exalted:
-        return "debilitated_effective"   # retro+exalted = acts debil
+        return "debilitated_effective"  # retro+exalted = acts debil
     if debilited:
-        return "exalted_effective"       # retro+debil   = acts exalted
-    return "strong_retro"               # retro in other sign = Cheshtabala max
+        return "exalted_effective"  # retro+debil   = acts exalted
+    return "strong_retro"  # retro in other sign = Cheshtabala max
 
 
 def apply_retrograde_yoga_modifiers(
-        yogas: List[YogaResult],
-        planet_lons: Dict[str, float],
-        retrograde_planets: Set[str],
+    yogas: List[YogaResult],
+    planet_lons: Dict[str, float],
+    retrograde_planets: Set[str],
 ) -> None:
     """
     Apply retrograde paradox to yoga strengths:
@@ -1594,10 +1655,11 @@ def apply_retrograde_yoga_modifiers(
 # Source: Parashari rules, Jaimini age distribution
 # ═══════════════════════════════════════════════════════════════════
 
+
 def score_md_ad_relationship(
-        md_lord: str,
-        ad_lord: str,
-        planet_houses: Dict[str, int],
+    md_lord: str,
+    ad_lord: str,
+    planet_houses: Dict[str, int],
 ) -> float:
     """
     Evaluate MD-AD axis relationship for yoga activation quality.
@@ -1612,7 +1674,7 @@ def score_md_ad_relationship(
     if not md_lord or not ad_lord:
         return 0.9
     if md_lord == ad_lord:
-        return 0.0   # Same planet = strictly neutral per Parashari
+        return 0.0  # Same planet = strictly neutral per Parashari
 
     h_md = planet_houses.get(md_lord, 0)
     h_ad = planet_houses.get(ad_lord, 0)
@@ -1621,13 +1683,13 @@ def score_md_ad_relationship(
 
     diff = ((h_ad - h_md) % 12) + 1
 
-    if diff == 7:      # 1-7 axis: mutual opposition-aspect
+    if diff == 7:  # 1-7 axis: mutual opposition-aspect
         return 1.0
     if diff in (2, 12):  # 2-12 axis
         return 0.0
-    if diff in (6, 8):   # 6-8 axis (Shadashtaka)
+    if diff in (6, 8):  # 6-8 axis (Shadashtaka)
         return 0.0
-    if diff in (5, 9):   # 5-9 axis: trine cooperation
+    if diff in (5, 9):  # 5-9 axis: trine cooperation
         return 0.85
     if diff in (3, 11):  # 3-11 axis: mild cooperation
         return 0.70
@@ -1639,8 +1701,8 @@ def score_md_ad_relationship(
 _MANDUKA_SEQUENCE: List[int] = [4, 2, 8, 10, 12, 6, 5, 11, 1, 7, 9, 3]
 
 # Sign modalities for sub-block timing within 9-year block
-_SIRSODAYA_SIGNS = {2, 4, 5, 6, 7, 10}    # Gemini/Leo/Virgo/Libra/Scorpio/Aquarius → early third
-_PRISTODAYA_SIGNS = {1, 3, 8, 9}           # Taurus/Cancer/Sagittarius/Capricorn → late third
+_SIRSODAYA_SIGNS = {2, 4, 5, 6, 7, 10}  # Gemini/Leo/Virgo/Libra/Scorpio/Aquarius → early third
+_PRISTODAYA_SIGNS = {1, 3, 8, 9}  # Taurus/Cancer/Sagittarius/Capricorn → late third
 # Pisces (11) = Ubhayodaya = middle third
 
 
@@ -1656,14 +1718,14 @@ def get_manduka_gati_life_phase(house: int) -> Dict:
 
     idx = _MANDUKA_SEQUENCE.index(house)  # 0-11
     block_start = idx * 9
-    block_end   = block_start + 9
+    block_end = block_start + 9
 
     if idx < 4:
-        phase = "early"    # houses 4,2,8,10 → 0-36 years
+        phase = "early"  # houses 4,2,8,10 → 0-36 years
     elif idx < 8:
-        phase = "middle"   # houses 12,6,5,11 → 36-72 years
+        phase = "middle"  # houses 12,6,5,11 → 36-72 years
     else:
-        phase = "late"     # houses 1,7,9,3 → 72-108 years
+        phase = "late"  # houses 1,7,9,3 → 72-108 years
 
     return {
         "phase": phase,
@@ -1680,24 +1742,24 @@ def get_manduka_gati_life_phase(house: int) -> Dict:
 
 # Classical combustion orb limits (degrees from Sun)
 _COMBUST_ORBS: Dict[str, float] = {
-    "MOON":    12.0,
-    "MARS":    17.0,
+    "MOON": 12.0,
+    "MARS": 17.0,
     "MERCURY": 14.0,  # direct; 12° retrograde
     "JUPITER": 11.0,
-    "VENUS":   10.0,  # direct; 8° retrograde
-    "SATURN":  15.0,
+    "VENUS": 10.0,  # direct; 8° retrograde
+    "SATURN": 15.0,
 }
 # Retrograde inner planet mitigation (reduced orb)
 _COMBUST_ORBS_RETRO: Dict[str, float] = {
     "MERCURY": 12.0,
-    "VENUS":    8.0,
+    "VENUS": 8.0,
 }
 
 
 def is_combust_enhanced(
-        pname: str,
-        planet_lons: Dict[str, float],
-        retrograde_planets: Set[str] = None,
+    pname: str,
+    planet_lons: Dict[str, float],
+    retrograde_planets: Set[str] = None,
 ) -> bool:
     """
     Enhanced combustion check with retrograde mitigation for Mercury and Venus.
@@ -1707,8 +1769,8 @@ def is_combust_enhanced(
         return False
     retrograde_planets = retrograde_planets or set()
     sun_lon = planet_lons.get("SUN", 0.0)
-    lon     = planet_lons.get(pname, 0.0)
-    dist    = angular_distance(lon, sun_lon)
+    lon = planet_lons.get(pname, 0.0)
+    dist = angular_distance(lon, sun_lon)
 
     is_retro = pname in retrograde_planets
     if is_retro and pname in _COMBUST_ORBS_RETRO:
@@ -1724,20 +1786,20 @@ def is_combust_enhanced(
 # Source: Classical texts; operates on 7-planet distribution
 # ═══════════════════════════════════════════════════════════════════
 
-_MOVABLE_SIGNS  = {0, 3, 6, 9}   # Aries, Cancer, Libra, Capricorn
-_FIXED_SIGNS    = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
-_DUAL_SIGNS     = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
+_MOVABLE_SIGNS = {0, 3, 6, 9}  # Aries, Cancer, Libra, Capricorn
+_FIXED_SIGNS = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
+_DUAL_SIGNS = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
 
-_KENDRA_H   = {1, 4, 7, 10}
+_KENDRA_H = {1, 4, 7, 10}
 _SUCCEDENT_H = {2, 5, 8, 11}
-_CADENT_H   = {3, 6, 9, 12}
-_NAT_BENEFICS_SET  = {"JUPITER", "VENUS", "MERCURY", "MOON"}
-_NAT_MALEFICS_SET  = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
+_CADENT_H = {3, 6, 9, 12}
+_NAT_BENEFICS_SET = {"JUPITER", "VENUS", "MERCURY", "MOON"}
+_NAT_MALEFICS_SET = {"SUN", "MARS", "SATURN", "RAHU", "KETU"}
 
 
 def _detect_nabhasa_yogas(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Detect all 32 Nabhasa Yogas based on 7-planet geometric distribution.
@@ -1751,12 +1813,14 @@ def _detect_nabhasa_yogas(
         return results  # need all 7
 
     houses_occupied: Set[int] = set(h for h in planets_7.values() if h > 0)
-    signs_occupied: Set[int]  = set(sign_of(planet_lons.get(p, 0)) for p in PLANET_NAMES_7
-                                     if p in planet_lons)
+    signs_occupied: Set[int] = set(
+        sign_of(planet_lons.get(p, 0)) for p in PLANET_NAMES_7 if p in planet_lons
+    )
 
     def _all_in(sign_set: Set[int]) -> bool:
-        return all(sign_of(planet_lons.get(p, 0)) in sign_set
-                   for p in PLANET_NAMES_7 if p in planet_lons)
+        return all(
+            sign_of(planet_lons.get(p, 0)) in sign_set for p in PLANET_NAMES_7 if p in planet_lons
+        )
 
     def _house_list(ps=None) -> List[int]:
         ps = ps or PLANET_NAMES_7
@@ -1765,60 +1829,85 @@ def _detect_nabhasa_yogas(
     def _in_set(house: int, s: Set[int]) -> bool:
         return house in s
 
-    planets_in_kendra    = [p for p, h in planets_7.items() if h in _KENDRA_H]
+    planets_in_kendra = [p for p, h in planets_7.items() if h in _KENDRA_H]
     planets_in_succedent = [p for p, h in planets_7.items() if h in _SUCCEDENT_H]
-    planets_in_cadent    = [p for p, h in planets_7.items() if h in _CADENT_H]
-    benefics_in_kendra   = [p for p in planets_in_kendra if p in _NAT_BENEFICS_SET]
-    malefics_in_kendra   = [p for p in planets_in_kendra if p in _NAT_MALEFICS_SET]
+    planets_in_cadent = [p for p, h in planets_7.items() if h in _CADENT_H]
+    benefics_in_kendra = [p for p in planets_in_kendra if p in _NAT_BENEFICS_SET]
+    malefics_in_kendra = [p for p in planets_in_kendra if p in _NAT_MALEFICS_SET]
 
     # ── CLASS 1: ASHRAYA YOGAS (sign modality) ──────────────────────────
     if _all_in(_MOVABLE_SIGNS):
-        results.append(YogaResult(
-            name="Rajju Yoga (Nabhasa-Ashraya)",
-            category="nabhasa",
-            detected=True, tier=4, strength=0.65,
-            planets=PLANET_NAMES_7, houses=list(houses_occupied),
-            description="All 7 planets in Movable signs. Rajju: ambitious, adaptable, frequent travel, lacks stability.",
-            activating_dasha=[],
-        ))
+        results.append(
+            YogaResult(
+                name="Rajju Yoga (Nabhasa-Ashraya)",
+                category="nabhasa",
+                detected=True,
+                tier=4,
+                strength=0.65,
+                planets=PLANET_NAMES_7,
+                houses=list(houses_occupied),
+                description="All 7 planets in Movable signs. Rajju: ambitious, adaptable, frequent travel, lacks stability.",
+                activating_dasha=[],
+            )
+        )
     elif _all_in(_FIXED_SIGNS):
-        results.append(YogaResult(
-            name="Musala Yoga (Nabhasa-Ashraya)",
-            category="nabhasa",
-            detected=True, tier=4, strength=0.65,
-            planets=PLANET_NAMES_7, houses=list(houses_occupied),
-            description="All 7 planets in Fixed signs. Musala: stable, obstinate, accumulator, resolute determination.",
-            activating_dasha=[],
-        ))
+        results.append(
+            YogaResult(
+                name="Musala Yoga (Nabhasa-Ashraya)",
+                category="nabhasa",
+                detected=True,
+                tier=4,
+                strength=0.65,
+                planets=PLANET_NAMES_7,
+                houses=list(houses_occupied),
+                description="All 7 planets in Fixed signs. Musala: stable, obstinate, accumulator, resolute determination.",
+                activating_dasha=[],
+            )
+        )
     elif _all_in(_DUAL_SIGNS):
-        results.append(YogaResult(
-            name="Nala Yoga (Nabhasa-Ashraya)",
-            category="nabhasa",
-            detected=True, tier=4, strength=0.60,
-            planets=PLANET_NAMES_7, houses=list(houses_occupied),
-            description="All 7 planets in Dual signs. Nala: pedantic, multi-tasking, over-analytical.",
-            activating_dasha=[],
-        ))
+        results.append(
+            YogaResult(
+                name="Nala Yoga (Nabhasa-Ashraya)",
+                category="nabhasa",
+                detected=True,
+                tier=4,
+                strength=0.60,
+                planets=PLANET_NAMES_7,
+                houses=list(houses_occupied),
+                description="All 7 planets in Dual signs. Nala: pedantic, multi-tasking, over-analytical.",
+                activating_dasha=[],
+            )
+        )
 
     # ── CLASS 2: DALA YOGAS (kendra benefic/malefic distribution) ────────
     if len(benefics_in_kendra) >= 3:
-        results.append(YogaResult(
-            name="Maala Yoga (Nabhasa-Dala)",
-            category="nabhasa",
-            detected=True, tier=3, strength=0.70,
-            planets=benefics_in_kendra, houses=[planets_7[p] for p in benefics_in_kendra],
-            description="3+ benefics in angular houses. Maala: constant enjoyment, luxury, fine possessions.",
-            activating_dasha=benefics_in_kendra,
-        ))
+        results.append(
+            YogaResult(
+                name="Maala Yoga (Nabhasa-Dala)",
+                category="nabhasa",
+                detected=True,
+                tier=3,
+                strength=0.70,
+                planets=benefics_in_kendra,
+                houses=[planets_7[p] for p in benefics_in_kendra],
+                description="3+ benefics in angular houses. Maala: constant enjoyment, luxury, fine possessions.",
+                activating_dasha=benefics_in_kendra,
+            )
+        )
     if len(malefics_in_kendra) >= 3:
-        results.append(YogaResult(
-            name="Bhujanga Yoga (Nabhasa-Dala)",
-            category="nabhasa",
-            detected=True, tier=4, strength=0.70,
-            planets=malefics_in_kendra, houses=[planets_7[p] for p in malefics_in_kendra],
-            description="3+ malefics in angular houses. Bhujanga: continuous struggle, hostility, restriction.",
-            activating_dasha=malefics_in_kendra,
-        ))
+        results.append(
+            YogaResult(
+                name="Bhujanga Yoga (Nabhasa-Dala)",
+                category="nabhasa",
+                detected=True,
+                tier=4,
+                strength=0.70,
+                planets=malefics_in_kendra,
+                houses=[planets_7[p] for p in malefics_in_kendra],
+                description="3+ malefics in angular houses. Bhujanga: continuous struggle, hostility, restriction.",
+                activating_dasha=malefics_in_kendra,
+            )
+        )
 
     # ── CLASS 3: AKRITI YOGAS (shape-based 20 yogas) ─────────────────────
     akriti_detected = False
@@ -1835,134 +1924,198 @@ def _detect_nabhasa_yogas(
         return {(start - 1 + i) % 12 + 1 for i in range(count)}
 
     # Gada: all in 2 successive angular pairs
-    for pair in [(1,4),(4,7),(7,10),(10,1)]:
+    for pair in [(1, 4), (4, 7), (7, 10), (10, 1)]:
         if _confined_to(set(pair)):
-            results.append(YogaResult(
-                name=f"Gada Yoga (Nabhasa-Akriti, H{pair[0]}-H{pair[1]})",
-                category="nabhasa", detected=True, tier=3, strength=0.60,
-                planets=PLANET_NAMES_7, houses=list(all_hs),
-                description=f"All planets in successive angles {pair[0]}&{pair[1]}. Gada: warrior-like focus.",
-                activating_dasha=[],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"Gada Yoga (Nabhasa-Akriti, H{pair[0]}-H{pair[1]})",
+                    category="nabhasa",
+                    detected=True,
+                    tier=3,
+                    strength=0.60,
+                    planets=PLANET_NAMES_7,
+                    houses=list(all_hs),
+                    description=f"All planets in successive angles {pair[0]}&{pair[1]}. Gada: warrior-like focus.",
+                    activating_dasha=[],
+                )
+            )
             akriti_detected = True
 
     # Sakata: all in 1st and 7th
     if _confined_to({1, 7}) and len(all_hs) <= 2:
-        results.append(YogaResult(
-            name="Sakata Yoga (Nabhasa-Akriti)",
-            category="nabhasa", detected=True, tier=4, strength=0.65,
-            planets=PLANET_NAMES_7, houses=list(all_hs),
-            description="All planets in 1st & 7th. Sakata: severe fluctuations in fortune.",
-            activating_dasha=[],
-        ))
+        results.append(
+            YogaResult(
+                name="Sakata Yoga (Nabhasa-Akriti)",
+                category="nabhasa",
+                detected=True,
+                tier=4,
+                strength=0.65,
+                planets=PLANET_NAMES_7,
+                houses=list(all_hs),
+                description="All planets in 1st & 7th. Sakata: severe fluctuations in fortune.",
+                activating_dasha=[],
+            )
+        )
         akriti_detected = True
 
     # Vihanga: all in 4th and 10th
     if _confined_to({4, 10}) and len(all_hs) <= 2:
-        results.append(YogaResult(
-            name="Vihanga Yoga (Nabhasa-Akriti)",
-            category="nabhasa", detected=True, tier=4, strength=0.60,
-            planets=PLANET_NAMES_7, houses=list(all_hs),
-            description="All planets in 4th & 10th. Vihanga: wandering nature, constant movement.",
-            activating_dasha=[],
-        ))
+        results.append(
+            YogaResult(
+                name="Vihanga Yoga (Nabhasa-Akriti)",
+                category="nabhasa",
+                detected=True,
+                tier=4,
+                strength=0.60,
+                planets=PLANET_NAMES_7,
+                houses=list(all_hs),
+                description="All planets in 4th & 10th. Vihanga: wandering nature, constant movement.",
+                activating_dasha=[],
+            )
+        )
         akriti_detected = True
 
     # Sringataka: all in trikonas (1/5/9)
     if _confined_to({1, 5, 9}):
-        results.append(YogaResult(
-            name="Sringataka Yoga (Nabhasa-Akriti)",
-            category="nabhasa", detected=True, tier=3, strength=0.75,
-            planets=PLANET_NAMES_7, houses=list(all_hs),
-            description="All planets in trikonas 1/5/9. Sringataka: happiness, martial prowess, dharmic life.",
-            activating_dasha=[],
-        ))
+        results.append(
+            YogaResult(
+                name="Sringataka Yoga (Nabhasa-Akriti)",
+                category="nabhasa",
+                detected=True,
+                tier=3,
+                strength=0.75,
+                planets=PLANET_NAMES_7,
+                houses=list(all_hs),
+                description="All planets in trikonas 1/5/9. Sringataka: happiness, martial prowess, dharmic life.",
+                activating_dasha=[],
+            )
+        )
         akriti_detected = True
 
     # Hala: all in mutual non-kendra triads (2-6-10 or 3-7-11 or 4-8-12)
-    for triad in [(2,6,10),(3,7,11),(4,8,12)]:
+    for triad in [(2, 6, 10), (3, 7, 11), (4, 8, 12)]:
         if _confined_to(set(triad)):
-            results.append(YogaResult(
-                name=f"Hala Yoga (Nabhasa-Akriti, {triad})",
-                category="nabhasa", detected=True, tier=4, strength=0.55,
-                planets=PLANET_NAMES_7, houses=list(all_hs),
-                description=f"All planets in {triad}. Hala: agricultural/labor-intensive wealth.",
-                activating_dasha=[],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"Hala Yoga (Nabhasa-Akriti, {triad})",
+                    category="nabhasa",
+                    detected=True,
+                    tier=4,
+                    strength=0.55,
+                    planets=PLANET_NAMES_7,
+                    houses=list(all_hs),
+                    description=f"All planets in {triad}. Hala: agricultural/labor-intensive wealth.",
+                    activating_dasha=[],
+                )
+            )
             akriti_detected = True
 
     # Vajra: all benefics in 1+7, all malefics in 4+10
-    benef_hs = {planets_7[p] for p in PLANET_NAMES_7
-                if p in _NAT_BENEFICS_SET and p in planets_7}
-    malef_hs = {planets_7[p] for p in PLANET_NAMES_7
-                if p in _NAT_MALEFICS_SET and p in planets_7}
+    benef_hs = {planets_7[p] for p in PLANET_NAMES_7 if p in _NAT_BENEFICS_SET and p in planets_7}
+    malef_hs = {planets_7[p] for p in PLANET_NAMES_7 if p in _NAT_MALEFICS_SET and p in planets_7}
     if benef_hs and malef_hs:
-        if benef_hs <= {1,7} and malef_hs <= {4,10}:
-            results.append(YogaResult(
-                name="Vajra Yoga (Nabhasa-Akriti)",
-                category="nabhasa", detected=True, tier=2, strength=0.80,
-                planets=PLANET_NAMES_7, houses=list(all_hs),
-                description="Benefics in 1+7, malefics in 4+10. Vajra: thunderbolt resilience, victory.",
-                activating_dasha=[],
-            ))
+        if benef_hs <= {1, 7} and malef_hs <= {4, 10}:
+            results.append(
+                YogaResult(
+                    name="Vajra Yoga (Nabhasa-Akriti)",
+                    category="nabhasa",
+                    detected=True,
+                    tier=2,
+                    strength=0.80,
+                    planets=PLANET_NAMES_7,
+                    houses=list(all_hs),
+                    description="Benefics in 1+7, malefics in 4+10. Vajra: thunderbolt resilience, victory.",
+                    activating_dasha=[],
+                )
+            )
             akriti_detected = True
-        if malef_hs <= {1,7} and benef_hs <= {4,10}:
-            results.append(YogaResult(
-                name="Yava Yoga (Nabhasa-Akriti)",
-                category="nabhasa", detected=True, tier=3, strength=0.65,
-                planets=PLANET_NAMES_7, houses=list(all_hs),
-                description="Malefics in 1+7, benefics in 4+10. Yava: barley shape; growth with self-barriers.",
-                activating_dasha=[],
-            ))
+        if malef_hs <= {1, 7} and benef_hs <= {4, 10}:
+            results.append(
+                YogaResult(
+                    name="Yava Yoga (Nabhasa-Akriti)",
+                    category="nabhasa",
+                    detected=True,
+                    tier=3,
+                    strength=0.65,
+                    planets=PLANET_NAMES_7,
+                    houses=list(all_hs),
+                    description="Malefics in 1+7, benefics in 4+10. Yava: barley shape; growth with self-barriers.",
+                    activating_dasha=[],
+                )
+            )
             akriti_detected = True
 
     # Kamala: all 7 planets spread across all 4 kendras
-    if all_hs <= {1,4,7,10} and len(all_hs) == 4:
-        results.append(YogaResult(
-            name="Kamala Yoga (Nabhasa-Akriti)",
-            category="nabhasa", detected=True, tier=2, strength=0.85,
-            planets=PLANET_NAMES_7, houses=list(all_hs),
-            description="All planets spread across all 4 kendras. Kamala (lotus): extreme prominence, purity.",
-            activating_dasha=[],
-        ))
+    if all_hs <= {1, 4, 7, 10} and len(all_hs) == 4:
+        results.append(
+            YogaResult(
+                name="Kamala Yoga (Nabhasa-Akriti)",
+                category="nabhasa",
+                detected=True,
+                tier=2,
+                strength=0.85,
+                planets=PLANET_NAMES_7,
+                houses=list(all_hs),
+                description="All planets spread across all 4 kendras. Kamala (lotus): extreme prominence, purity.",
+                activating_dasha=[],
+            )
+        )
         akriti_detected = True
 
     # Vapi: all in cadent OR all in succedent
     if _confined_to(_CADENT_H) or _confined_to(_SUCCEDENT_H):
         hs_type = "cadent (3/6/9/12)" if _confined_to(_CADENT_H) else "succedent (2/5/8/11)"
-        results.append(YogaResult(
-            name=f"Vapi Yoga (Nabhasa-Akriti, {hs_type})",
-            category="nabhasa", detected=True, tier=3, strength=0.65,
-            planets=PLANET_NAMES_7, houses=list(all_hs),
-            description=f"All planets in {hs_type}. Vapi: hidden wealth, indirect power.",
-            activating_dasha=[],
-        ))
+        results.append(
+            YogaResult(
+                name=f"Vapi Yoga (Nabhasa-Akriti, {hs_type})",
+                category="nabhasa",
+                detected=True,
+                tier=3,
+                strength=0.65,
+                planets=PLANET_NAMES_7,
+                houses=list(all_hs),
+                description=f"All planets in {hs_type}. Vapi: hidden wealth, indirect power.",
+                activating_dasha=[],
+            )
+        )
         akriti_detected = True
 
     # Consecutive 4-house yogas (Yupa/Sara/Shakti/Danda)
-    for start_h, yoga_n in [(1,"Yupa"),(4,"Sara"),(7,"Shakti"),(10,"Danda")]:
+    for start_h, yoga_n in [(1, "Yupa"), (4, "Sara"), (7, "Shakti"), (10, "Danda")]:
         cset = _consecutive_from(start_h, 4)
         if _confined_to(cset):
-            results.append(YogaResult(
-                name=f"{yoga_n} Yoga (Nabhasa-Akriti)",
-                category="nabhasa", detected=True, tier=3, strength=0.60,
-                planets=PLANET_NAMES_7, houses=list(all_hs),
-                description=f"All planets in 4 consecutive houses from H{start_h}. {yoga_n} pattern.",
-                activating_dasha=[],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"{yoga_n} Yoga (Nabhasa-Akriti)",
+                    category="nabhasa",
+                    detected=True,
+                    tier=3,
+                    strength=0.60,
+                    planets=PLANET_NAMES_7,
+                    houses=list(all_hs),
+                    description=f"All planets in 4 consecutive houses from H{start_h}. {yoga_n} pattern.",
+                    activating_dasha=[],
+                )
+            )
             akriti_detected = True
 
     # Consecutive 7-house yogas (Nauka/Koota/Chatra/Chapa)
-    for start_h, yoga_n in [(1,"Nauka"),(4,"Koota"),(7,"Chatra"),(10,"Chapa")]:
+    for start_h, yoga_n in [(1, "Nauka"), (4, "Koota"), (7, "Chatra"), (10, "Chapa")]:
         cset = _consecutive_from(start_h, 7)
         if _confined_to(cset):
-            results.append(YogaResult(
-                name=f"{yoga_n} Yoga (Nabhasa-Akriti)",
-                category="nabhasa", detected=True, tier=3, strength=0.65,
-                planets=PLANET_NAMES_7, houses=list(all_hs),
-                description=f"All planets in 7 consecutive houses from H{start_h}. {yoga_n}: broad life theme.",
-                activating_dasha=[],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"{yoga_n} Yoga (Nabhasa-Akriti)",
+                    category="nabhasa",
+                    detected=True,
+                    tier=3,
+                    strength=0.65,
+                    planets=PLANET_NAMES_7,
+                    houses=list(all_hs),
+                    description=f"All planets in 7 consecutive houses from H{start_h}. {yoga_n}: broad life theme.",
+                    activating_dasha=[],
+                )
+            )
             akriti_detected = True
 
     # Ardha Chandra: 7 contiguous houses from any succedent/cadent start
@@ -1970,59 +2123,83 @@ def _detect_nabhasa_yogas(
         for start_h in list(_SUCCEDENT_H) + list(_CADENT_H):
             cset = _consecutive_from(start_h, 7)
             if _confined_to(cset):
-                results.append(YogaResult(
-                    name="Ardha Chandra Yoga (Nabhasa-Akriti)",
-                    category="nabhasa", detected=True, tier=3, strength=0.62,
-                    planets=PLANET_NAMES_7, houses=list(all_hs),
-                    description=f"All planets in 7 consecutive houses from H{start_h}. Half-moon shape; adaptable, artistic.",
-                    activating_dasha=[],
-                ))
+                results.append(
+                    YogaResult(
+                        name="Ardha Chandra Yoga (Nabhasa-Akriti)",
+                        category="nabhasa",
+                        detected=True,
+                        tier=3,
+                        strength=0.62,
+                        planets=PLANET_NAMES_7,
+                        houses=list(all_hs),
+                        description=f"All planets in 7 consecutive houses from H{start_h}. Half-moon shape; adaptable, artistic.",
+                        activating_dasha=[],
+                    )
+                )
                 akriti_detected = True
                 break
 
     # Chakra: all in alternate houses from lagna (1,3,5,7,9,11)
-    if _confined_to({1,3,5,7,9,11}):
-        results.append(YogaResult(
-            name="Chakra Yoga (Nabhasa-Akriti)",
-            category="nabhasa", detected=True, tier=2, strength=0.80,
-            planets=PLANET_NAMES_7, houses=list(all_hs),
-            description="All planets in alternate signs from lagna (1/3/5/7/9/11). Chakra: imperial power.",
-            activating_dasha=[],
-        ))
+    if _confined_to({1, 3, 5, 7, 9, 11}):
+        results.append(
+            YogaResult(
+                name="Chakra Yoga (Nabhasa-Akriti)",
+                category="nabhasa",
+                detected=True,
+                tier=2,
+                strength=0.80,
+                planets=PLANET_NAMES_7,
+                houses=list(all_hs),
+                description="All planets in alternate signs from lagna (1/3/5/7/9/11). Chakra: imperial power.",
+                activating_dasha=[],
+            )
+        )
         akriti_detected = True
 
     # Samudra: all in alternate houses from 2nd (2,4,6,8,10,12)
-    if _confined_to({2,4,6,8,10,12}):
-        results.append(YogaResult(
-            name="Samudra Yoga (Nabhasa-Akriti)",
-            category="nabhasa", detected=True, tier=2, strength=0.78,
-            planets=PLANET_NAMES_7, houses=list(all_hs),
-            description="All planets in alternate signs from 2nd (2/4/6/8/10/12). Samudra: oceanic wealth.",
-            activating_dasha=[],
-        ))
+    if _confined_to({2, 4, 6, 8, 10, 12}):
+        results.append(
+            YogaResult(
+                name="Samudra Yoga (Nabhasa-Akriti)",
+                category="nabhasa",
+                detected=True,
+                tier=2,
+                strength=0.78,
+                planets=PLANET_NAMES_7,
+                houses=list(all_hs),
+                description="All planets in alternate signs from 2nd (2/4/6/8/10/12). Samudra: oceanic wealth.",
+                activating_dasha=[],
+            )
+        )
         akriti_detected = True
 
     # ── CLASS 4: SANKHYA YOGAS (count-based, skip if Akriti found) ───────
     if not akriti_detected:
         n_signs = len(signs_occupied)
         sankhya_map = {
-            1: ("Gola Yoga",  "destitution, social isolation"),
-            2: ("Yuga Yoga",  "heresy, poverty, unusual world-view"),
+            1: ("Gola Yoga", "destitution, social isolation"),
+            2: ("Yuga Yoga", "heresy, poverty, unusual world-view"),
             3: ("Soola Yoga", "sharp violent nature, surgical skill"),
-            4: ("Kedara Yoga","agricultural wealth, truthfulness"),
+            4: ("Kedara Yoga", "agricultural wealth, truthfulness"),
             5: ("Paasa Yoga", "large family, wealth entanglement"),
-            6: ("Daamini Yoga","charitable, helpful, many assets"),
+            6: ("Daamini Yoga", "charitable, helpful, many assets"),
             7: ("Veena Yoga", "cultured, musical, harmonious life"),
         }
         if n_signs in sankhya_map:
             name, desc = sankhya_map[n_signs]
-            results.append(YogaResult(
-                name=f"{name} (Nabhasa-Sankhya)",
-                category="nabhasa", detected=True, tier=4, strength=0.55,
-                planets=PLANET_NAMES_7, houses=list(houses_occupied),
-                description=f"{n_signs} signs occupied by all 7 planets. {name}: {desc}.",
-                activating_dasha=[],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"{name} (Nabhasa-Sankhya)",
+                    category="nabhasa",
+                    detected=True,
+                    tier=4,
+                    strength=0.55,
+                    planets=PLANET_NAMES_7,
+                    houses=list(houses_occupied),
+                    description=f"{n_signs} signs occupied by all 7 planets. {name}: {desc}.",
+                    activating_dasha=[],
+                )
+            )
 
     return results
 
@@ -2032,8 +2209,9 @@ def _detect_nabhasa_yogas(
 # Source: Research file Sections 1-5
 # ═══════════════════════════════════════════════════════════════════
 
+
 def compute_panchamahapurusha_raja_symbiosis(
-        yogas: List[YogaResult],
+    yogas: List[YogaResult],
 ) -> List[Dict]:
     """
     When a Panchamahapurusha yoga geographically intersects with a Raja Yoga
@@ -2043,7 +2221,7 @@ def compute_panchamahapurusha_raja_symbiosis(
     Returns list of symbiosis records.
     """
     pancha = [y for y in yogas if y.category == "pancha_mahapurusha" and y.detected]
-    raja   = [y for y in yogas if y.category == "raj" and y.detected]
+    raja = [y for y in yogas if y.category == "raj" and y.detected]
     symbiosis_records = []
 
     for py in pancha:
@@ -2058,12 +2236,14 @@ def compute_panchamahapurusha_raja_symbiosis(
                     f" [+Pancha Mahapurusha ({py.name}) symbiosis via {shared}: "
                     f"strength {old_s:.2f}→{ry.strength:.2f}, indestructible foundation]"
                 )
-                symbiosis_records.append({
-                    "pancha": py.name,
-                    "raja":   ry.name,
-                    "shared_planets": list(shared),
-                    "boost_applied": round(ry.strength - old_s, 3),
-                })
+                symbiosis_records.append(
+                    {
+                        "pancha": py.name,
+                        "raja": ry.name,
+                        "shared_planets": list(shared),
+                        "boost_applied": round(ry.strength - old_s, 3),
+                    }
+                )
 
     # ── Inverse Rule: Raja yogas WITHOUT PMP grounding are fragile ──────
     # Classical: PMP provides character grit/foundation; without it, Raja
@@ -2089,10 +2269,10 @@ def compute_panchamahapurusha_raja_symbiosis(
 
 
 def compute_dhana_stacking_tier(
-        yogas: List[YogaResult],
-        planet_houses: Dict[str, int],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    yogas: List[YogaResult],
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> Dict:
     """
     Evaluate Dhana Yoga stacking thresholds and Saturn 2nd-house ceiling.
@@ -2104,35 +2284,36 @@ def compute_dhana_stacking_tier(
       3+: 3+ concurrent Dhana Yogas + high Jupiter/Sun dignity → transcendent wealth
     Saturn 2nd ceiling: hard cap regardless of stacking density.
     """
-    dhana_yogas  = [y for y in yogas if y.category == "dhana" and y.detected]
-    n_dhana      = len(dhana_yogas)
+    dhana_yogas = [y for y in yogas if y.category == "dhana" and y.detected]
+    n_dhana = len(dhana_yogas)
 
-    l2   = house_lords.get(2, "")
-    l11  = house_lords.get(11, "")
-    l5   = house_lords.get(5, "")
-    l9   = house_lords.get(9, "")
-    l1   = house_lords.get(1, "")
+    l2 = house_lords.get(2, "")
+    l11 = house_lords.get(11, "")
+    l5 = house_lords.get(5, "")
+    l9 = house_lords.get(9, "")
+    l1 = house_lords.get(1, "")
 
-    h2_lord  = planet_houses.get(l2, 0)  if l2  else 0
+    h2_lord = planet_houses.get(l2, 0) if l2 else 0
     h11_lord = planet_houses.get(l11, 0) if l11 else 0
 
     # Parivartana between 2L and 11L
     parivartana_2_11 = (h2_lord == 11 and h11_lord == 2) if (l2 and l11) else False
 
     # 5L or 9L connected to 2L-11L axis
-    l5_h   = planet_houses.get(l5, 0) if l5 else 0
-    l9_h   = planet_houses.get(l9, 0) if l9 else 0
+    l5_h = planet_houses.get(l5, 0) if l5 else 0
+    l9_h = planet_houses.get(l9, 0) if l9 else 0
     axis_houses = {h2_lord, h11_lord}
-    l5_in_axis  = l5_h in axis_houses or l5_h in (2, 11)
-    l9_in_axis  = l9_h in axis_houses or l9_h in (2, 11)
+    l5_in_axis = l5_h in axis_houses or l5_h in (2, 11)
+    l9_in_axis = l9_h in axis_houses or l9_h in (2, 11)
     dharma_integrated = l5_in_axis or l9_in_axis
 
     # Lagna lord strength
     l1_str = shadbala_ratios.get(l1, 0.0) if l1 else 0.0
 
     # Determine tier
-    if n_dhana >= 3 and (shadbala_ratios.get("JUPITER", 0.5) >= 0.8
-                          or shadbala_ratios.get("SUN", 0.5) >= 0.8):
+    if n_dhana >= 3 and (
+        shadbala_ratios.get("JUPITER", 0.5) >= 0.8 or shadbala_ratios.get("SUN", 0.5) >= 0.8
+    ):
         tier = "transcendent"  # multi-millionaire/billionaire potential
     elif parivartana_2_11 and l1_str >= 0.9:
         tier = "extreme"
@@ -2145,7 +2326,7 @@ def compute_dhana_stacking_tier(
 
     # Saturn ceiling check
     saturn_h = planet_houses.get("SATURN", 0)
-    saturn_in_2nd = (saturn_h == 2)
+    saturn_in_2nd = saturn_h == 2
     saturn_aspects_2nd_lord = False
     if l2:
         sat_asp = abs(saturn_h - h2_lord)
@@ -2179,8 +2360,13 @@ def compute_dhana_stacking_tier(
 # ─── Yoga Hierarchy Tier Assignment ──────────────────────────────────────────
 
 _TIER_1_TYPES = {"pancha_mahapurusha"}  # innate capacity/stamina
-_TIER_2_NAMES = {"Raj Yoga", "Neechabhanga Raja Yoga", "Dharma-Karma Adhipati",
-                 "Adhi Yoga", "Viparita Raja Yoga"}
+_TIER_2_NAMES = {
+    "Raj Yoga",
+    "Neechabhanga Raja Yoga",
+    "Dharma-Karma Adhipati",
+    "Adhi Yoga",
+    "Viparita Raja Yoga",
+}
 _TIER_3_TYPES = {"dhana"}  # financial accumulation
 _TIER_4_TYPES = {"simple", "challenging", "moksha", "special"}  # skill/flavor
 
@@ -2199,13 +2385,13 @@ def _assign_tier(yoga: YogaResult) -> int:
 # ─── Proxy Activator Scoring ──────────────────────────────────────────────────
 
 _NATURAL_FRIENDS: Dict[str, Set[str]] = {
-    "SUN":     {"MOON", "MARS", "JUPITER"},
-    "MOON":    {"SUN", "MERCURY"},
-    "MARS":    {"SUN", "MOON", "JUPITER"},
+    "SUN": {"MOON", "MARS", "JUPITER"},
+    "MOON": {"SUN", "MERCURY"},
+    "MARS": {"SUN", "MOON", "JUPITER"},
     "MERCURY": {"SUN", "VENUS"},
     "JUPITER": {"SUN", "MOON", "MARS"},
-    "VENUS":   {"MERCURY", "SATURN"},
-    "SATURN":  {"MERCURY", "VENUS"},
+    "VENUS": {"MERCURY", "SATURN"},
+    "SATURN": {"MERCURY", "VENUS"},
 }
 
 
@@ -2260,6 +2446,7 @@ def score_yoga_activation_dasha(
 
 # ─── Yoga Compounding ─────────────────────────────────────────────────────────
 
+
 def compute_yoga_compounding(
     yogas: List[YogaResult],
 ) -> Dict[str, object]:
@@ -2302,7 +2489,7 @@ def compute_yoga_compounding(
 
     def _connected_component(start_yoga: YogaResult) -> List[YogaResult]:
         cluster = []
-        stack   = [start_yoga]
+        stack = [start_yoga]
         while stack:
             curr = stack.pop()
             if curr.name in visited:
@@ -2312,8 +2499,9 @@ def compute_yoga_compounding(
             # Find all yogas sharing a planet with curr
             for p in curr.planets:
                 for ny_name in planet_to_yogas.get(p, []):
-                    match = next((y for y in yogas if y.name == ny_name
-                                  and ny_name not in visited), None)
+                    match = next(
+                        (y for y in yogas if y.name == ny_name and ny_name not in visited), None
+                    )
                     if match:
                         stack.append(match)
         return cluster
@@ -2330,25 +2518,29 @@ def compute_yoga_compounding(
                 # Use geometric-mean escalation: compound^(1/N) * N_bonus_factor
                 n = len(cluster)
                 compounded = (compound ** (1.0 / n)) * min(1.0, 1.0 + 0.15 * (n - 1))
-                networks.append({
-                    "yogas": [y.name for y in cluster],
-                    "shared_planets": [
-                        p for p in planet_to_yogas
-                        if len(planet_to_yogas[p]) >= 2 and
-                        any(p in y.planets for y in cluster)
-                    ],
-                    "individual_strengths": [round(y.strength, 3) for y in cluster],
-                    "compounded_strength": round(min(1.0, compounded), 3),
-                    "tiers": sorted({y.tier for y in cluster}),
-                })
+                networks.append(
+                    {
+                        "yogas": [y.name for y in cluster],
+                        "shared_planets": [
+                            p
+                            for p in planet_to_yogas
+                            if len(planet_to_yogas[p]) >= 2 and any(p in y.planets for y in cluster)
+                        ],
+                        "individual_strengths": [round(y.strength, 3) for y in cluster],
+                        "compounded_strength": round(min(1.0, compounded), 3),
+                        "tiers": sorted({y.tier for y in cluster}),
+                    }
+                )
             else:
-                networks.append({
-                    "yogas": [cluster[0].name] if cluster else [],
-                    "shared_planets": [],
-                    "individual_strengths": [round(cluster[0].strength, 3)] if cluster else [],
-                    "compounded_strength": round(cluster[0].strength, 3) if cluster else 0.0,
-                    "tiers": [cluster[0].tier] if cluster else [],
-                })
+                networks.append(
+                    {
+                        "yogas": [cluster[0].name] if cluster else [],
+                        "shared_planets": [],
+                        "individual_strengths": [round(cluster[0].strength, 3)] if cluster else [],
+                        "compounded_strength": round(cluster[0].strength, 3) if cluster else 0.0,
+                        "tiers": [cluster[0].tier] if cluster else [],
+                    }
+                )
 
     # Overall compounded strength: weighted by tier
     tier_weights = {1: 1.5, 2: 1.3, 3: 1.1, 4: 1.0}
@@ -2372,13 +2564,14 @@ def compute_yoga_compounding(
 # SECTION H: PHASE 1D — SAMBANDHA, GRADING, DARIDRA, ARISTHA, PRAVRAJYA
 # ═══════════════════════════════════════════════════════════════════
 
+
 def has_sambandha(
-        planet_a: str,
-        planet_b: str,
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        house_lords: Dict[int, str],
-        asp_map: Dict = None,
+    planet_a: str,
+    planet_b: str,
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    house_lords: Dict[int, str],
+    asp_map: Dict = None,
 ) -> bool:
     """
     Returns True if planet_a and planet_b have a Sambandha (relationship):
@@ -2419,12 +2612,12 @@ def has_sambandha(
 
 
 def grade_yoga(
-        yoga_planets: List[str],
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
-        asp_map: Dict = None,
-        malefic_set: Optional[Set[str]] = None,
+    yoga_planets: List[str],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
+    asp_map: Dict = None,
+    malefic_set: Optional[Set[str]] = None,
 ) -> Dict:
     """
     Universal yoga grading: returns {grade: str, score: float}.
@@ -2444,15 +2637,14 @@ def grade_yoga(
     any_moolatrikona = any(
         MOOLATRIKONA.get(_P.get(p)) is not None
         and sign_of(planet_lons.get(p, 0)) == MOOLATRIKONA.get(_P.get(p)).value
-        for p in yoga_planets if _P.get(p)
+        for p in yoga_planets
+        if _P.get(p)
     )
     all_kendra_trikona = all(
         _is_in_kendra(planet_houses.get(p, 0)) or _is_in_trikona(planet_houses.get(p, 0))
         for p in yoga_planets
     )
-    any_own = any(
-        _is_own_sign(p, sign_of(planet_lons.get(p, 0))) for p in yoga_planets
-    )
+    any_own = any(_is_own_sign(p, sign_of(planet_lons.get(p, 0))) for p in yoga_planets)
     any_dusthana = any(planet_houses.get(p, 0) in {6, 8, 12} for p in yoga_planets)
 
     if (any_exalted or any_moolatrikona) and all_kendra_trikona and not any_combust:
@@ -2465,10 +2657,10 @@ def grade_yoga(
 
 
 def _daridra_yogas(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
 ) -> List[YogaResult]:
     """
     Daridra (poverty) yogas:
@@ -2498,54 +2690,57 @@ def _daridra_yogas(
         if lord in dusthana_lords:
             continue
         s = shadbala_ratios.get(lord, 0.5)
-        results.append(YogaResult(
-            name=f"Daridra Yoga (L{house_num} in H{h})",
-            category="daridra",
-            detected=True,
-            strength=1.0 - s,
-            planets=[lord],
-            houses=[h],
-            description=(
-                f"Lord of {tag} placed in {h}th house (dusthana). "
-                "Daridra Yoga: financial strain, losses, obstructions to gains. "
-                "Activated during that lord's dasha."
-            ),
-            activating_dasha=[lord],
-        ))
+        results.append(
+            YogaResult(
+                name=f"Daridra Yoga (L{house_num} in H{h})",
+                category="daridra",
+                detected=True,
+                strength=1.0 - s,
+                planets=[lord],
+                houses=[h],
+                description=(
+                    f"Lord of {tag} placed in {h}th house (dusthana). "
+                    "Daridra Yoga: financial strain, losses, obstructions to gains. "
+                    "Activated during that lord's dasha."
+                ),
+                activating_dasha=[lord],
+            )
+        )
 
     # Kemadruma as Daridra subtype (if Moon is isolated)
     moon_h = planet_houses.get("MOON", 0)
     if moon_h and not _is_in_kendra(moon_h):
-        second_from_moon   = (moon_h % 12) + 1
-        twelfth_from_moon  = (moon_h - 2) % 12 + 1
+        second_from_moon = (moon_h % 12) + 1
+        twelfth_from_moon = (moon_h - 2) % 12 + 1
         surrounding = {moon_h, second_from_moon, twelfth_from_moon}
         nearby = [
-            p for p in PLANET_NAMES_7
-            if p != "MOON" and planet_houses.get(p, 0) in surrounding
+            p for p in PLANET_NAMES_7 if p != "MOON" and planet_houses.get(p, 0) in surrounding
         ]
         if not nearby:
-            results.append(YogaResult(
-                name="Kemadruma Daridra Yoga",
-                category="daridra",
-                detected=True,
-                strength=1.0 - shadbala_ratios.get("MOON", 0.5),
-                planets=["MOON"],
-                houses=[moon_h],
-                description=(
-                    "Moon isolated with no planets in 2nd/12th from itself. "
-                    "Kemadruma: emotional and financial hardship; lack of support."
-                ),
-                activating_dasha=["MOON"],
-            ))
+            results.append(
+                YogaResult(
+                    name="Kemadruma Daridra Yoga",
+                    category="daridra",
+                    detected=True,
+                    strength=1.0 - shadbala_ratios.get("MOON", 0.5),
+                    planets=["MOON"],
+                    houses=[moon_h],
+                    description=(
+                        "Moon isolated with no planets in 2nd/12th from itself. "
+                        "Kemadruma: emotional and financial hardship; lack of support."
+                    ),
+                    activating_dasha=["MOON"],
+                )
+            )
     return results
 
 
 def _aristha_yogas(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
-        lagna_sign: int = 0,
-        asp_map: Dict = None,
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
+    lagna_sign: int = 0,
+    asp_map: Dict = None,
 ) -> List[YogaResult]:
     """
     Aristha (health adversity) yogas:
@@ -2577,73 +2772,81 @@ def _aristha_yogas(
     # Case (a): Moon in dusthana + malefic aspect
     if moon_h in dusthana:
         malefic_asp = (
-            ("MARS", "MOON") in asp_map or ("MOON", "MARS") in asp_map or
-            ("SATURN", "MOON") in asp_map or ("MOON", "SATURN") in asp_map
+            ("MARS", "MOON") in asp_map
+            or ("MOON", "MARS") in asp_map
+            or ("SATURN", "MOON") in asp_map
+            or ("MOON", "SATURN") in asp_map
         )
         if malefic_asp:
-            results.append(YogaResult(
-                name="Balarishta Yoga (Moon in dusthana + malefic aspect)",
-                category="aristha",
-                detected=True,
-                strength=0.8,
-                planets=["MOON"],
-                houses=[moon_h],
-                description=(
-                    f"Moon in {moon_h}th (dusthana) aspected by Mars/Saturn. "
-                    "Balarishta: health challenges especially in early life."
-                ),
-                cancellation_reason=bhanga_reason or "",
-                activating_dasha=["MOON"],
-            ))
+            results.append(
+                YogaResult(
+                    name="Balarishta Yoga (Moon in dusthana + malefic aspect)",
+                    category="aristha",
+                    detected=True,
+                    strength=0.8,
+                    planets=["MOON"],
+                    houses=[moon_h],
+                    description=(
+                        f"Moon in {moon_h}th (dusthana) aspected by Mars/Saturn. "
+                        "Balarishta: health challenges especially in early life."
+                    ),
+                    cancellation_reason=bhanga_reason or "",
+                    activating_dasha=["MOON"],
+                )
+            )
 
     # Case (b): Moon conjunct Rahu or Ketu
     rahu_h = planet_houses.get("RAHU", planet_houses.get("NORTHNODE", 0))
     ketu_h = planet_houses.get("KETU", planet_houses.get("SOUTHNODE", 0))
     if moon_h and (moon_h == rahu_h or moon_h == ketu_h):
         node_name = "RAHU" if moon_h == rahu_h else "KETU"
-        results.append(YogaResult(
-            name=f"Balarishta Yoga (Moon conjunct {node_name})",
-            category="aristha",
-            detected=True,
-            strength=0.7,
-            planets=["MOON", node_name],
-            houses=[moon_h],
-            description=(
-                f"Moon conjunct {node_name} in H{moon_h}. "
-                "Node conjunction afflicts Moon: health, emotional instability."
-            ),
-            cancellation_reason=bhanga_reason or "",
-            activating_dasha=["MOON"],
-        ))
+        results.append(
+            YogaResult(
+                name=f"Balarishta Yoga (Moon conjunct {node_name})",
+                category="aristha",
+                detected=True,
+                strength=0.7,
+                planets=["MOON", node_name],
+                houses=[moon_h],
+                description=(
+                    f"Moon conjunct {node_name} in H{moon_h}. "
+                    "Node conjunction afflicts Moon: health, emotional instability."
+                ),
+                cancellation_reason=bhanga_reason or "",
+                activating_dasha=["MOON"],
+            )
+        )
 
     # Case (c): Sun + Moon both conjunct a node (same house)
     sun_h = planet_houses.get("SUN", 0)
     if sun_h and moon_h and sun_h == moon_h:
         if sun_h == rahu_h or sun_h == ketu_h:
             node_name = "RAHU" if sun_h == rahu_h else "KETU"
-            results.append(YogaResult(
-                name=f"Chandraditya-Grahan Aristha (Luminaries + {node_name})",
-                category="aristha",
-                detected=True,
-                strength=0.9,
-                planets=["SUN", "MOON", node_name],
-                houses=[sun_h],
-                description=(
-                    f"Sun and Moon both conjunct {node_name} in H{sun_h}. "
-                    "Severe eclipse-type affliction; vitality and mind challenged."
-                ),
-                cancellation_reason=bhanga_reason or "",
-                activating_dasha=["SUN", "MOON"],
-            ))
+            results.append(
+                YogaResult(
+                    name=f"Chandraditya-Grahan Aristha (Luminaries + {node_name})",
+                    category="aristha",
+                    detected=True,
+                    strength=0.9,
+                    planets=["SUN", "MOON", node_name],
+                    houses=[sun_h],
+                    description=(
+                        f"Sun and Moon both conjunct {node_name} in H{sun_h}. "
+                        "Severe eclipse-type affliction; vitality and mind challenged."
+                    ),
+                    cancellation_reason=bhanga_reason or "",
+                    activating_dasha=["SUN", "MOON"],
+                )
+            )
     return results
 
 
 def _pravrajya_yogas(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        house_lords: Dict[int, str],
-        shadbala_ratios: Dict[str, float],
-        asp_map: Dict = None,
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    house_lords: Dict[int, str],
+    shadbala_ratios: Dict[str, float],
+    asp_map: Dict = None,
 ) -> List[YogaResult]:
     """
     Pravrajya (renunciation / spiritual path) yoga:
@@ -2688,29 +2891,27 @@ def _pravrajya_yogas(
         l9 = house_lords.get(9, "")
         if ketu_h == 12:
             jup_asp = ("JUPITER", "KETU") in asp_map or ("KETU", "JUPITER") in asp_map
-            l5_asp  = l5 and (
-                (l5, "KETU") in asp_map or ("KETU", l5) in asp_map
-            )
-            l9_asp  = l9 and (
-                (l9, "KETU") in asp_map or ("KETU", l9) in asp_map
-            )
+            l5_asp = l5 and ((l5, "KETU") in asp_map or ("KETU", l5) in asp_map)
+            l9_asp = l9 and ((l9, "KETU") in asp_map or ("KETU", l9) in asp_map)
             if jup_asp or l5_asp or l9_asp:
                 ketu_bonus = 0.1
         strength = min(1.0, _avg_strength(planets_in_sign, shadbala_ratios) + ketu_bonus)
-        results.append(YogaResult(
-            name=f"Pravrajya Yoga ({flavor})",
-            category="pravrajya",
-            detected=True,
-            strength=strength,
-            planets=planets_in_sign,
-            houses=[planet_houses.get(p, 0) for p in planets_in_sign],
-            description=(
-                f"{len(planets_in_sign)} planets in sign {sign_idx}. "
-                f"Pravrajya Yoga — {flavor}. Indicates renunciation, "
-                "spiritual absorption, or a life devoted to higher purpose."
-            ),
-            activating_dasha=[strongest],
-        ))
+        results.append(
+            YogaResult(
+                name=f"Pravrajya Yoga ({flavor})",
+                category="pravrajya",
+                detected=True,
+                strength=strength,
+                planets=planets_in_sign,
+                houses=[planet_houses.get(p, 0) for p in planets_in_sign],
+                description=(
+                    f"{len(planets_in_sign)} planets in sign {sign_idx}. "
+                    f"Pravrajya Yoga — {flavor}. Indicates renunciation, "
+                    "spiritual absorption, or a life devoted to higher purpose."
+                ),
+                activating_dasha=[strongest],
+            )
+        )
     return results
 
 
@@ -2719,24 +2920,30 @@ def _pravrajya_yogas(
 # ═══════════════════════════════════════════════════════════════════
 
 _YOGA_DOMAIN_MAP: Dict[str, str] = {
-    "raj": "career", "dhana": "finance", "daridra": "finance",
-    "aristha": "health", "nabhasa": "general", "pravrajya": "spiritual",
-    "moksha": "spiritual", "pancha_mahapurusha": "career",
-    "challenging": "general", "graha_yuddha": "general",
+    "raj": "career",
+    "dhana": "finance",
+    "daridra": "finance",
+    "aristha": "health",
+    "nabhasa": "general",
+    "pravrajya": "spiritual",
+    "moksha": "spiritual",
+    "pancha_mahapurusha": "career",
+    "challenging": "general",
+    "graha_yuddha": "general",
 }
 
 
 def compute_all_extended_yogas(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
-        house_lords: Dict[int, str],
-        asp_map: Dict = None,
-        lagna_sign: int = 0,
-        dasha_planet: str = "",
-        antardasha_planet: str = "",
-        retrograde_planets: Set[str] = None,
-        planet_lats: Dict[str, float] = None,
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
+    house_lords: Dict[int, str],
+    asp_map: Dict = None,
+    lagna_sign: int = 0,
+    dasha_planet: str = "",
+    antardasha_planet: str = "",
+    retrograde_planets: Set[str] = None,
+    planet_lats: Dict[str, float] = None,
 ) -> List[Dict]:
     """
     Master yoga computation returning unified list of dicts for Phase 1D.9.
@@ -2753,18 +2960,26 @@ def compute_all_extended_yogas(
 
     # ── Run base detector (all existing yogas) ─────────────────
     base: List[YogaResult] = detect_all_yogas(
-        planet_houses, planet_lons, shadbala_ratios,
-        house_lords, asp_map, lagna_sign=lagna_sign,
-        dasha_planet=dasha_planet, antardasha_planet=antardasha_planet,
-        retrograde_planets=retrograde_planets, planet_lats=planet_lats,
+        planet_houses,
+        planet_lons,
+        shadbala_ratios,
+        house_lords,
+        asp_map,
+        lagna_sign=lagna_sign,
+        dasha_planet=dasha_planet,
+        antardasha_planet=antardasha_planet,
+        retrograde_planets=retrograde_planets,
+        planet_lats=planet_lats,
     )
 
     # ── Run new Phase 1D detectors ─────────────────────────────
-    daridra  = _daridra_yogas(planet_houses, planet_lons, house_lords, shadbala_ratios)
-    aristha  = _aristha_yogas(planet_houses, planet_lons, shadbala_ratios,
-                               lagna_sign=lagna_sign, asp_map=asp_map)
-    pravrajya = _pravrajya_yogas(planet_houses, planet_lons, house_lords,
-                                  shadbala_ratios, asp_map=asp_map)
+    daridra = _daridra_yogas(planet_houses, planet_lons, house_lords, shadbala_ratios)
+    aristha = _aristha_yogas(
+        planet_houses, planet_lons, shadbala_ratios, lagna_sign=lagna_sign, asp_map=asp_map
+    )
+    pravrajya = _pravrajya_yogas(
+        planet_houses, planet_lons, house_lords, shadbala_ratios, asp_map=asp_map
+    )
 
     all_results: List[YogaResult] = base + daridra + aristha + pravrajya
 
@@ -2773,35 +2988,35 @@ def compute_all_extended_yogas(
     for y in all_results:
         if not y.detected:
             continue
-        grading = grade_yoga(
-            y.planets, planet_houses, planet_lons, shadbala_ratios, asp_map
-        )
+        grading = grade_yoga(y.planets, planet_houses, planet_lons, shadbala_ratios, asp_map)
         domain = _YOGA_DOMAIN_MAP.get(y.category, "general")
-        unified.append({
-            "name":         y.name,
-            "type":         y.category,
-            "planets":      y.planets,
-            "grade":        grading["grade"],
-            "score":        grading["score"],
-            "domain":       domain,
-            "active":       not bool(y.cancellation_reason),
-            "cancellation": y.cancellation_reason or None,
-        })
+        unified.append(
+            {
+                "name": y.name,
+                "type": y.category,
+                "planets": y.planets,
+                "grade": grading["grade"],
+                "score": grading["score"],
+                "domain": domain,
+                "active": not bool(y.cancellation_reason),
+                "cancellation": y.cancellation_reason or None,
+            }
+        )
 
     return unified
 
 
 def detect_all_yogas(
-        planet_houses: Dict[str, int],
-        planet_lons: Dict[str, float],
-        shadbala_ratios: Dict[str, float],
-        house_lords: Dict[int, str],
-        asp_map: Dict = None,
-        lagna_sign: int = 0,
-        dasha_planet: str = "",
-        antardasha_planet: str = "",
-        retrograde_planets: Set[str] = None,
-        planet_lats: Dict[str, float] = None,
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    shadbala_ratios: Dict[str, float],
+    house_lords: Dict[int, str],
+    asp_map: Dict = None,
+    lagna_sign: int = 0,
+    dasha_planet: str = "",
+    antardasha_planet: str = "",
+    retrograde_planets: Set[str] = None,
+    planet_lats: Dict[str, float] = None,
 ) -> List[YogaResult]:
     """
     Run all yoga detectors and return list of detected yogas.
@@ -2813,7 +3028,7 @@ def detect_all_yogas(
     retrograde_planets = retrograde_planets or set()
     planet_lats = planet_lats or {}
 
-    moon_h    = _planet_house("MOON", planet_houses)
+    moon_h = _planet_house("MOON", planet_houses)
     moon_sign = sign_of(planet_lons.get("MOON", 0))
 
     all_results: List[YogaResult] = []
@@ -2839,7 +3054,11 @@ def detect_all_yogas(
         all_results.append(sw)
 
     # ── New catalog yogas (Section A) ────────────────────────────
-    all_results.extend(_dharma_karmadhipati_yoga(planet_houses, planet_lons, house_lords, shadbala_ratios, asp_map, lagna_sign=lagna_sign))
+    all_results.extend(
+        _dharma_karmadhipati_yoga(
+            planet_houses, planet_lons, house_lords, shadbala_ratios, asp_map, lagna_sign=lagna_sign
+        )
+    )
     kh = _kahala_yoga(planet_houses, house_lords, shadbala_ratios)
     if kh:
         all_results.append(kh)
@@ -2859,10 +3078,15 @@ def detect_all_yogas(
 
     # ── Multi-result yogas ───────────────────────────────────────
     all_results.extend(_detect_pancha_mahapurusha(planet_houses, planet_lons, shadbala_ratios))
-    all_results.extend(_neechabhanga_raj_yoga(
-        planet_houses, planet_lons, shadbala_ratios,
-        lagna_sign=lagna_sign, moon_sign=moon_sign,
-    ))
+    all_results.extend(
+        _neechabhanga_raj_yoga(
+            planet_houses,
+            planet_lons,
+            shadbala_ratios,
+            lagna_sign=lagna_sign,
+            moon_sign=moon_sign,
+        )
+    )
     all_results.extend(_sunapha_anapha_durudhara(planet_houses, shadbala_ratios))
     all_results.extend(_dhana_yogas(planet_houses, house_lords, shadbala_ratios))
     all_results.extend(_raj_yoga(planet_houses, house_lords, shadbala_ratios))
@@ -2903,8 +3127,12 @@ def detect_all_yogas(
         axis_mult = score_md_ad_relationship(dasha_planet, antardasha_planet, planet_houses)
         for y in detected:
             base_score = score_yoga_activation_dasha(
-                y, dasha_planet, antardasha_planet,
-                shadbala_ratios, planet_houses, asp_map,
+                y,
+                dasha_planet,
+                antardasha_planet,
+                shadbala_ratios,
+                planet_houses,
+                asp_map,
             )
             y.activation_score = round(base_score * axis_mult, 3)
 

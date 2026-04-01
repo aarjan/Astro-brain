@@ -16,21 +16,38 @@ KP Signification chain:
          → sub lord lords house SLS
   Final signification = union of H, L, HS, LS, SS, SLS
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 from vedic_engine.config import (
-    Planet, Sign, VIMSHOTTARI_SEQUENCE, VIMSHOTTARI_YEARS,
-    VIMSHOTTARI_TOTAL, NAKSHATRA_SPAN, SIGN_LORDS,
+    NAKSHATRA_SPAN,
+    SIGN_LORDS,
+    VIMSHOTTARI_SEQUENCE,
+    VIMSHOTTARI_TOTAL,
+    VIMSHOTTARI_YEARS,
     WEEKDAY_LORDS,
+    Planet,
+    Sign,
 )
-from vedic_engine.core.coordinates import (
-    normalize, nakshatra_of, sign_of
-)
+from vedic_engine.core.coordinates import nakshatra_of, normalize, sign_of
 
 PLANET_NAMES = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN", "RAHU", "KETU"]
-SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-              "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+SIGN_NAMES = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+]
 
 _P_IDX = {p.name: i for i, p in enumerate(VIMSHOTTARI_SEQUENCE)}
 
@@ -94,10 +111,10 @@ def get_kp_layers(longitude: float) -> Dict[str, str]:
 
 
 def build_kp_significations(
-        planet_houses: Dict[str, int],      # {planet: house_num}
-        kp_layers: Dict[str, Dict[str, str]],  # {planet: {nak_lord, sub_lord...}}
-        house_lords: Dict[int, str],         # {house_num: lord_planet_name}
-        lagna_sign: int,
+    planet_houses: Dict[str, int],  # {planet: house_num}
+    kp_layers: Dict[str, Dict[str, str]],  # {planet: {nak_lord, sub_lord...}}
+    house_lords: Dict[int, str],  # {house_num: lord_planet_name}
+    lagna_sign: int,
 ) -> Dict[str, Dict]:
     """
     Build KP signification table for all planets.
@@ -156,9 +173,9 @@ def build_kp_significations(
 
 
 def build_cusp_significations(
-        cusp_kp_layers: Dict[int, Dict[str, str]],  # {house: {nak_lord, sub_lord}}
-        planet_houses: Dict[str, int],
-        house_lords: Dict[int, str],
+    cusp_kp_layers: Dict[int, Dict[str, str]],  # {house: {nak_lord, sub_lord}}
+    planet_houses: Dict[str, int],
+    house_lords: Dict[int, str],
 ) -> Dict[int, Dict]:
     """
     KP cusp signification: each house cusp's sub-lord decides the event.
@@ -195,9 +212,9 @@ def build_cusp_significations(
 
 
 def compute_ruling_planets(
-        current_dt: datetime,
-        current_moon_longitude: float,
-        lagna_longitude: float,
+    current_dt: datetime,
+    current_moon_longitude: float,
+    lagna_longitude: float,
 ) -> Dict:
     """
     KP Ruling Planets for a given moment (for event timing).
@@ -220,9 +237,7 @@ def compute_ruling_planets(
     lagna_sign_lord = SIGN_LORDS[Sign(sign_of(lagna_longitude))]
     lagna_nak_lord = VIMSHOTTARI_SEQUENCE[nakshatra_of(lagna_longitude) % 9]
 
-    ruling = [
-        day_lord, moon_nak_lord, moon_sign_lord, lagna_sign_lord, lagna_nak_lord
-    ]
+    ruling = [day_lord, moon_nak_lord, moon_sign_lord, lagna_sign_lord, lagna_nak_lord]
 
     return {
         "day_lord": day_lord.name,
@@ -238,32 +253,37 @@ def compute_ruling_planets(
 
 # House arrays for YES/NO query resolution (KP method)
 PRASHNA_HOUSE_ARRAYS: Dict[str, Dict[str, list]] = {
-    "career":         {"yes": [2, 6, 10, 11],  "no": [5, 8, 12]},
-    "marriage":       {"yes": [2, 7, 11],       "no": [1, 6, 10, 12]},
-    "job":            {"yes": [2, 6, 10, 11],   "no": [1, 5, 9, 12]},
-    "promotion":      {"yes": [2, 6, 10, 11],   "no": [1, 5, 9, 12]},
-    "health_recovery":{"yes": [1, 5, 11],       "no": [6, 8, 12]},
-    "financial_gain": {"yes": [2, 6, 10, 11],    "no": [5, 8, 12]},
-    "children":       {"yes": [2, 5, 11],         "no": [1, 4, 10, 12]},
-    "foreign_travel": {"yes": [3, 9, 12],         "no": [2, 8, 11]},
-    "legal_victory":  {"yes": [6, 11],            "no": [7, 12]},
+    "career": {"yes": [2, 6, 10, 11], "no": [5, 8, 12]},
+    "marriage": {"yes": [2, 7, 11], "no": [1, 6, 10, 12]},
+    "job": {"yes": [2, 6, 10, 11], "no": [1, 5, 9, 12]},
+    "promotion": {"yes": [2, 6, 10, 11], "no": [1, 5, 9, 12]},
+    "health_recovery": {"yes": [1, 5, 11], "no": [6, 8, 12]},
+    "financial_gain": {"yes": [2, 6, 10, 11], "no": [5, 8, 12]},
+    "children": {"yes": [2, 5, 11], "no": [1, 4, 10, 12]},
+    "foreign_travel": {"yes": [3, 9, 12], "no": [2, 8, 11]},
+    "legal_victory": {"yes": [6, 11], "no": [7, 12]},
 }
 
 # Primary cusp for each query type
 PRASHNA_PRIMARY_CUSP: Dict[str, int] = {
-    "marriage": 7, "job": 10, "promotion": 10,
-    "health_recovery": 1, "financial_gain": 2,
-    "children": 5, "foreign_travel": 12, "legal_victory": 6,
+    "marriage": 7,
+    "job": 10,
+    "promotion": 10,
+    "health_recovery": 1,
+    "financial_gain": 2,
+    "children": 5,
+    "foreign_travel": 12,
+    "legal_victory": 6,
 }
 
 
 def resolve_prashna_query(
-        query_type: str,
-        cusp_kp: Dict[int, Dict],        # from build_cusp_significations
-        kp_sigs: Dict[str, Dict],        # from build_kp_significations
-        ruling_planets: Dict,            # from compute_ruling_planets
-        moon_nak_lord: str = "",
-        lagna_cusp_sublord: str = "",
+    query_type: str,
+    cusp_kp: Dict[int, Dict],  # from build_cusp_significations
+    kp_sigs: Dict[str, Dict],  # from build_kp_significations
+    ruling_planets: Dict,  # from compute_ruling_planets
+    moon_nak_lord: str = "",
+    lagna_cusp_sublord: str = "",
 ) -> Dict:
     """
     KP Prashna YES/NO resolution.
@@ -331,10 +351,10 @@ def resolve_prashna_query(
 
 
 def compute_prashna_panchaka(
-        tithi: int,       # 1-30 lunar day
-        nakshatra: int,   # 1-27
-        weekday: int,     # 1=Sun, 2=Mon, ... 7=Sat
-        asc_sign: int,    # 1-12
+    tithi: int,  # 1-30 lunar day
+    nakshatra: int,  # 1-27
+    weekday: int,  # 1=Sun, 2=Mon, ... 7=Sat
+    asc_sign: int,  # 1-12
 ) -> Dict:
     """
     Prashna Panchaka: (Tithi + Nakshatra + Weekday + Asc_Sign) mod 9.
@@ -374,17 +394,20 @@ def compute_prashna_panchaka(
         "panchaka": name,
         "meaning": meaning,
         "timing_flawed": flawed,
-        "verdict": ("TIMING FLAWED — severe operational obstacles" if flawed
-                    else "TIMING AUSPICIOUS — proceed with query"),
+        "verdict": (
+            "TIMING FLAWED — severe operational obstacles"
+            if flawed
+            else "TIMING AUSPICIOUS — proceed with query"
+        ),
     }
 
 
 def analyze_ithasala_yoga(
-        faster_planet_lon: float,
-        slower_planet_lon: float,
-        faster_daily_motion: float,
-        slower_daily_motion: float,
-        orb_degrees: float = 5.0,
+    faster_planet_lon: float,
+    slower_planet_lon: float,
+    faster_daily_motion: float,
+    slower_daily_motion: float,
+    orb_degrees: float = 5.0,
 ) -> Dict:
     """
     Ithasala Yoga: faster planet applying to aspect slower planet.

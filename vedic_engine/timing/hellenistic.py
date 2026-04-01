@@ -21,53 +21,74 @@ References:
   - Hellenistic Time Lord Procedures (Scribd)
   - Zodiacal Releasing: An Ancient Timing Technique (YouTube)
 """
+
 from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
-
 # ─── Constants ────────────────────────────────────────────────────────────────
 
 SIGN_NAMES: List[str] = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Sign-lord strings (0=Aries … 11=Pisces) — Hellenistic 7-planet system
 _SIGN_LORD_NAMES: List[str] = [
-    "MARS", "VENUS", "MERCURY", "MOON", "SUN", "MERCURY",
-    "VENUS", "MARS", "JUPITER", "SATURN", "SATURN", "JUPITER",
+    "MARS",
+    "VENUS",
+    "MERCURY",
+    "MOON",
+    "SUN",
+    "MERCURY",
+    "VENUS",
+    "MARS",
+    "JUPITER",
+    "SATURN",
+    "SATURN",
+    "JUPITER",
 ]
 
 # Zodiacal Releasing sign periods (years), keyed by sign lord
 # Moon=25, Sun=19, Mercury=20, Venus=8, Mars=15, Jupiter=12, Saturn=30
 # Source: Vettius Valens — Anthologies (2nd century CE)
 _ZR_PERIODS: List[int] = [
-    15,   # 0 Aries    (Mars)
-    8,    # 1 Taurus   (Venus)
-    20,   # 2 Gemini   (Mercury)
-    25,   # 3 Cancer   (Moon)
-    19,   # 4 Leo      (Sun)
-    20,   # 5 Virgo    (Mercury)
-    8,    # 6 Libra    (Venus)
-    15,   # 7 Scorpio  (Mars)
-    12,   # 8 Sagittarius (Jupiter)
-    30,   # 9 Capricorn   (Saturn)
-    30,   # 10 Aquarius  (Saturn)
-    12,   # 11 Pisces    (Jupiter)
+    15,  # 0 Aries    (Mars)
+    8,  # 1 Taurus   (Venus)
+    20,  # 2 Gemini   (Mercury)
+    25,  # 3 Cancer   (Moon)
+    19,  # 4 Leo      (Sun)
+    20,  # 5 Virgo    (Mercury)
+    8,  # 6 Libra    (Venus)
+    15,  # 7 Scorpio  (Mars)
+    12,  # 8 Sagittarius (Jupiter)
+    30,  # 9 Capricorn   (Saturn)
+    30,  # 10 Aquarius  (Saturn)
+    12,  # 11 Pisces    (Jupiter)
 ]
 
 # Angular signs by index (0=Aries, 3=Cancer, 6=Libra, 9=Capricorn)
 _ANGULAR_SIGNS = {0, 3, 6, 9}
 
 # Day-sect planets (Sun above horizon)
-_DAY_SECT    = {"SUN", "JUPITER", "SATURN"}
+_DAY_SECT = {"SUN", "JUPITER", "SATURN"}
 # Night-sect planets (Moon above horizon, i.e. nocturnal chart)
-_NIGHT_SECT  = {"MOON", "VENUS", "MARS"}
+_NIGHT_SECT = {"MOON", "VENUS", "MARS"}
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
+
 
 def _normalize(lon: float) -> float:
     """Normalize longitude to [0, 360)."""
@@ -85,6 +106,7 @@ def _zr_period_days(sign_idx: int) -> float:
 
 
 # ─── 1. Annual Profections ────────────────────────────────────────────────────
+
 
 def compute_annual_profection(
     natal_asc_sign_idx: int,
@@ -114,20 +136,21 @@ def compute_annual_profection(
     """
     if age_years < 0:
         age_years = 0
-    profection_shift   = age_years % 12
-    active_sign        = (natal_asc_sign_idx + profection_shift) % 12
-    profection_house   = profection_shift + 1   # 1-indexed
+    profection_shift = age_years % 12
+    active_sign = (natal_asc_sign_idx + profection_shift) % 12
+    profection_house = profection_shift + 1  # 1-indexed
 
     return {
-        "profection_house":  profection_house,
-        "active_sign":       active_sign,
-        "active_sign_name":  SIGN_NAMES[active_sign],
-        "time_lord":         _SIGN_LORD_NAMES[active_sign],
-        "age":               age_years,
+        "profection_house": profection_house,
+        "active_sign": active_sign,
+        "active_sign_name": SIGN_NAMES[active_sign],
+        "time_lord": _SIGN_LORD_NAMES[active_sign],
+        "age": age_years,
     }
 
 
 # ─── 2. Hellenistic Sect (Haeresis) ──────────────────────────────────────────
+
 
 def compute_hellenistic_sect(is_daytime: bool) -> Dict[str, Any]:
     """
@@ -155,35 +178,36 @@ def compute_hellenistic_sect(is_daytime: bool) -> Dict[str, Any]:
         }
     """
     if is_daytime:
-        chart_sect    = "day"
-        sect_light    = "SUN"
-        sect_benefics = ["SUN", "JUPITER"]   # Full in-sect benefics
-        sect_malefics = ["SATURN"]            # Malefic activated constructively
-        out_of_sect   = ["MOON", "VENUS", "MARS"]
-        mercury_sect  = "day"
+        chart_sect = "day"
+        sect_light = "SUN"
+        sect_benefics = ["SUN", "JUPITER"]  # Full in-sect benefics
+        sect_malefics = ["SATURN"]  # Malefic activated constructively
+        out_of_sect = ["MOON", "VENUS", "MARS"]
+        mercury_sect = "day"
     else:
-        chart_sect    = "night"
-        sect_light    = "MOON"
-        sect_benefics = ["MOON", "VENUS"]    # Full in-sect benefics
-        sect_malefics = ["MARS"]              # Malefic activated constructively
-        out_of_sect   = ["SUN", "JUPITER", "SATURN"]
-        mercury_sect  = "night"
+        chart_sect = "night"
+        sect_light = "MOON"
+        sect_benefics = ["MOON", "VENUS"]  # Full in-sect benefics
+        sect_malefics = ["MARS"]  # Malefic activated constructively
+        out_of_sect = ["SUN", "JUPITER", "SATURN"]
+        mercury_sect = "night"
 
     # Include Mercury in the in-sect group (Hermaphrodite — joins chart sect)
     all_in_sect = sect_benefics + sect_malefics + ["MERCURY"]
 
     return {
-        "chart_sect":    chart_sect,
-        "sect_light":    sect_light,
+        "chart_sect": chart_sect,
+        "sect_light": sect_light,
         "sect_benefics": sect_benefics,
         "sect_malefics": sect_malefics,
-        "all_in_sect":   all_in_sect,
-        "out_of_sect":   out_of_sect,
-        "mercury_sect":  mercury_sect,
+        "all_in_sect": all_in_sect,
+        "out_of_sect": out_of_sect,
+        "mercury_sect": mercury_sect,
     }
 
 
 # ─── 3. Lots of Fortune and Spirit ───────────────────────────────────────────
+
 
 def compute_lot_of_fortune(
     asc_lon: float,
@@ -237,11 +261,12 @@ def compute_lot_of_spirit(
 
 # ─── 4. Zodiacal Releasing (ZR) ──────────────────────────────────────────────
 
+
 def compute_zodiacal_releasing(
     lot_longitude: float,
-    birth_date:    date,
-    target_date:   date,
-    lot_name:      str = "spirit",
+    birth_date: date,
+    target_date: date,
+    lot_name: str = "spirit",
 ) -> Dict[str, Any]:
     """
     Compute the Zodiacal Releasing time-lord at a target date.
@@ -284,9 +309,9 @@ def compute_zodiacal_releasing(
     """
     lot_sign = _sign_of(lot_longitude)
     out: Dict[str, Any] = {
-        "lot_name":      lot_name,
+        "lot_name": lot_name,
         "lot_longitude": round(lot_longitude, 4),
-        "lot_sign":      lot_sign,
+        "lot_sign": lot_sign,
         "lot_sign_name": SIGN_NAMES[lot_sign],
         "current_period": {},
         "error": None,
@@ -308,17 +333,17 @@ def compute_zodiacal_releasing(
             period_days = _zr_period_days(current_sign)
             if remaining_days < period_days:
                 # We are in this sign's period
-                years_elapsed    = remaining_days / 365.25
-                years_remaining  = (period_days - remaining_days) / 365.25
+                years_elapsed = remaining_days / 365.25
+                years_remaining = (period_days - remaining_days) / 365.25
                 out["current_period"] = {
-                    "sign":            current_sign,
-                    "sign_name":       SIGN_NAMES[current_sign],
-                    "period_lord":     _SIGN_LORD_NAMES[current_sign],
-                    "period_years":    _ZR_PERIODS[current_sign],
-                    "years_elapsed":   round(years_elapsed, 3),
+                    "sign": current_sign,
+                    "sign_name": SIGN_NAMES[current_sign],
+                    "period_lord": _SIGN_LORD_NAMES[current_sign],
+                    "period_years": _ZR_PERIODS[current_sign],
+                    "years_elapsed": round(years_elapsed, 3),
                     "years_remaining": round(years_remaining, 3),
-                    "is_angular":      current_sign in _ANGULAR_SIGNS,
-                    "days_elapsed":    int(remaining_days),
+                    "is_angular": current_sign in _ANGULAR_SIGNS,
+                    "days_elapsed": int(remaining_days),
                 }
                 break
             remaining_days -= period_days
@@ -331,6 +356,7 @@ def compute_zodiacal_releasing(
 
 
 # ─── 5. Midpoints ─────────────────────────────────────────────────────────────
+
 
 def compute_midpoints(
     planet_longitudes: Dict[str, float],
@@ -387,16 +413,17 @@ def compute_midpoints(
 
 # ─── Convenience: compute all Hellenistic signals ─────────────────────────────
 
+
 def compute_all_hellenistic_signals(
-    natal_asc_lon:    float,
-    natal_asc_sign:   int,
-    sun_lon:          float,
-    moon_lon:         float,
+    natal_asc_lon: float,
+    natal_asc_sign: int,
+    sun_lon: float,
+    moon_lon: float,
     planet_longitudes: Dict[str, float],
-    birth_date:       date,
-    target_date:      date,
-    age_years:        int,
-    is_daytime:       bool,
+    birth_date: date,
+    target_date: date,
+    age_years: int,
+    is_daytime: bool,
 ) -> Dict[str, Any]:
     """
     Convenience wrapper — compute all Hellenistic signals in one call.

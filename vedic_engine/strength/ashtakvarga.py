@@ -6,31 +6,55 @@ Trikona Shodhana, Ekadhipatya Shodhana, and Pinda Sadhana.
 All rules from deep-research-report.md + BPHS offset tables in config.py.
 Checksum invariant: SAV total must equal 337.
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 from vedic_engine.config import (
-    Planet, Sign, ASHTAKVARGA_RULES, ASHTAKVARGA_TOTALS,
-    SARVASHTAKVARGA_TOTAL, TRIKONA_GROUPS,
-    RASHI_MULTIPLIERS, GRAHA_MULTIPLIERS,
-    OWN_SIGNS, SIGN_LORDS,
+    ASHTAKVARGA_RULES,
+    ASHTAKVARGA_TOTALS,
+    GRAHA_MULTIPLIERS,
+    OWN_SIGNS,
+    RASHI_MULTIPLIERS,
+    SARVASHTAKVARGA_TOTAL,
+    SIGN_LORDS,
+    TRIKONA_GROUPS,
+    Planet,
+    Sign,
 )
 
 PLANET_NAMES_7 = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN"]
-SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-              "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+SIGN_NAMES = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+]
 
 _P = {
-    "SUN": Planet.SUN, "MOON": Planet.MOON, "MARS": Planet.MARS,
-    "MERCURY": Planet.MERCURY, "JUPITER": Planet.JUPITER,
-    "VENUS": Planet.VENUS, "SATURN": Planet.SATURN,
+    "SUN": Planet.SUN,
+    "MOON": Planet.MOON,
+    "MARS": Planet.MARS,
+    "MERCURY": Planet.MERCURY,
+    "JUPITER": Planet.JUPITER,
+    "VENUS": Planet.VENUS,
+    "SATURN": Planet.SATURN,
 }
 
 
 def compute_bhinna_ashtakvarga(
-        recipient: str,
-        planet_signs: Dict[str, int],   # planet_name → sign_index (0-11)
-        lagna_sign: int,
+    recipient: str,
+    planet_signs: Dict[str, int],  # planet_name → sign_index (0-11)
+    lagna_sign: int,
 ) -> List[int]:
     """
     Compute Bhinna Ashtakvarga for one recipient planet.
@@ -59,7 +83,7 @@ def compute_bhinna_ashtakvarga(
             bindus[target_sign] += 1
 
     # Lagna (ASC) donor
-    lagna_offsets = rules.get('ASC', [])
+    lagna_offsets = rules.get("ASC", [])
     for offset in lagna_offsets:
         target_sign = (lagna_sign + offset - 1) % 12
         bindus[target_sign] += 1
@@ -68,8 +92,8 @@ def compute_bhinna_ashtakvarga(
 
 
 def compute_all_bhinna(
-        planet_signs: Dict[str, int],  # {planet: sign_index}
-        lagna_sign: int,
+    planet_signs: Dict[str, int],  # {planet: sign_index}
+    lagna_sign: int,
 ) -> Dict[str, List[int]]:
     """Compute BAV for all 7 classical planets. Returns {planet: [12 bindus]}."""
     result = {}
@@ -130,9 +154,9 @@ def trikona_shodhana(bindus: List[int]) -> List[int]:
 
 
 def ekadhipatya_shodhana(
-        bindus: List[int],
-        recipient_planet: str,
-        planet_signs: Dict[str, int],
+    bindus: List[int],
+    recipient_planet: str,
+    planet_signs: Dict[str, int],
 ) -> List[int]:
     """
     Ekadhipatya (dual-lordship) reduction applied AFTER Trikona Shodhana.
@@ -167,9 +191,9 @@ def ekadhipatya_shodhana(
 
 
 def pinda_sadhana(
-        reduced_bindus: List[int],   # After shodhana reductions
-        planet_name: str,
-        planet_signs: Dict[str, int],  # Which sign each planet is in
+    reduced_bindus: List[int],  # After shodhana reductions
+    planet_name: str,
+    planet_signs: Dict[str, int],  # Which sign each planet is in
 ) -> int:
     """
     Pinda Sadhana: weighted sum of reduced bindus.
@@ -199,8 +223,8 @@ def pinda_sadhana(
 
 
 def compute_full_ashtakvarga(
-        planet_signs: Dict[str, int],  # {planet_name: sign_index}
-        lagna_sign: int,
+    planet_signs: Dict[str, int],  # {planet_name: sign_index}
+    lagna_sign: int,
 ) -> Dict:
     """
     Complete Ashtakvarga computation pipeline:
@@ -245,10 +269,10 @@ def compute_full_ashtakvarga(
 
 
 def transit_av_score(
-        planet: str,
-        transit_sign: int,
-        bhinna: Dict[str, List[int]],
-        sarva: List[int],
+    planet: str,
+    transit_sign: int,
+    bhinna: Dict[str, List[int]],
+    sarva: List[int],
 ) -> Dict:
     """
     Transit evaluation for a planet entering a given sign.
@@ -274,14 +298,19 @@ def transit_av_score(
 
 _RASHI_GUN: List[int] = [7, 10, 8, 4, 10, 5, 7, 8, 9, 5, 11, 12]  # Aries–Pisces
 _GRAHA_GUN: Dict[str, int] = {
-    "SUN": 5, "MOON": 5, "MARS": 8, "MERCURY": 5,
-    "JUPITER": 10, "VENUS": 7, "SATURN": 5,
+    "SUN": 5,
+    "MOON": 5,
+    "MARS": 8,
+    "MERCURY": 5,
+    "JUPITER": 10,
+    "VENUS": 7,
+    "SATURN": 5,
 }
 
 
 def compute_shodhya_pinda(
-        shodhana: Dict[str, List[int]],
-        planet_signs: Dict[str, int],
+    shodhana: Dict[str, List[int]],
+    planet_signs: Dict[str, int],
 ) -> Dict[str, int]:
     """
     Compute Shodhya Pinda for each planet (Phase 1C).
@@ -317,74 +346,74 @@ def compute_shodhya_pinda(
 
 _PAV_TABLES: Dict[str, Dict[str, List[int]]] = {
     "SUN": {
-        "SUN":     [1,2,4,7,8,9,10,11],
-        "MOON":    [3,6,10,11],
-        "MARS":    [1,2,4,7,8,9,10,11],
-        "MERCURY": [3,5,6,9,10,11,12],
-        "JUPITER": [5,6,9,11],
-        "VENUS":   [6,7,12],
-        "SATURN":  [1,2,4,7,8,9,10,11],
-        "ASC":     [3,4,6,10,11,12],
+        "SUN": [1, 2, 4, 7, 8, 9, 10, 11],
+        "MOON": [3, 6, 10, 11],
+        "MARS": [1, 2, 4, 7, 8, 9, 10, 11],
+        "MERCURY": [3, 5, 6, 9, 10, 11, 12],
+        "JUPITER": [5, 6, 9, 11],
+        "VENUS": [6, 7, 12],
+        "SATURN": [1, 2, 4, 7, 8, 9, 10, 11],
+        "ASC": [3, 4, 6, 10, 11, 12],
     },
     "MOON": {
-        "SUN":     [3,6,7,8,10,11],
-        "MOON":    [1,3,6,7,10,11],
-        "MARS":    [2,3,5,6,9,10,11],
-        "MERCURY": [1,3,4,5,7,8,10,11],
-        "JUPITER": [1,4,7,8,10,11,12],
-        "VENUS":   [3,4,5,7,9,10,11],
-        "SATURN":  [3,5,6,11],
-        "ASC":     [3,6,10,11],
+        "SUN": [3, 6, 7, 8, 10, 11],
+        "MOON": [1, 3, 6, 7, 10, 11],
+        "MARS": [2, 3, 5, 6, 9, 10, 11],
+        "MERCURY": [1, 3, 4, 5, 7, 8, 10, 11],
+        "JUPITER": [1, 4, 7, 8, 10, 11, 12],
+        "VENUS": [3, 4, 5, 7, 9, 10, 11],
+        "SATURN": [3, 5, 6, 11],
+        "ASC": [3, 6, 10, 11],
     },
     "MARS": {
-        "SUN":     [3,5,6,10,11],
-        "MOON":    [3,6,11],
-        "MARS":    [1,2,4,7,8,10,11],
-        "MERCURY": [3,5,6,11],
-        "JUPITER": [6,10,11,12],
-        "VENUS":   [6,8,11,12],
-        "SATURN":  [1,4,7,8,9,10,11],
-        "ASC":     [1,3,6,10,11],
+        "SUN": [3, 5, 6, 10, 11],
+        "MOON": [3, 6, 11],
+        "MARS": [1, 2, 4, 7, 8, 10, 11],
+        "MERCURY": [3, 5, 6, 11],
+        "JUPITER": [6, 10, 11, 12],
+        "VENUS": [6, 8, 11, 12],
+        "SATURN": [1, 4, 7, 8, 9, 10, 11],
+        "ASC": [1, 3, 6, 10, 11],
     },
     "MERCURY": {
-        "SUN":     [5,6,9,11,12],
-        "MOON":    [2,4,6,8,10,11],
-        "MARS":    [1,2,4,7,8,9,10,11],
-        "MERCURY": [1,3,5,6,9,10,11,12],
-        "JUPITER": [6,8,11,12],
-        "VENUS":   [1,2,3,4,5,8,9,11],
-        "SATURN":  [1,2,4,7,8,9,10,11],
-        "ASC":     [1,2,4,6,8,10,11],
+        "SUN": [5, 6, 9, 11, 12],
+        "MOON": [2, 4, 6, 8, 10, 11],
+        "MARS": [1, 2, 4, 7, 8, 9, 10, 11],
+        "MERCURY": [1, 3, 5, 6, 9, 10, 11, 12],
+        "JUPITER": [6, 8, 11, 12],
+        "VENUS": [1, 2, 3, 4, 5, 8, 9, 11],
+        "SATURN": [1, 2, 4, 7, 8, 9, 10, 11],
+        "ASC": [1, 2, 4, 6, 8, 10, 11],
     },
     "JUPITER": {
-        "SUN":     [1,2,3,4,7,8,9,10,11],
-        "MOON":    [2,5,7,9,11],
-        "MARS":    [1,2,4,7,8,10,11],
-        "MERCURY": [1,2,4,5,6,9,10,11],
-        "JUPITER": [1,2,3,4,7,8,10,11],
-        "VENUS":   [2,5,6,9,10,11],
-        "SATURN":  [3,5,6,12],
-        "ASC":     [1,2,4,5,6,7,9,10,11],
+        "SUN": [1, 2, 3, 4, 7, 8, 9, 10, 11],
+        "MOON": [2, 5, 7, 9, 11],
+        "MARS": [1, 2, 4, 7, 8, 10, 11],
+        "MERCURY": [1, 2, 4, 5, 6, 9, 10, 11],
+        "JUPITER": [1, 2, 3, 4, 7, 8, 10, 11],
+        "VENUS": [2, 5, 6, 9, 10, 11],
+        "SATURN": [3, 5, 6, 12],
+        "ASC": [1, 2, 4, 5, 6, 7, 9, 10, 11],
     },
     "VENUS": {
-        "SUN":     [8,11,12],
-        "MOON":    [1,2,3,4,5,8,9,11,12],
-        "MARS":    [3,5,6,9,11,12],
-        "MERCURY": [3,5,6,9,11],
-        "JUPITER": [5,8,9,10,11],
-        "VENUS":   [1,2,3,4,5,8,9,10,11],
-        "SATURN":  [3,4,5,8,9,10,11],
-        "ASC":     [1,2,3,4,5,8,9,11],
+        "SUN": [8, 11, 12],
+        "MOON": [1, 2, 3, 4, 5, 8, 9, 11, 12],
+        "MARS": [3, 5, 6, 9, 11, 12],
+        "MERCURY": [3, 5, 6, 9, 11],
+        "JUPITER": [5, 8, 9, 10, 11],
+        "VENUS": [1, 2, 3, 4, 5, 8, 9, 10, 11],
+        "SATURN": [3, 4, 5, 8, 9, 10, 11],
+        "ASC": [1, 2, 3, 4, 5, 8, 9, 11],
     },
     "SATURN": {
-        "SUN":     [1,2,4,7,8,10,11],
-        "MOON":    [3,6,11],
-        "MARS":    [3,5,6,10,11,12],
-        "MERCURY": [6,8,9,10,11,12],
-        "JUPITER": [5,6,11,12],
-        "VENUS":   [6,11,12],
-        "SATURN":  [3,5,6,11],
-        "ASC":     [1,3,4,6,10,11],
+        "SUN": [1, 2, 4, 7, 8, 10, 11],
+        "MOON": [3, 6, 11],
+        "MARS": [3, 5, 6, 10, 11, 12],
+        "MERCURY": [6, 8, 9, 10, 11, 12],
+        "JUPITER": [5, 6, 11, 12],
+        "VENUS": [6, 11, 12],
+        "SATURN": [3, 5, 6, 11],
+        "ASC": [1, 3, 4, 6, 10, 11],
     },
 }
 
@@ -392,8 +421,8 @@ _CONTRIBUTORS = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN",
 
 
 def compute_prastharashtakavarga(
-        planet_signs: Dict[str, int],
-        lagna_sign: int,
+    planet_signs: Dict[str, int],
+    lagna_sign: int,
 ) -> Dict[str, Dict[str, List[int]]]:
     """
     Compute Prastharashtakavarga (PAV) — the full 8-contributor × 12-sign matrix
@@ -429,7 +458,7 @@ def compute_prastharashtakavarga(
                     continue
 
             offsets = contributor_table.get(contrib_name, [])
-            for h in offsets:                              # h is 1-based house offset
+            for h in offsets:  # h is 1-based house offset
                 target = (contrib_sign + h - 1) % 12
                 bindus[target] = 1
 
@@ -476,32 +505,32 @@ def get_kaksha_lord(sign: int, degree_in_sign: float) -> str:
 #          Phaladeepika Ch. 26, Saravali Ashtakvarga section.
 DOMAIN_BAV_MAPPING: Dict[str, Dict] = {
     "CAREER": {
-        "primary":   [("SUN",     10), ("SATURN",   10), ("MERCURY",  10)],
-        "secondary": [("JUPITER",  9), ("MARS",      3)],
+        "primary": [("SUN", 10), ("SATURN", 10), ("MERCURY", 10)],
+        "secondary": [("JUPITER", 9), ("MARS", 3)],
     },
     "FINANCE": {
-        "primary":   [("JUPITER",  2), ("JUPITER",  11)],
-        "secondary": [("VENUS",    2), ("SATURN",   11)],
+        "primary": [("JUPITER", 2), ("JUPITER", 11)],
+        "secondary": [("VENUS", 2), ("SATURN", 11)],
     },
     "MARRIAGE": {
-        "primary":   [("VENUS",    7), ("JUPITER",   7)],
-        "secondary": [("MOON",     7), ("VENUS",     4)],
+        "primary": [("VENUS", 7), ("JUPITER", 7)],
+        "secondary": [("MOON", 7), ("VENUS", 4)],
     },
     "HEALTH": {
-        "primary":   [("SUN",      1), ("MOON",      1)],
-        "secondary": [("MARS",     8), ("SATURN",    8)],
+        "primary": [("SUN", 1), ("MOON", 1)],
+        "secondary": [("MARS", 8), ("SATURN", 8)],
     },
     "CHILDREN": {
-        "primary":   [("JUPITER",  5), ("MOON",      5)],
-        "secondary": [("VENUS",    5), ("MERCURY",   5)],
+        "primary": [("JUPITER", 5), ("MOON", 5)],
+        "secondary": [("VENUS", 5), ("MERCURY", 5)],
     },
     "PROPERTY": {
-        "primary":   [("MOON",     4), ("MARS",      4)],
-        "secondary": [("VENUS",    4), ("SATURN",    4)],
+        "primary": [("MOON", 4), ("MARS", 4)],
+        "secondary": [("VENUS", 4), ("SATURN", 4)],
     },
     "SPIRITUAL": {
-        "primary":   [("JUPITER",  9), ("SATURN",   12)],
-        "secondary": [("KETU",    12), ("MOON",     12)],
+        "primary": [("JUPITER", 9), ("SATURN", 12)],
+        "secondary": [("KETU", 12), ("MOON", 12)],
     },
 }
 
@@ -536,12 +565,12 @@ def domain_specific_bav_score(
     domain_key = _DOMAIN_ALIAS.get(domain.lower())
     if domain_key is None:
         return {
-            "domain":           domain,
+            "domain": domain,
             "domain_bav_score": 0.30,  # neutral fallback
-            "primary_avg":      None,
-            "secondary_avg":    None,
-            "detail":           [],
-            "note":             f"Domain '{domain}' not in DOMAIN_BAV_MAPPING — using neutral score.",
+            "primary_avg": None,
+            "secondary_avg": None,
+            "detail": [],
+            "note": f"Domain '{domain}' not in DOMAIN_BAV_MAPPING — using neutral score.",
         }
 
     mapping = DOMAIN_BAV_MAPPING[domain_key]
@@ -576,19 +605,19 @@ def domain_specific_bav_score(
         if val is not None:
             secondary_vals.append(val)
 
-    primary_avg   = sum(primary_vals)   / len(primary_vals)   if primary_vals   else 4.0
+    primary_avg = sum(primary_vals) / len(primary_vals) if primary_vals else 4.0
     secondary_avg = sum(secondary_vals) / len(secondary_vals) if secondary_vals else 4.0
 
     # Weighted composite; divide by 8.0 to normalise to [0,1]
     composite = (0.70 * primary_avg + 0.30 * secondary_avg) / 8.0
-    composite  = max(0.0, min(1.0, round(composite, 3)))
+    composite = max(0.0, min(1.0, round(composite, 3)))
 
     return {
-        "domain":           domain_key,
+        "domain": domain_key,
         "domain_bav_score": composite,
-        "primary_avg":      round(primary_avg, 2),
-        "secondary_avg":    round(secondary_avg, 2),
-        "detail":           detail,
+        "primary_avg": round(primary_avg, 2),
+        "secondary_avg": round(secondary_avg, 2),
+        "detail": detail,
         "note": (
             f"Domain BAV for {domain_key}: primary={primary_avg:.2f}/8, "
             f"secondary={secondary_avg:.2f}/8 → score={composite:.3f}"

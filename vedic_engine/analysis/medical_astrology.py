@@ -9,23 +9,50 @@ Implements:
 
 Reference: File 5 (Algorithmic Vedic Astrology Engine Development-5.md)
 """
+
 from __future__ import annotations
-from typing import Dict, List, Tuple, Any, Optional
+
+from typing import Any, Dict, List, Optional, Tuple
 
 # ────────────────────────────────────────────────────────────────────────────
 # C1: Anatomical Body Mapping Matrix
 # ────────────────────────────────────────────────────────────────────────────
 
 BODY_MAP: List[Dict[str, Any]] = [
-    {"system": "Brain, Head, Vitality",       "planet": "SUN",     "signs": ["Aries"],                      "houses": [1]},
-    {"system": "Body Fluids, Chest, Breasts", "planet": "MOON",    "signs": ["Cancer"],                     "houses": [4]},
-    {"system": "Blood, Muscles, Marrow",      "planet": "MARS",    "signs": ["Scorpio", "Aries"],           "houses": [6, 8]},
-    {"system": "Lungs, Nerves, Speech",       "planet": "MERCURY", "signs": ["Gemini", "Virgo"],            "houses": [3, 6]},
-    {"system": "Liver, Fat, Pancreas",        "planet": "JUPITER", "signs": ["Sagittarius"],                "houses": [5, 9]},
-    {"system": "Kidneys, Reproductive, Skin", "planet": "VENUS",   "signs": ["Taurus", "Libra"],            "houses": [7]},
-    {"system": "Bones, Joints, Teeth",        "planet": "SATURN",  "signs": ["Capricorn", "Aquarius"],      "houses": [10, 11]},
-    {"system": "Toxins, Irregular Growth",    "planet": "RAHU",    "signs": [],                             "houses": [8]},
-    {"system": "Immunity, Undiagnosed Pain",  "planet": "KETU",    "signs": [],                             "houses": [12]},
+    {"system": "Brain, Head, Vitality", "planet": "SUN", "signs": ["Aries"], "houses": [1]},
+    {"system": "Body Fluids, Chest, Breasts", "planet": "MOON", "signs": ["Cancer"], "houses": [4]},
+    {
+        "system": "Blood, Muscles, Marrow",
+        "planet": "MARS",
+        "signs": ["Scorpio", "Aries"],
+        "houses": [6, 8],
+    },
+    {
+        "system": "Lungs, Nerves, Speech",
+        "planet": "MERCURY",
+        "signs": ["Gemini", "Virgo"],
+        "houses": [3, 6],
+    },
+    {
+        "system": "Liver, Fat, Pancreas",
+        "planet": "JUPITER",
+        "signs": ["Sagittarius"],
+        "houses": [5, 9],
+    },
+    {
+        "system": "Kidneys, Reproductive, Skin",
+        "planet": "VENUS",
+        "signs": ["Taurus", "Libra"],
+        "houses": [7],
+    },
+    {
+        "system": "Bones, Joints, Teeth",
+        "planet": "SATURN",
+        "signs": ["Capricorn", "Aquarius"],
+        "houses": [10, 11],
+    },
+    {"system": "Toxins, Irregular Growth", "planet": "RAHU", "signs": [], "houses": [8]},
+    {"system": "Immunity, Undiagnosed Pain", "planet": "KETU", "signs": [], "houses": [12]},
 ]
 
 # Dusthana houses (disease triangle)
@@ -35,12 +62,23 @@ DUSTHANA = frozenset([6, 8, 12])
 # C2: Disease Identification Algorithm
 # ────────────────────────────────────────────────────────────────────────────
 
+
 def _house_of(planet: str, planet_signs: Dict[str, str], lagna_sign: int) -> int:
     """Compute which house a planet is in (1-indexed)."""
     sign_name = planet_signs.get(planet, "")
     sign_order = [
-        "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-        "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+        "Aries",
+        "Taurus",
+        "Gemini",
+        "Cancer",
+        "Leo",
+        "Virgo",
+        "Libra",
+        "Scorpio",
+        "Sagittarius",
+        "Capricorn",
+        "Aquarius",
+        "Pisces",
     ]
     if sign_name not in sign_order:
         return 0
@@ -50,9 +88,9 @@ def _house_of(planet: str, planet_signs: Dict[str, str], lagna_sign: int) -> int
 
 
 def analyze_disease_potential(
-        planet_signs: Dict[str, str],
-        planet_houses: Dict[str, int],
-        lagna_sign: int,
+    planet_signs: Dict[str, str],
+    planet_houses: Dict[str, int],
+    lagna_sign: int,
 ) -> List[Dict[str, Any]]:
     """
     Identify disease vulnerabilities from planetary configurations.
@@ -68,19 +106,23 @@ def analyze_disease_potential(
     mars_h = ph.get("MARS", 0)
     saturn_h = ph.get("SATURN", 0)
     if mars_h in (6, 8) and saturn_h in (6, 8):
-        alerts.append({
-            "condition": "Severe Arthritis / Complex Fracture / Surgery Risk",
-            "planets": ["MARS", "SATURN"],
-            "trigger": f"Mars in H{mars_h} + Saturn in H{saturn_h}",
-            "severity": "HIGH",
-        })
+        alerts.append(
+            {
+                "condition": "Severe Arthritis / Complex Fracture / Surgery Risk",
+                "planets": ["MARS", "SATURN"],
+                "trigger": f"Mars in H{mars_h} + Saturn in H{saturn_h}",
+                "severity": "HIGH",
+            }
+        )
     elif mars_h == saturn_h and mars_h in DUSTHANA:
-        alerts.append({
-            "condition": "Inflammatory Bone/Joint Disease",
-            "planets": ["MARS", "SATURN"],
-            "trigger": f"Mars-Saturn conjunct in H{mars_h} (Dusthana)",
-            "severity": "MEDIUM",
-        })
+        alerts.append(
+            {
+                "condition": "Inflammatory Bone/Joint Disease",
+                "planets": ["MARS", "SATURN"],
+                "trigger": f"Mars-Saturn conjunct in H{mars_h} (Dusthana)",
+                "severity": "MEDIUM",
+            }
+        )
 
     # ─── Cancer indicatiors: Moon afflicted + Rahu/Ketu + Saturn in Dusthana ─
     moon_h = ph.get("MOON", 0)
@@ -93,53 +135,67 @@ def analyze_disease_potential(
     saturn_in_dusthana = saturn_h in DUSTHANA
 
     if moon_afflicted and (rahu_in_dusthana or ketu_in_dusthana) and saturn_in_dusthana:
-        alerts.append({
-            "condition": "Malignancy / Cancer Risk",
-            "planets": ["MOON", "RAHU/KETU", "SATURN"],
-            "trigger": (f"Afflicted Moon (H{moon_h}) + Rahu/Ketu in Dusthana "
-                        f"+ Saturn (H{saturn_h}) in Dusthana"),
-            "severity": "HIGH",
-            "note": "Triple confluence: lymphatic disruption + toxic growth + chronicity",
-        })
+        alerts.append(
+            {
+                "condition": "Malignancy / Cancer Risk",
+                "planets": ["MOON", "RAHU/KETU", "SATURN"],
+                "trigger": (
+                    f"Afflicted Moon (H{moon_h}) + Rahu/Ketu in Dusthana "
+                    f"+ Saturn (H{saturn_h}) in Dusthana"
+                ),
+                "severity": "HIGH",
+                "note": "Triple confluence: lymphatic disruption + toxic growth + chronicity",
+            }
+        )
 
     # ─── Moon + Saturn + Rahu conjunct in 6th: GI / Breast malignancy ────────
     if (moon_h == saturn_h == rahu_h) and moon_h == 6:
-        alerts.append({
-            "condition": "Gastrointestinal or Breast Malignancy",
-            "planets": ["MOON", "SATURN", "RAHU"],
-            "trigger": "Moon + Saturn + Rahu in 6th house",
-            "severity": "VERY HIGH",
-        })
+        alerts.append(
+            {
+                "condition": "Gastrointestinal or Breast Malignancy",
+                "planets": ["MOON", "SATURN", "RAHU"],
+                "trigger": "Moon + Saturn + Rahu in 6th house",
+                "severity": "VERY HIGH",
+            }
+        )
 
     # ─── Psychiatric / Autoimmune: Afflicted Moon + Mercury + Ketu ───────────
     mercury_h = ph.get("MERCURY", 0)
     if moon_afflicted and mercury_h in DUSTHANA and ketu_in_dusthana:
-        alerts.append({
-            "condition": "Psychiatric Disorder / Autoimmune / Neurological",
-            "planets": ["MOON", "MERCURY", "KETU"],
-            "trigger": (f"Afflicted Moon (H{moon_h}) + Mercury (H{mercury_h}) "
-                        f"+ Ketu (H{ketu_h}) in Dusthana"),
-            "severity": "HIGH",
-            "note": "Mental health degradation, autoimmune origin obfuscated",
-        })
+        alerts.append(
+            {
+                "condition": "Psychiatric Disorder / Autoimmune / Neurological",
+                "planets": ["MOON", "MERCURY", "KETU"],
+                "trigger": (
+                    f"Afflicted Moon (H{moon_h}) + Mercury (H{mercury_h}) "
+                    f"+ Ketu (H{ketu_h}) in Dusthana"
+                ),
+                "severity": "HIGH",
+                "note": "Mental health degradation, autoimmune origin obfuscated",
+            }
+        )
 
     # ─── Mars in 6th/8th alone: Inflammatory conditions ──────────────────────
     if mars_h in (6, 8) and saturn_h not in (6, 8):
-        alerts.append({
-            "condition": "Inflammation / Ulceration / Bleeding",
-            "planets": ["MARS"],
-            "trigger": f"Mars in H{mars_h} (Dusthana)",
-            "severity": "MEDIUM",
-        })
+        alerts.append(
+            {
+                "condition": "Inflammation / Ulceration / Bleeding",
+                "planets": ["MARS"],
+                "trigger": f"Mars in H{mars_h} (Dusthana)",
+                "severity": "MEDIUM",
+            }
+        )
 
     # ─── Saturn in 6th/8th alone: Chronic degenerative ───────────────────────
     if saturn_h in (6, 8) and mars_h not in (6, 8):
-        alerts.append({
-            "condition": "Chronic Condition / Bone Degradation / Blockage",
-            "planets": ["SATURN"],
-            "trigger": f"Saturn in H{saturn_h} (Dusthana)",
-            "severity": "MEDIUM",
-        })
+        alerts.append(
+            {
+                "condition": "Chronic Condition / Bone Degradation / Blockage",
+                "planets": ["SATURN"],
+                "trigger": f"Saturn in H{saturn_h} (Dusthana)",
+                "severity": "MEDIUM",
+            }
+        )
 
     return alerts
 
@@ -147,6 +203,7 @@ def analyze_disease_potential(
 # ────────────────────────────────────────────────────────────────────────────
 # C3: 22nd Drekkana + Health Timing
 # ────────────────────────────────────────────────────────────────────────────
+
 
 def compute_22nd_drekkana(lagna_longitude: float) -> Dict[str, Any]:
     """
@@ -159,8 +216,18 @@ def compute_22nd_drekkana(lagna_longitude: float) -> Dict[str, Any]:
     Returns the degree range and sign of the 22nd Drekkana.
     """
     SIGN_NAMES = [
-        "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-        "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+        "Aries",
+        "Taurus",
+        "Gemini",
+        "Cancer",
+        "Leo",
+        "Virgo",
+        "Libra",
+        "Scorpio",
+        "Sagittarius",
+        "Capricorn",
+        "Aquarius",
+        "Pisces",
     ]
     # D-3 Lagna sign: same element sign progression
     # Fire: Aries(0), Leo(4), Sagittarius(8)
@@ -203,10 +270,18 @@ def compute_22nd_drekkana(lagna_longitude: float) -> Dict[str, Any]:
 
     # Planetary lord of 22nd Drekkana sign
     _SIGN_LORDS_STR = {
-        "Aries": "MARS", "Taurus": "VENUS", "Gemini": "MERCURY",
-        "Cancer": "MOON", "Leo": "SUN", "Virgo": "MERCURY",
-        "Libra": "VENUS", "Scorpio": "MARS", "Sagittarius": "JUPITER",
-        "Capricorn": "SATURN", "Aquarius": "SATURN", "Pisces": "JUPITER",
+        "Aries": "MARS",
+        "Taurus": "VENUS",
+        "Gemini": "MERCURY",
+        "Cancer": "MOON",
+        "Leo": "SUN",
+        "Virgo": "MERCURY",
+        "Libra": "VENUS",
+        "Scorpio": "MARS",
+        "Sagittarius": "JUPITER",
+        "Capricorn": "SATURN",
+        "Aquarius": "SATURN",
+        "Pisces": "JUPITER",
     }
     lord = _SIGN_LORDS_STR.get(eighth_d3_sign, "?")
 
@@ -215,16 +290,18 @@ def compute_22nd_drekkana(lagna_longitude: float) -> Dict[str, Any]:
         "khara_sign": eighth_d3_sign,
         "lord": lord,
         "zodiac_span": f"{start_deg}°–{end_deg}°",
-        "note": (f"22nd Drekkana (Khara) = {eighth_d3_sign} ruled by {lord}. "
-                 f"Transiting malefic (Saturn/Rahu) crossing this span signals "
-                 f"acute illness or bodily threat."),
+        "note": (
+            f"22nd Drekkana (Khara) = {eighth_d3_sign} ruled by {lord}. "
+            f"Transiting malefic (Saturn/Rahu) crossing this span signals "
+            f"acute illness or bodily threat."
+        ),
     }
 
 
 def analyze_health_timing(
-        planet_houses: Dict[str, int],
-        active_dasha_planet: str,
-        active_antardasha_planet: str,
+    planet_houses: Dict[str, int],
+    active_dasha_planet: str,
+    active_antardasha_planet: str,
 ) -> Dict[str, Any]:
     """
     Flag health crisis periods based on Dasha/Antardasha of 6th/8th lords.
@@ -263,24 +340,34 @@ def analyze_health_timing(
 
 # Pindayu base years (at full exaltation)
 _PINDAYU_BASE = {
-    "SUN": 19, "MOON": 25, "MARS": 15, "MERCURY": 12,
-    "JUPITER": 15, "VENUS": 21, "SATURN": 20,
+    "SUN": 19,
+    "MOON": 25,
+    "MARS": 15,
+    "MERCURY": 12,
+    "JUPITER": 15,
+    "VENUS": 21,
+    "SATURN": 20,
 }
 
 # Nisargayu base years (different bases)
 _NISARGAYU_BASE = {
-    "SUN": 20, "MOON": 1, "MARS": 2, "MERCURY": 9,
-    "JUPITER": 18, "VENUS": 20, "SATURN": 50,
+    "SUN": 20,
+    "MOON": 1,
+    "MARS": 2,
+    "MERCURY": 9,
+    "JUPITER": 18,
+    "VENUS": 20,
+    "SATURN": 50,
 }
 
 # Deep exaltation degrees for each planet (sidereal)
 _EXALT_DEG = {
-    "SUN": 10.0,      # Aries 10°
-    "MOON": 33.0,     # Taurus 3°  → 30+3
-    "MARS": 298.0,    # Capricorn 28° → 270+28
-    "MERCURY": 165.0, # Virgo 15° → 150+15
+    "SUN": 10.0,  # Aries 10°
+    "MOON": 33.0,  # Taurus 3°  → 30+3
+    "MARS": 298.0,  # Capricorn 28° → 270+28
+    "MERCURY": 165.0,  # Virgo 15° → 150+15
     "JUPITER": 95.0,  # Cancer 5° → 90+5
-    "VENUS": 357.0,   # Pisces 27° → 330+27
+    "VENUS": 357.0,  # Pisces 27° → 330+27
     "SATURN": 200.0,  # Libra 20° → 180+20
 }
 
@@ -298,30 +385,48 @@ def _effective_arc(planet: str, longitude: float) -> float:
 
 
 def _apply_haranas(
-        gross_years: float,
-        planet: str,
-        longitude: float,
-        planet_signs: Dict[str, str],
-        lagna_sign: int,
-        combust_planets: List[str],
+    gross_years: float,
+    planet: str,
+    longitude: float,
+    planet_signs: Dict[str, str],
+    lagna_sign: int,
+    combust_planets: List[str],
 ) -> Tuple[float, List[str]]:
     """
     Apply Harana (reduction) factors to gross longevity years.
     Returns (net_years, list_of_applied_haranas).
     """
     SIGN_LORDS_STR = {
-        "Aries": "MARS", "Taurus": "VENUS", "Gemini": "MERCURY",
-        "Cancer": "MOON", "Leo": "SUN", "Virgo": "MERCURY",
-        "Libra": "VENUS", "Scorpio": "MARS", "Sagittarius": "JUPITER",
-        "Capricorn": "SATURN", "Aquarius": "SATURN", "Pisces": "JUPITER",
+        "Aries": "MARS",
+        "Taurus": "VENUS",
+        "Gemini": "MERCURY",
+        "Cancer": "MOON",
+        "Leo": "SUN",
+        "Virgo": "MERCURY",
+        "Libra": "VENUS",
+        "Scorpio": "MARS",
+        "Sagittarius": "JUPITER",
+        "Capricorn": "SATURN",
+        "Aquarius": "SATURN",
+        "Pisces": "JUPITER",
     }
     EXALT_SIGNS = {
-        "SUN": "Aries", "MOON": "Taurus", "MARS": "Capricorn",
-        "MERCURY": "Virgo", "JUPITER": "Cancer", "VENUS": "Pisces", "SATURN": "Libra",
+        "SUN": "Aries",
+        "MOON": "Taurus",
+        "MARS": "Capricorn",
+        "MERCURY": "Virgo",
+        "JUPITER": "Cancer",
+        "VENUS": "Pisces",
+        "SATURN": "Libra",
     }
     DEBIL_SIGNS = {
-        "SUN": "Libra", "MOON": "Scorpio", "MARS": "Cancer",
-        "MERCURY": "Pisces", "JUPITER": "Capricorn", "VENUS": "Virgo", "SATURN": "Aries",
+        "SUN": "Libra",
+        "MOON": "Scorpio",
+        "MARS": "Cancer",
+        "MERCURY": "Pisces",
+        "JUPITER": "Capricorn",
+        "VENUS": "Virgo",
+        "SATURN": "Aries",
     }
     FRIEND_MAP = {
         "SUN": ["MOON", "MARS", "JUPITER"],
@@ -347,15 +452,25 @@ def _apply_haranas(
     friends = FRIEND_MAP.get(planet, [])
     if sign_lord and sign_lord not in friends and sign_lord != planet:
         if sign_name != EXALT_SIGNS.get(planet, "") and sign_name != DEBIL_SIGNS.get(planet, ""):
-            net *= (2.0 / 3.0)
+            net *= 2.0 / 3.0
             applied.append(f"Shatrukshetra (enemy sign {sign_name}) → ×2/3")
 
     # Chakrapata (visible hemisphere): subtract 1/4 if below horizon (houses 1-6 approximate)
     # Approximate: planet in houses 7-12 = above horizon = visible; 1-6 = below
     # We use lagna_sign and planet sign to estimate house
     sign_order = [
-        "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-        "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+        "Aries",
+        "Taurus",
+        "Gemini",
+        "Cancer",
+        "Leo",
+        "Virgo",
+        "Libra",
+        "Scorpio",
+        "Sagittarius",
+        "Capricorn",
+        "Aquarius",
+        "Pisces",
     ]
     if sign_name in sign_order:
         p_sign_idx = sign_order.index(sign_name)
@@ -368,10 +483,10 @@ def _apply_haranas(
 
 
 def compute_pindayu(
-        planet_lons: Dict[str, float],
-        planet_signs: Dict[str, str],
-        lagna_sign: int,
-        combust_planets: Optional[List[str]] = None,
+    planet_lons: Dict[str, float],
+    planet_signs: Dict[str, str],
+    lagna_sign: int,
+    combust_planets: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Pindayu Longevity: sum of individual planet contributions.
@@ -393,14 +508,16 @@ def compute_pindayu(
         gross = base * (arc / 360.0)
         net, haranas = _apply_haranas(gross, p, lon, planet_signs, lagna_sign, combust_planets)
         total += net
-        details.append({
-            "planet": p,
-            "base_years": base,
-            "effective_arc": round(arc, 2),
-            "gross_years": round(gross, 2),
-            "net_years": net,
-            "haranas": haranas,
-        })
+        details.append(
+            {
+                "planet": p,
+                "base_years": base,
+                "effective_arc": round(arc, 2),
+                "gross_years": round(gross, 2),
+                "net_years": net,
+                "haranas": haranas,
+            }
+        )
 
     return {
         "method": "Pindayu",
@@ -411,10 +528,10 @@ def compute_pindayu(
 
 
 def compute_nisargayu(
-        planet_lons: Dict[str, float],
-        planet_signs: Dict[str, str],
-        lagna_sign: int,
-        combust_planets: Optional[List[str]] = None,
+    planet_lons: Dict[str, float],
+    planet_signs: Dict[str, str],
+    lagna_sign: int,
+    combust_planets: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Nisargayu Longevity: similar to Pindayu but different base years.
@@ -436,14 +553,16 @@ def compute_nisargayu(
         gross = base * (arc / 360.0)
         net, haranas = _apply_haranas(gross, p, lon, planet_signs, lagna_sign, combust_planets)
         total += net
-        details.append({
-            "planet": p,
-            "base_years": base,
-            "effective_arc": round(arc, 2),
-            "gross_years": round(gross, 2),
-            "net_years": net,
-            "haranas": haranas,
-        })
+        details.append(
+            {
+                "planet": p,
+                "base_years": base,
+                "effective_arc": round(arc, 2),
+                "gross_years": round(gross, 2),
+                "net_years": net,
+                "haranas": haranas,
+            }
+        )
 
     return {
         "method": "Nisargayu",
@@ -454,12 +573,12 @@ def compute_nisargayu(
 
 
 def compute_amsayu(
-        planet_lons: Dict[str, float],
-        planet_signs: Dict[str, str],
-        lagna_sign: int,
-        vargottama_planets: Optional[List[str]] = None,
-        retrograde_planets: Optional[List[str]] = None,
-        combust_planets: Optional[List[str]] = None,
+    planet_lons: Dict[str, float],
+    planet_signs: Dict[str, str],
+    lagna_sign: int,
+    vargottama_planets: Optional[List[str]] = None,
+    retrograde_planets: Optional[List[str]] = None,
+    combust_planets: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Amsayu Longevity: based strictly on Navamsa degrees.
@@ -474,8 +593,13 @@ def compute_amsayu(
         combust_planets = []
 
     EXALT_SIGNS_MAP = {
-        "SUN": "Aries", "MOON": "Taurus", "MARS": "Capricorn",
-        "MERCURY": "Virgo", "JUPITER": "Cancer", "VENUS": "Pisces", "SATURN": "Libra",
+        "SUN": "Aries",
+        "MOON": "Taurus",
+        "MARS": "Capricorn",
+        "MERCURY": "Virgo",
+        "JUPITER": "Cancer",
+        "VENUS": "Pisces",
+        "SATURN": "Libra",
     }
 
     total: float = 0.0
@@ -519,8 +643,18 @@ def compute_amsayu(
 
         # Chakrapata (visible hemisphere): ×3/4 if houses 1-6
         sign_order = [
-            "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+            "Aries",
+            "Taurus",
+            "Gemini",
+            "Cancer",
+            "Leo",
+            "Virgo",
+            "Libra",
+            "Scorpio",
+            "Sagittarius",
+            "Capricorn",
+            "Aquarius",
+            "Pisces",
         ]
         if sign_name in sign_order:
             p_sign_idx = sign_order.index(sign_name)
@@ -530,16 +664,18 @@ def compute_amsayu(
                 haranas.append(f"Chakrapata ×3/4 (H{p_house})")
 
         total += net
-        details.append({
-            "planet": p,
-            "lon_degrees": round(lon, 3),
-            "base_raw": round(base_raw, 3),
-            "multiplier": multiplier,
-            "gross": round(gross, 2),
-            "net_years": round(net, 2),
-            "bharana": bharana_notes,
-            "haranas": haranas,
-        })
+        details.append(
+            {
+                "planet": p,
+                "lon_degrees": round(lon, 3),
+                "base_raw": round(base_raw, 3),
+                "multiplier": multiplier,
+                "gross": round(gross, 2),
+                "net_years": round(net, 2),
+                "bharana": bharana_notes,
+                "haranas": haranas,
+            }
+        )
 
     return {
         "method": "Amsayu",
@@ -550,9 +686,9 @@ def compute_amsayu(
 
 
 def check_balarishta(
-        moon_house: int,
-        moon_aspects_from: Optional[List[str]] = None,
-        benefic_mitigators: Optional[List[str]] = None,
+    moon_house: int,
+    moon_aspects_from: Optional[List[str]] = None,
+    benefic_mitigators: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Balarishta: infant mortality check.
@@ -607,11 +743,11 @@ def check_balarishta(
 
 
 def synthesize_longevity(
-        pindayu: Dict[str, Any],
-        nisargayu: Dict[str, Any],
-        amsayu: Dict[str, Any],
-        strongest_entity: str,  # "SUN", "MOON", or "LAGNA"
-        balarishta: Optional[Dict[str, Any]] = None,
+    pindayu: Dict[str, Any],
+    nisargayu: Dict[str, Any],
+    amsayu: Dict[str, Any],
+    strongest_entity: str,  # "SUN", "MOON", or "LAGNA"
+    balarishta: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Synthesize final longevity estimate from the three methods.
@@ -652,15 +788,15 @@ def synthesize_longevity(
 
 
 def compute_medical_analysis(
-        planet_lons: Dict[str, float],
-        planet_signs: Dict[str, str],
-        planet_houses: Dict[str, int],
-        lagna_sign: int,
-        lagna_longitude: float,
-        combust_planets: Optional[List[str]] = None,
-        retrograde_planets: Optional[List[str]] = None,
-        vargottama_planets: Optional[List[str]] = None,
-        strongest_entity: str = "SUN",
+    planet_lons: Dict[str, float],
+    planet_signs: Dict[str, str],
+    planet_houses: Dict[str, int],
+    lagna_sign: int,
+    lagna_longitude: float,
+    combust_planets: Optional[List[str]] = None,
+    retrograde_planets: Optional[List[str]] = None,
+    vargottama_planets: Optional[List[str]] = None,
+    strongest_entity: str = "SUN",
 ) -> Dict[str, Any]:
     """
     Master medical analysis entry point.
@@ -686,8 +822,14 @@ def compute_medical_analysis(
 
     pindayu = compute_pindayu(planet_lons, planet_signs, lagna_sign, combust_planets)
     nisargayu = compute_nisargayu(planet_lons, planet_signs, lagna_sign, combust_planets)
-    amsayu = compute_amsayu(planet_lons, planet_signs, lagna_sign,
-                            vargottama_planets, retrograde_planets, combust_planets)
+    amsayu = compute_amsayu(
+        planet_lons,
+        planet_signs,
+        lagna_sign,
+        vargottama_planets,
+        retrograde_planets,
+        combust_planets,
+    )
 
     longevity = synthesize_longevity(pindayu, nisargayu, amsayu, strongest_entity, balarishta)
 

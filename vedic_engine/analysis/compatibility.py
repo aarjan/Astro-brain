@@ -14,13 +14,16 @@ Computes the classical 8-kuta scoring (total 36 points) from:
 Traditional minimum: 18 / 36 for compatibility.
 Sources: BPHS, Ashtakoota texts, DrikPanchang classical tables.
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 from vedic_engine.data.nakshatra_db import (
-    get_nakshatra_index, get_nakshatra_by_index, yoni_score,
+    get_nakshatra_by_index,
+    get_nakshatra_index,
+    yoni_score,
 )
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 1. VARNA KUTA (1 point)
@@ -28,19 +31,20 @@ from vedic_engine.data.nakshatra_db import (
 # Brahmin=3, Kshatriya=2, Vaishya=1, Shudra=0
 # ─────────────────────────────────────────────────────────────────────────────
 _SIGN_VARNA: Dict[int, Tuple[str, int]] = {
-    3:  ("Brahmin", 3),   # Cancer
-    7:  ("Brahmin", 3),   # Scorpio
-    11: ("Brahmin", 3),   # Pisces
-    0:  ("Kshatriya", 2), # Aries
-    4:  ("Kshatriya", 2), # Leo
-    8:  ("Kshatriya", 2), # Sagittarius
-    1:  ("Vaishya", 1),   # Taurus
-    5:  ("Vaishya", 1),   # Virgo
-    9:  ("Vaishya", 1),   # Capricorn
-    2:  ("Shudra", 0),    # Gemini
-    6:  ("Shudra", 0),    # Libra
-    10: ("Shudra", 0),    # Aquarius
+    3: ("Brahmin", 3),  # Cancer
+    7: ("Brahmin", 3),  # Scorpio
+    11: ("Brahmin", 3),  # Pisces
+    0: ("Kshatriya", 2),  # Aries
+    4: ("Kshatriya", 2),  # Leo
+    8: ("Kshatriya", 2),  # Sagittarius
+    1: ("Vaishya", 1),  # Taurus
+    5: ("Vaishya", 1),  # Virgo
+    9: ("Vaishya", 1),  # Capricorn
+    2: ("Shudra", 0),  # Gemini
+    6: ("Shudra", 0),  # Libra
+    10: ("Shudra", 0),  # Aquarius
 }
+
 
 def _varna_kuta(bride_moon_sign: int, groom_moon_sign: int) -> Tuple[float, str]:
     """Varna Kuta: 1 if groom's varna ≥ bride's varna, else 0."""
@@ -61,16 +65,16 @@ def _varna_kuta(bride_moon_sign: int, groom_moon_sign: int) -> Tuple[float, str]
 _SIGN_VASHYA: Dict[int, str] = {
     0: "Chatushpada",  # Aries
     1: "Chatushpada",  # Taurus
-    2: "Manav",        # Gemini
-    3: "Jalachara",    # Cancer
-    4: "Vanachara",    # Leo
-    5: "Manav",        # Virgo
-    6: "Manav",        # Libra
-    7: "Keeta",        # Scorpio
-    8: "Manav",        # Sagittarius (simplified: Manav)
+    2: "Manav",  # Gemini
+    3: "Jalachara",  # Cancer
+    4: "Vanachara",  # Leo
+    5: "Manav",  # Virgo
+    6: "Manav",  # Libra
+    7: "Keeta",  # Scorpio
+    8: "Manav",  # Sagittarius (simplified: Manav)
     9: "Chatushpada",  # Capricorn (simplified: Chatushpada)
-    10:"Jalachara",    # Aquarius
-    11:"Jalachara",    # Pisces
+    10: "Jalachara",  # Aquarius
+    11: "Jalachara",  # Pisces
 }
 
 # Compatibility pairs: same=2, partial=1, else=0
@@ -81,6 +85,7 @@ _VASHYA_PARTIAL: List[Tuple[str, str]] = [
     ("Vanachara", "Chatushpada"),
     ("Keeta", "Jalachara"),
 ]
+
 
 def _vashya_kuta(bride_moon_sign: int, groom_moon_sign: int) -> Tuple[float, str]:
     """Vashya Kuta: 2=same class, 1=partial, 0=incompatible."""
@@ -104,16 +109,24 @@ def _vashya_kuta(bride_moon_sign: int, groom_moon_sign: int) -> Tuple[float, str
 _MALEFIC_TARA = {3, 5, 7}  # Vipat, Pratyak, Nidhana
 
 _TARA_NAMES = {
-    1: "Janma", 2: "Sampat", 3: "Vipat", 4: "Kshema",
-    5: "Pratyari", 6: "Sadhana", 7: "Nidhana", 8: "Mitra", 0: "Ati Mitra",
+    1: "Janma",
+    2: "Sampat",
+    3: "Vipat",
+    4: "Kshema",
+    5: "Pratyari",
+    6: "Sadhana",
+    7: "Nidhana",
+    8: "Mitra",
+    0: "Ati Mitra",
 }
+
 
 def _tara_kuta(bride_nak: int, groom_nak: int) -> Tuple[float, str]:
     """Tara Kuta scoring based on nakshatra count."""
-    diff_bg = ((groom_nak - bride_nak) % 27)
-    diff_gb = ((bride_nak - groom_nak) % 27)
-    rem_bg = (diff_bg % 9)
-    rem_gb = (diff_gb % 9)
+    diff_bg = (groom_nak - bride_nak) % 27
+    diff_gb = (bride_nak - groom_nak) % 27
+    rem_bg = diff_bg % 9
+    rem_gb = diff_gb % 9
     tara_bg = _TARA_NAMES.get(rem_bg, "Ati Mitra")
     tara_gb = _TARA_NAMES.get(rem_gb, "Ati Mitra")
     mal_bg = rem_bg in _MALEFIC_TARA
@@ -147,28 +160,38 @@ def _yoni_kuta(bride_nak: int, groom_nak: int) -> Tuple[float, str]:
 # ─────────────────────────────────────────────────────────────────────────────
 # Sign → lord (planet name)
 _SIGN_LORD: Dict[int, str] = {
-    0: "MARS", 1: "VENUS", 2: "MERCURY", 3: "MOON", 4: "SUN", 5: "MERCURY",
-    6: "VENUS", 7: "MARS", 8: "JUPITER", 9: "SATURN", 10: "SATURN", 11: "JUPITER",
+    0: "MARS",
+    1: "VENUS",
+    2: "MERCURY",
+    3: "MOON",
+    4: "SUN",
+    5: "MERCURY",
+    6: "VENUS",
+    7: "MARS",
+    8: "JUPITER",
+    9: "SATURN",
+    10: "SATURN",
+    11: "JUPITER",
 }
 
 # Natural friendships (BPHS)
 _NAT_FRIENDS: Dict[str, List[str]] = {
-    "SUN":     ["MOON", "MARS", "JUPITER"],
-    "MOON":    ["SUN", "MARS", "JUPITER"],
-    "MARS":    ["SUN", "MOON", "JUPITER"],
+    "SUN": ["MOON", "MARS", "JUPITER"],
+    "MOON": ["SUN", "MARS", "JUPITER"],
+    "MARS": ["SUN", "MOON", "JUPITER"],
     "MERCURY": ["SUN", "VENUS", "SATURN"],
     "JUPITER": ["SUN", "MOON", "MARS"],
-    "VENUS":   ["MERCURY", "SATURN"],
-    "SATURN":  ["MERCURY", "VENUS"],
+    "VENUS": ["MERCURY", "SATURN"],
+    "SATURN": ["MERCURY", "VENUS"],
 }
 _NAT_ENEMIES: Dict[str, List[str]] = {
-    "SUN":     ["VENUS", "SATURN"],
-    "MOON":    [],
-    "MARS":    ["MERCURY"],
+    "SUN": ["VENUS", "SATURN"],
+    "MOON": [],
+    "MARS": ["MERCURY"],
     "MERCURY": ["MOON"],
     "JUPITER": ["MERCURY", "VENUS"],
-    "VENUS":   ["SUN"],
-    "SATURN":  ["SUN", "MOON", "MARS"],
+    "VENUS": ["SUN"],
+    "SATURN": ["SUN", "MOON", "MARS"],
 }
 
 
@@ -227,16 +250,17 @@ def _graha_maitri(bride_moon_sign: int, groom_moon_sign: int) -> Tuple[float, st
 # Manushya×Rakshasa=0 (or vice versa)
 # ─────────────────────────────────────────────────────────────────────────────
 _GANA_SCORE: Dict[Tuple[str, str], float] = {
-    ("Deva", "Deva"):         6.0,
-    ("Deva", "Manushya"):     6.0,
-    ("Manushya", "Deva"):     6.0,
+    ("Deva", "Deva"): 6.0,
+    ("Deva", "Manushya"): 6.0,
+    ("Manushya", "Deva"): 6.0,
     ("Manushya", "Manushya"): 6.0,
     ("Rakshasa", "Rakshasa"): 6.0,
-    ("Deva", "Rakshasa"):     1.0,
-    ("Rakshasa", "Deva"):     1.0,
+    ("Deva", "Rakshasa"): 1.0,
+    ("Rakshasa", "Deva"): 1.0,
     ("Manushya", "Rakshasa"): 0.0,
     ("Rakshasa", "Manushya"): 0.0,
 }
+
 
 def _gana_kuta(bride_nak: int, groom_nak: int) -> Tuple[float, str]:
     """Gana Kuta (6 points)."""
@@ -278,8 +302,10 @@ def _bhakoot_kuta(bride_moon_sign: int, groom_moon_sign: int) -> Tuple[float, st
 # Classical cancellation: same nadi but different Moon signs → dosha cancelled.
 # ─────────────────────────────────────────────────────────────────────────────
 def _nadi_kuta(
-    bride_nak: int, groom_nak: int,
-    bride_moon_sign: int, groom_moon_sign: int,
+    bride_nak: int,
+    groom_nak: int,
+    bride_moon_sign: int,
+    groom_moon_sign: int,
 ) -> Tuple[float, str]:
     """Nadi Kuta: 8 if different nadi, 0 if same, with cancellation check."""
     b_nadi = get_nakshatra_by_index(bride_nak).nadi
@@ -355,14 +381,14 @@ def ashtakoota_score(
         "bride_moon_sign": b_sign,
         "groom_moon_sign": g_sign,
         "kutas": {
-            "varna":       {"score": v1, "max": 1, "detail": d1},
-            "vashya":      {"score": v2, "max": 2, "detail": d2},
-            "tara":        {"score": v3, "max": 3, "detail": d3},
-            "yoni":        {"score": v4, "max": 4, "detail": d4},
-            "graha_maitri":{"score": v5, "max": 5, "detail": d5},
-            "gana":        {"score": v6, "max": 6, "detail": d6},
-            "bhakoot":     {"score": v7, "max": 7, "detail": d7},
-            "nadi":        {"score": v8, "max": 8, "detail": d8},
+            "varna": {"score": v1, "max": 1, "detail": d1},
+            "vashya": {"score": v2, "max": 2, "detail": d2},
+            "tara": {"score": v3, "max": 3, "detail": d3},
+            "yoni": {"score": v4, "max": 4, "detail": d4},
+            "graha_maitri": {"score": v5, "max": 5, "detail": d5},
+            "gana": {"score": v6, "max": 6, "detail": d6},
+            "bhakoot": {"score": v7, "max": 7, "detail": d7},
+            "nadi": {"score": v8, "max": 8, "detail": d8},
         },
         "total": total,
         "max": max_score,

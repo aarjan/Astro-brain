@@ -33,6 +33,7 @@ Usage
   pos = get_positions_skyfield(datetime(2026, 2, 28, 12, 0))
   # {'SUN': 315.4, 'MOON': 200.1, ...}  — Lahiri sidereal degrees
 """
+
 from __future__ import annotations
 
 import math
@@ -52,13 +53,13 @@ _PREFERRED_FILES = ["de440s.bsp", "de421.bsp"]
 # JPL Horizons / NAIF download URLs
 _DOWNLOAD_URLS = {
     "de440s.bsp": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp",
-    "de421.bsp":  "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de421.bsp",
+    "de421.bsp": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de421.bsp",
 }
 
 # Skyfield's own hosted copies (Skyfield CDN — often faster)
 _SKYFIELD_URLS = {
     "de440s.bsp": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp",
-    "de421.bsp":  "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de421.bsp",
+    "de421.bsp": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de421.bsp",
 }
 
 
@@ -80,6 +81,7 @@ def _ensure_ephemeris() -> Path:
     # Try downloading via Skyfield's Loader (handles redirects, progress, checksums)
     try:
         from skyfield.api import Loader
+
         load = Loader(str(_EPHEM_DIR))
 
         # Try de440s first, fallback to de421
@@ -103,6 +105,7 @@ def _ensure_ephemeris() -> Path:
 
 # ─── Lahiri ayanamsa ─────────────────────────────────────────────────────────
 
+
 def _lahiri_ayanamsa(dt: datetime) -> float:
     """
     Lahiri (Chitra Paksha) ayanamsa in degrees.
@@ -115,6 +118,7 @@ def _lahiri_ayanamsa(dt: datetime) -> float:
 
 # ─── Mean Lunar Node (Rahu) ───────────────────────────────────────────────────
 
+
 def _rahu_tropical(dt: datetime) -> float:
     """
     Meeus 'Astronomical Algorithms' ch. 22, mean ascending node.
@@ -122,33 +126,32 @@ def _rahu_tropical(dt: datetime) -> float:
     """
     days_from_j2000 = (dt - datetime(2000, 1, 1, 12, 0)).total_seconds() / 86400.0
     T = days_from_j2000 / 36525.0
-    lon = (125.0445479
-           - 1934.1362608 * T
-           + 0.0020754 * T * T
-           + T ** 3 / 467441.0
-           - T ** 4 / 60616000.0)
+    lon = 125.0445479 - 1934.1362608 * T + 0.0020754 * T * T + T**3 / 467441.0 - T**4 / 60616000.0
     return lon % 360.0
 
 
 # ─── Module-level ephemeris cache ────────────────────────────────────────────
 
-_skyfield_eph = None      # cached Skyfield ephemeris object
-_skyfield_ts  = None      # cached Skyfield timescale
+_skyfield_eph = None  # cached Skyfield ephemeris object
+_skyfield_ts = None  # cached Skyfield timescale
 
 
 def _get_skyfield_eph():
     """Return cached (ephemeris, timescale) — downloads BSP on first call."""
     global _skyfield_eph, _skyfield_ts
     if _skyfield_eph is None:
-        from skyfield.api import Loader, load as sf_load
+        from skyfield.api import Loader
+        from skyfield.api import load as sf_load
+
         bsp_path = _ensure_ephemeris()
         load = Loader(str(bsp_path.parent))
         _skyfield_eph = load(bsp_path.name)
-        _skyfield_ts  = sf_load.timescale()
+        _skyfield_ts = sf_load.timescale()
     return _skyfield_eph, _skyfield_ts
 
 
 # ─── Main position getter ─────────────────────────────────────────────────────
+
 
 def get_positions_skyfield(dt: datetime) -> Dict[str, float]:
     """
@@ -181,8 +184,7 @@ def get_positions_skyfield(dt: datetime) -> Dict[str, float]:
     eph, ts = _get_skyfield_eph()
 
     # Build Skyfield Time from UTC datetime
-    t = ts.utc(dt.year, dt.month, dt.day,
-               dt.hour, dt.minute, dt.second + dt.microsecond / 1e6)
+    t = ts.utc(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second + dt.microsecond / 1e6)
 
     # Earth as observer
     earth = eph["earth"]
@@ -193,13 +195,13 @@ def get_positions_skyfield(dt: datetime) -> Dict[str, float]:
     # DE440s uses barycenters for Mars/Mercury/Venus (no individual planet bodies)
     # DE421 has individual bodies AND barycenters; barycenter names work for both.
     BODY_MAP = {
-        "SUN":     "sun",
-        "MOON":    "moon",
-        "MARS":    "mars barycenter",
+        "SUN": "sun",
+        "MOON": "moon",
+        "MARS": "mars barycenter",
         "MERCURY": "mercury barycenter",
         "JUPITER": "jupiter barycenter",
-        "VENUS":   "venus barycenter",
-        "SATURN":  "saturn barycenter",
+        "VENUS": "venus barycenter",
+        "SATURN": "saturn barycenter",
     }
 
     positions: Dict[str, float] = {}
@@ -235,6 +237,7 @@ def get_positions_skyfield(dt: datetime) -> Dict[str, float]:
 
 # ─── Speed computation ────────────────────────────────────────────────────────
 
+
 def get_speeds_skyfield(dt: datetime, delta_hours: float = 1.0) -> Dict[str, float]:
     """
     Compute heliocentric angular speed (deg/day) by finite difference.
@@ -250,13 +253,14 @@ def get_speeds_skyfield(dt: datetime, delta_hours: float = 1.0) -> Dict[str, flo
     This is used for retrograde detection auditing.
     """
     from datetime import timedelta
+
     pos_before = get_positions_skyfield(dt - timedelta(hours=delta_hours))
-    pos_after  = get_positions_skyfield(dt + timedelta(hours=delta_hours))
+    pos_after = get_positions_skyfield(dt + timedelta(hours=delta_hours))
 
     speeds: Dict[str, float] = {}
     for planet in pos_before:
         d_before = pos_before[planet]
-        d_after  = pos_after[planet]
+        d_after = pos_after[planet]
         # Handle wrap-around at 0/360
         diff = d_after - d_before
         if diff > 180:
@@ -270,6 +274,7 @@ def get_speeds_skyfield(dt: datetime, delta_hours: float = 1.0) -> Dict[str, flo
 
 
 # ─── Ephemeris info ───────────────────────────────────────────────────────────
+
 
 def get_ephemeris_info() -> str:
     """Return a descriptive string about the loaded ephemeris."""
@@ -295,10 +300,22 @@ if __name__ == "__main__":
     dt_test = datetime(2026, 2, 28, 12, 0)
     print(f"\nSkyfield JPL positions for {dt_test} UTC (Lahiri sidereal)")
     print(f"Ephemeris: {get_ephemeris_info()}\n")
-    SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-                  "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+    SIGN_NAMES = [
+        "Aries",
+        "Taurus",
+        "Gemini",
+        "Cancer",
+        "Leo",
+        "Virgo",
+        "Libra",
+        "Scorpio",
+        "Sagittarius",
+        "Capricorn",
+        "Aquarius",
+        "Pisces",
+    ]
     pos = get_positions_skyfield(dt_test)
     for p, lon in pos.items():
         sign = SIGN_NAMES[int(lon // 30)]
-        deg  = lon % 30
+        deg = lon % 30
         print(f"  {p:9s}: {lon:8.4f}°  {sign:12s} {deg:5.2f}°")

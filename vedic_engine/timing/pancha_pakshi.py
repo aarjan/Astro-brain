@@ -8,9 +8,10 @@ through 5 activities (Ruling, Eating, Walking, Sleeping, Dying) in
 
 Reference: Pancha Pakshi Shastra, Tamil Siddha tradition.
 """
-from __future__ import annotations
-from typing import Dict, Any, Optional, List, Tuple
 
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Tuple
 
 # ── Bird Names ─────────────────────────────────────────────────
 BIRDS = ["VULTURE", "OWL", "CROW", "COCK", "PEACOCK"]
@@ -40,28 +41,28 @@ BIRD_ASSIGNMENT = {
 # ── Activities & Quality Ranking ───────────────────────────────
 ACTIVITIES = ["RULING", "EATING", "WALKING", "SLEEPING", "DYING"]
 ACTIVITY_QUALITY = {
-    "RULING":   5,  # Best
-    "EATING":   4,  # Good
-    "WALKING":  3,  # Neutral
+    "RULING": 5,  # Best
+    "EATING": 4,  # Good
+    "WALKING": 3,  # Neutral
     "SLEEPING": 2,  # Bad
-    "DYING":    1,  # Worst
+    "DYING": 1,  # Worst
 }
 ACTIVITY_LABELS = {
-    "RULING":   "BEST",
-    "EATING":   "GOOD",
-    "WALKING":  "NEUTRAL",
+    "RULING": "BEST",
+    "EATING": "GOOD",
+    "WALKING": "NEUTRAL",
     "SLEEPING": "BAD",
-    "DYING":    "WORST",
+    "DYING": "WORST",
 }
 
 # ── Activity Sequences (5 segments each for day/night × paksha) ──
 # Key: (paksha, period) where period = "DAY" or "NIGHT"
 # Value: list of 5 activities in segment order (0→4)
 ACTIVITY_SEQUENCES = {
-    ("SHUKLA", "DAY"):   ["EATING", "WALKING", "RULING", "SLEEPING", "DYING"],
+    ("SHUKLA", "DAY"): ["EATING", "WALKING", "RULING", "SLEEPING", "DYING"],
     ("SHUKLA", "NIGHT"): ["EATING", "RULING", "DYING", "WALKING", "SLEEPING"],
-    ("KRISHNA", "DAY"):  ["EATING", "DYING", "SLEEPING", "RULING", "WALKING"],
-    ("KRISHNA", "NIGHT"):["EATING", "SLEEPING", "WALKING", "DYING", "RULING"],
+    ("KRISHNA", "DAY"): ["EATING", "DYING", "SLEEPING", "RULING", "WALKING"],
+    ("KRISHNA", "NIGHT"): ["EATING", "SLEEPING", "WALKING", "DYING", "RULING"],
 }
 
 # ── Segment duration in minutes ────────────────────────────────
@@ -140,14 +141,16 @@ def get_all_segments(paksha: str, is_daytime: bool) -> List[Dict[str, Any]]:
 
     segments = []
     for i, act in enumerate(seq):
-        segments.append({
-            "segment": i,
-            "start_minutes": i * SEGMENT_MINUTES,
-            "end_minutes": (i + 1) * SEGMENT_MINUTES,
-            "activity": act,
-            "quality": ACTIVITY_QUALITY[act],
-            "label": ACTIVITY_LABELS[act],
-        })
+        segments.append(
+            {
+                "segment": i,
+                "start_minutes": i * SEGMENT_MINUTES,
+                "end_minutes": (i + 1) * SEGMENT_MINUTES,
+                "activity": act,
+                "quality": ACTIVITY_QUALITY[act],
+                "label": ACTIVITY_LABELS[act],
+            }
+        )
     return segments
 
 

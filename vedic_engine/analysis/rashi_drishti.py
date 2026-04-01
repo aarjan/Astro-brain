@@ -34,27 +34,41 @@ Aspect table (classical examples):
 Rashi drishti are MUTUAL: if A aspects B, then B aspects A.
 Aspects are full-strength (100%) — not distance dependent.
 """
+
 from __future__ import annotations
+
 from typing import Dict, FrozenSet, List, Set, Tuple
 
-
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Categories
-MOVABLE  = frozenset({0, 3, 6, 9})   # Aries, Cancer, Libra, Capricorn
-FIXED    = frozenset({1, 4, 7, 10})  # Taurus, Leo, Scorpio, Aquarius
-DUAL     = frozenset({2, 5, 8, 11})  # Gemini, Virgo, Sagittarius, Pisces
+MOVABLE = frozenset({0, 3, 6, 9})  # Aries, Cancer, Libra, Capricorn
+FIXED = frozenset({1, 4, 7, 10})  # Taurus, Leo, Scorpio, Aquarius
+DUAL = frozenset({2, 5, 8, 11})  # Gemini, Virgo, Sagittarius, Pisces
 
-_ALL_FIXED    = {1, 4, 7, 10}
-_ALL_MOVABLE  = {0, 3, 6, 9}
-_ALL_DUAL     = {2, 5, 8, 11}
+_ALL_FIXED = {1, 4, 7, 10}
+_ALL_MOVABLE = {0, 3, 6, 9}
+_ALL_DUAL = {2, 5, 8, 11}
+
 
 def _sign_category(s: int) -> str:
-    if s in MOVABLE: return "movable"
-    if s in FIXED:   return "fixed"
+    if s in MOVABLE:
+        return "movable"
+    if s in FIXED:
+        return "fixed"
     return "dual"
 
 
@@ -68,11 +82,11 @@ def _build_aspect_table() -> Dict[int, FrozenSet[int]]:
     # ── Movable signs → all Fixed signs EXCEPT the one adjacent (next) to them ──
     # Adjacent fixed sign to a movable sign = the next sign (movable+1 mod 12)
     for m in _ALL_MOVABLE:
-        adjacent_fixed = (m + 1) % 12   # e.g. Aries(0)+1 = Taurus(1)
+        adjacent_fixed = (m + 1) % 12  # e.g. Aries(0)+1 = Taurus(1)
         for f in _ALL_FIXED:
             if f != adjacent_fixed:
                 table[m].add(f)
-                table[f].add(m)   # mutual
+                table[f].add(m)  # mutual
 
     # ── Fixed signs → all Movable signs EXCEPT the preceding one ──
     # Preceding movable sign for a fixed sign = (fixed - 1) mod 12
@@ -85,7 +99,7 @@ def _build_aspect_table() -> Dict[int, FrozenSet[int]]:
     # ── Dual signs → mutually aspect all other Dual signs ──
     dual_list = [2, 5, 8, 11]
     for i, a in enumerate(dual_list):
-        for b in dual_list[i+1:]:
+        for b in dual_list[i + 1 :]:
             table[a].add(b)
             table[b].add(a)
 

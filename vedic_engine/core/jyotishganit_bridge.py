@@ -39,9 +39,10 @@ logger = logging.getLogger(__name__)
 # ─── Availability guard ───────────────────────────────────────────────────────
 
 try:
-    from jyotishganit.main import calculate_birth_chart
-    from jyotishganit.core.models import Person
     from jyotishganit.components import panchanga as _jg_panchanga
+    from jyotishganit.core.models import Person
+    from jyotishganit.main import calculate_birth_chart
+
     _JG_AVAILABLE = True
 except ImportError:
     _JG_AVAILABLE = False
@@ -52,17 +53,30 @@ except ImportError:
 
 # jyotishganit uses different planet key names internally — map to ours
 _JG_TO_OURS = {
-    "Sun": "SUN", "Moon": "MOON", "Mars": "MARS", "Mercury": "MERCURY",
-    "Jupiter": "JUPITER", "Venus": "VENUS", "Saturn": "SATURN",
-    "Rahu": "RAHU", "Ketu": "KETU",
+    "Sun": "SUN",
+    "Moon": "MOON",
+    "Mars": "MARS",
+    "Mercury": "MERCURY",
+    "Jupiter": "JUPITER",
+    "Venus": "VENUS",
+    "Saturn": "SATURN",
+    "Rahu": "RAHU",
+    "Ketu": "KETU",
     # alternate casing
-    "SUN": "SUN", "MOON": "MOON", "MARS": "MARS", "MERCURY": "MERCURY",
-    "JUPITER": "JUPITER", "VENUS": "VENUS", "SATURN": "SATURN",
-    "RAHU": "RAHU", "KETU": "KETU",
+    "SUN": "SUN",
+    "MOON": "MOON",
+    "MARS": "MARS",
+    "MERCURY": "MERCURY",
+    "JUPITER": "JUPITER",
+    "VENUS": "VENUS",
+    "SATURN": "SATURN",
+    "RAHU": "RAHU",
+    "KETU": "KETU",
 }
 
 
 # ─── Position extraction ──────────────────────────────────────────────────────
+
 
 def get_positions_jyotishganit(
     birth_dt_local: datetime,
@@ -91,7 +105,7 @@ def get_positions_jyotishganit(
 
         positions: Dict[str, float] = {}
         d1 = chart.d1_chart
-        for planet in (d1.planets if hasattr(d1, "planets") else []):
+        for planet in d1.planets if hasattr(d1, "planets") else []:
             pname = getattr(planet, "name", None) or getattr(planet, "planet", None)
             our_key = _JG_TO_OURS.get(str(pname), str(pname).upper())
             lon = getattr(planet, "longitude", None)
@@ -113,6 +127,7 @@ def get_positions_jyotishganit(
 
 
 # ─── Panchanga with END-TIMES ─────────────────────────────────────────────────
+
 
 def get_panchanga_with_endtimes(
     birth_dt_local: datetime,
@@ -138,15 +153,14 @@ def get_panchanga_with_endtimes(
         logger.info("[jyotishganit_bridge] Falling back to internal panchanga.")
         try:
             from vedic_engine.timing.panchanga import compute_panchanga
+
             # Need sun/moon lons — can't easily get them without chart; return empty
             return {"source": "unavailable"}
         except Exception:
             return {}
 
     try:
-        pancha = _jg_panchanga.create_panchanga(
-            birth_dt_local, timezone_offset, ayanamsa_value
-        )
+        pancha = _jg_panchanga.create_panchanga(birth_dt_local, timezone_offset, ayanamsa_value)
 
         # Extract and normalize the panchanga dict
         result: Dict[str, Any] = {"source": "jyotishganit"}
@@ -182,6 +196,7 @@ def get_panchanga_with_endtimes(
 
 # ─── Cross-check ──────────────────────────────────────────────────────────────
 
+
 def cross_check_positions(
     birth_dt_local: datetime,
     latitude: float,
@@ -195,9 +210,7 @@ def cross_check_positions(
 
     Returns same structure as skyfield_audit.audit_chart() for consistency.
     """
-    jg_pos = get_positions_jyotishganit(
-        birth_dt_local, latitude, longitude, timezone_offset
-    )
+    jg_pos = get_positions_jyotishganit(birth_dt_local, latitude, longitude, timezone_offset)
 
     if not jg_pos:
         return {
@@ -211,27 +224,29 @@ def cross_check_positions(
 
     for p in common:
         eng = engine_positions[p]
-        jg  = jg_pos[p]
+        jg = jg_pos[p]
         delta = abs((eng - jg + 180) % 360 - 180)
         errors.append(delta)
         if delta >= threshold_deg:
-            discrepancies.append({
-                "planet":   p,
-                "engine":   round(eng, 4),
-                "jyotishganit": round(jg, 4),
-                "delta_deg": round(delta, 4),
-            })
+            discrepancies.append(
+                {
+                    "planet": p,
+                    "engine": round(eng, 4),
+                    "jyotishganit": round(jg, 4),
+                    "delta_deg": round(delta, 4),
+                }
+            )
 
     discrepancies.sort(key=lambda x: x["delta_deg"], reverse=True)
 
     return {
-        "available":        True,
-        "jg_positions":     jg_pos,
+        "available": True,
+        "jg_positions": jg_pos,
         "engine_positions": engine_positions,
-        "discrepancies":    discrepancies,
-        "max_error_deg":    round(max(errors), 4) if errors else 0.0,
-        "mean_error_deg":   round(sum(errors) / len(errors), 4) if errors else 0.0,
-        "pass":             len(discrepancies) == 0,
-        "threshold_deg":    threshold_deg,
-        "planets_checked":  len(common),
+        "discrepancies": discrepancies,
+        "max_error_deg": round(max(errors), 4) if errors else 0.0,
+        "mean_error_deg": round(sum(errors) / len(errors), 4) if errors else 0.0,
+        "pass": len(discrepancies) == 0,
+        "threshold_deg": threshold_deg,
+        "planets_checked": len(common),
     }

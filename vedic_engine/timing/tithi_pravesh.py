@@ -10,21 +10,23 @@ Tithi Pravesh is especially used for relationship and lunar-themed events.
 
 Reference: Classical Tajika; TP charts read via Tajika methods.
 """
-from __future__ import annotations
-from datetime import datetime, timedelta
-from typing import Dict, Any, Optional, List
 
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
 
 # ── Weekday → Planet Year Lord ─────────────────────────────────
 WEEKDAY_LORDS = {
-    0: "SUN",       # Sunday
-    1: "MOON",      # Monday
-    2: "MARS",      # Tuesday
-    3: "MERCURY",   # Wednesday
-    4: "JUPITER",   # Thursday
-    5: "VENUS",     # Friday
-    6: "SATURN",    # Saturday
+    0: "SUN",  # Sunday
+    1: "MOON",  # Monday
+    2: "MARS",  # Tuesday
+    3: "MERCURY",  # Wednesday
+    4: "JUPITER",  # Thursday
+    5: "VENUS",  # Friday
+    6: "SATURN",  # Saturday
 }
+
 
 # ── Lagna-to-natal relation quality ────────────────────────────
 # Kendra (1/4/7/10) → successful, Trikona (5/9) → prosperous,
@@ -32,11 +34,11 @@ WEEKDAY_LORDS = {
 def _lagna_relation_quality(offset: int) -> str:
     """Return quality label for TP lagna's house offset from natal lagna."""
     offset = offset % 12
-    if offset in (0, 3, 6, 9):   # houses 1,4,7,10
+    if offset in (0, 3, 6, 9):  # houses 1,4,7,10
         return "KENDRA_SUCCESS"
-    if offset in (4, 8):          # houses 5,9
+    if offset in (4, 8):  # houses 5,9
         return "TRIKONA_PROSPERITY"
-    if offset in (5, 7, 11):      # houses 6,8,12
+    if offset in (5, 7, 11):  # houses 6,8,12
         return "DUSTHANA_TROUBLE"
     return "MODERATE"
 
@@ -87,7 +89,9 @@ def compute_tithi_pravesh(
     natal_sun_sign = int(natal_sun_lon / 30) % 12
 
     # Year Lord from weekday
-    year_lord = WEEKDAY_LORDS.get(pravesh_weekday, "UNKNOWN") if pravesh_weekday is not None else "UNKNOWN"
+    year_lord = (
+        WEEKDAY_LORDS.get(pravesh_weekday, "UNKNOWN") if pravesh_weekday is not None else "UNKNOWN"
+    )
 
     # Lagna relation
     lagna_quality = "UNKNOWN"
@@ -108,7 +112,7 @@ def compute_tithi_pravesh(
     if transit_sun_lon is not None and transit_moon_lon is not None:
         tp_angle = (transit_moon_lon - transit_sun_lon) % 360.0
         tp_tithi = int(tp_angle / 12.0) + 1
-        tithi_match = (tp_tithi == natal_tithi)
+        tithi_match = tp_tithi == natal_tithi
 
     return {
         "year": year,
@@ -163,7 +167,7 @@ def solve_tithi_pravesh_iterative(
         moon_lon = get_moon_lon(dt)
 
         # Check Sun is in natal sign
-        sun_in_sign = (sign_start <= (sun_lon % 360) < sign_end)
+        sun_in_sign = sign_start <= (sun_lon % 360) < sign_end
         if not sun_in_sign:
             # Move forward 1 day toward sign
             dt += timedelta(days=1)

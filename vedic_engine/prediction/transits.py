@@ -8,45 +8,74 @@ Two modes:
 
 Transit evaluation uses:
   - Gochar rules (house from Moon)
-  - Ashtakvarga scores  
+  - Ashtakvarga scores
   - Vedha obstruction check
   - Sade Sati detection
 """
+
 from __future__ import annotations
+
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
+from vedic_engine.analysis.special_points import compute_chandrabala, compute_tarabala
 from vedic_engine.config import (
-    TRANSIT_FAVORABLE, VEDHA_TABLE, VEDHA_EXCEPTIONS,
-    GOCHAR_EFFECTS, COMBUSTION_DEGREES,
-    VEDHA_REDUCTION, KAKSHYA_LORDS, KAKSHYA_SPAN,
-    MANIFESTATION_ZONES, MANIFESTATION_OUTSIDE_MULTIPLIER,
-    NAISARGIKA_FRIENDS, NAISARGIKA_ENEMIES,
-    Planet, Sign, SIGN_LORDS, VIMSHOTTARI_SEQUENCE,
+    COMBUSTION_DEGREES,
+    GOCHAR_EFFECTS,
+    KAKSHYA_LORDS,
+    KAKSHYA_SPAN,
+    MANIFESTATION_OUTSIDE_MULTIPLIER,
+    MANIFESTATION_ZONES,
+    NAISARGIKA_ENEMIES,
+    NAISARGIKA_FRIENDS,
+    SIGN_LORDS,
+    TRANSIT_FAVORABLE,
+    VEDHA_EXCEPTIONS,
+    VEDHA_REDUCTION,
+    VEDHA_TABLE,
+    VIMSHOTTARI_SEQUENCE,
     VIPAREETA_VEDHA_TABLE,
+    Planet,
+    Sign,
 )
-from vedic_engine.core.coordinates import sign_of, nakshatra_of
-from vedic_engine.analysis.special_points import compute_tarabala, compute_chandrabala
-
+from vedic_engine.core.coordinates import nakshatra_of, sign_of
 
 PLANET_NAMES = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN", "RAHU", "KETU"]
-SIGN_NAMES = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-              "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
+SIGN_NAMES = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+]
 
 _P = {
-    "SUN": Planet.SUN, "MOON": Planet.MOON, "MARS": Planet.MARS,
-    "MERCURY": Planet.MERCURY, "JUPITER": Planet.JUPITER,
-    "VENUS": Planet.VENUS, "SATURN": Planet.SATURN,
-    "RAHU": Planet.RAHU, "KETU": Planet.KETU,
+    "SUN": Planet.SUN,
+    "MOON": Planet.MOON,
+    "MARS": Planet.MARS,
+    "MERCURY": Planet.MERCURY,
+    "JUPITER": Planet.JUPITER,
+    "VENUS": Planet.VENUS,
+    "SATURN": Planet.SATURN,
+    "RAHU": Planet.RAHU,
+    "KETU": Planet.KETU,
 }
 
 
 # ─── Phase 1E.1: Standalone Vedha check ───────────────────────────
 
+
 def check_vedha(
-        transiting_planet: str,
-        transit_house_from_moon: int,
-        other_planet_houses_from_moon: Dict[str, int],
+    transiting_planet: str,
+    transit_house_from_moon: int,
+    other_planet_houses_from_moon: Dict[str, int],
 ) -> Dict:
     """
     Returns Vedha obstruction status for a transiting planet.
@@ -67,8 +96,13 @@ def check_vedha(
     """
     p_enum = _P.get(transiting_planet)
     if not p_enum:
-        return {"vedha_blocked": False, "vedha_by": "", "vipareeta": False,
-                "vipareeta_by": "", "result_modified": False}
+        return {
+            "vedha_blocked": False,
+            "vedha_by": "",
+            "vipareeta": False,
+            "vipareeta_by": "",
+            "result_modified": False,
+        }
 
     h = transit_house_from_moon
     favorable_houses = set(TRANSIT_FAVORABLE.get(p_enum, []))
@@ -126,22 +160,22 @@ MEAN_SPEEDS = {
     "JUPITER": 0.0831,
     "VENUS": 1.2022,
     "SATURN": 0.0335,
-    "RAHU": -0.0529,    # retrograde
+    "RAHU": -0.0529,  # retrograde
     "KETU": -0.0529,
 }
 
 # Approximate sidereal longitudes on 2026-02-27
 # (Based on chart analysis context - Saturn in Aquarius, Jupiter in Gemini/Taurus area, Rahu in Pisces)
 APPROX_POSITIONS_FEB2026 = {
-    "SUN": 315.0,      # ~Aquarius
-    "MOON": 200.0,     # approximate (changes daily)
-    "MARS": 100.0,     # ~Cancer
+    "SUN": 315.0,  # ~Aquarius
+    "MOON": 200.0,  # approximate (changes daily)
+    "MARS": 100.0,  # ~Cancer
     "MERCURY": 320.0,  # ~Aquarius
-    "JUPITER": 52.0,   # ~Taurus (sidereal)
-    "VENUS": 280.0,    # ~Capricorn
-    "SATURN": 320.0,   # ~Aquarius (sidereal)
-    "RAHU": 348.0,     # ~Pisces
-    "KETU": 168.0,     # ~Virgo
+    "JUPITER": 52.0,  # ~Taurus (sidereal)
+    "VENUS": 280.0,  # ~Capricorn
+    "SATURN": 320.0,  # ~Aquarius (sidereal)
+    "RAHU": 348.0,  # ~Pisces
+    "KETU": 168.0,  # ~Virgo
 }
 REFERENCE_DATE = datetime(2026, 2, 27)
 
@@ -186,6 +220,7 @@ def _get_positions_astropy(on_date: datetime) -> Dict[str, float]:
     for sign-level analysis. Rahu/Ketu via Meeus formula (~0.05° accuracy).
     """
     from vedic_engine.prediction.astropy_positions import get_positions_astropy
+
     return get_positions_astropy(on_date)
 
 
@@ -200,6 +235,7 @@ def _get_positions_skyfield(on_date: datetime) -> Dict[str, float]:
     Subsequent calls load from local cache in vedic_engine/data/ephemeris/.
     """
     from vedic_engine.prediction.skyfield_positions import get_positions_skyfield
+
     return get_positions_skyfield(on_date)
 
 
@@ -208,8 +244,9 @@ def _get_positions_ephem(on_date: datetime) -> Dict[str, float]:
     Use PyEphem for accurate geocentric ecliptic positions with Lahiri ayanamsa.
     Much more accurate than linear interpolation for dates far from reference.
     """
-    import ephem
     import math
+
+    import ephem
 
     date_str = on_date.strftime("%Y/%m/%d %H:%M:%S")
 
@@ -218,13 +255,13 @@ def _get_positions_ephem(on_date: datetime) -> Dict[str, float]:
     ayanamsa = 23.8557 + days_from_j2000 * (50.3 / (3600 * 365.25))  # degrees
 
     BODIES = {
-        "SUN":     ephem.Sun,
-        "MOON":    ephem.Moon,
-        "MARS":    ephem.Mars,
+        "SUN": ephem.Sun,
+        "MOON": ephem.Moon,
+        "MARS": ephem.Mars,
         "MERCURY": ephem.Mercury,
         "JUPITER": ephem.Jupiter,
-        "VENUS":   ephem.Venus,
-        "SATURN":  ephem.Saturn,
+        "VENUS": ephem.Venus,
+        "SATURN": ephem.Saturn,
     }
 
     positions: Dict[str, float] = {}
@@ -239,9 +276,7 @@ def _get_positions_ephem(on_date: datetime) -> Dict[str, float]:
     # Mean Lunar Node (Rahu) — standard astronomical formula
     jd = ephem.julian_date(ephem.Date(date_str))
     T = (jd - 2451545.0) / 36525.0
-    rahu_trop = (125.0445479 - 1934.1362608 * T +
-                 0.0020754 * T * T +
-                 T * T * T / 467441.0) % 360.0
+    rahu_trop = (125.0445479 - 1934.1362608 * T + 0.0020754 * T * T + T * T * T / 467441.0) % 360.0
     positions["RAHU"] = (rahu_trop - ayanamsa) % 360.0
     positions["KETU"] = (positions["RAHU"] + 180.0) % 360.0
 
@@ -255,6 +290,7 @@ def _get_positions_swisseph(on_date: datetime) -> Dict[str, float]:
     Lahiri ayanamsa from official Swiss Ephemeris computation.
     """
     from vedic_engine.core.swisseph_bridge import get_transit_positions_swe
+
     return get_transit_positions_swe(on_date)
 
 
@@ -270,6 +306,7 @@ def _get_positions_approximate(on_date: datetime) -> Dict[str, float]:
 
 
 # ─── Ephemeris Audit (research-grade cross-validation) ───────────────────────
+
 
 def run_ephemeris_audit(n: int = 20, verbose: bool = True) -> Dict:
     """
@@ -301,10 +338,12 @@ def run_ephemeris_audit(n: int = 20, verbose: bool = True) -> Dict:
     >>> results = run_ephemeris_audit(n=50)
     """
     from vedic_engine.prediction.ephemeris_audit import full_report
+
     return full_report(n=n, verbose=verbose)
 
 
 # ─── Relationship Helpers ─────────────────────────────────────────
+
 
 def _get_naisargika_relationship(p1: Planet, p2: Planet) -> str:
     """
@@ -325,7 +364,7 @@ def _vedha_reduction_factor(transiting: Planet, obstructor: Planet) -> float:
     Based on relationship of obstructor to transiting planet.
     """
     rel = _get_naisargika_relationship(transiting, obstructor)
-    reduction = VEDHA_REDUCTION.get(rel, 0.75)   # default: neutral
+    reduction = VEDHA_REDUCTION.get(rel, 0.75)  # default: neutral
     return max(0.0, 1.0 - reduction)
 
 
@@ -399,22 +438,22 @@ def _kakshya_info(
             # ── Secondary refinement: friendship between transiting planet
             # and kakshya lord magnifies result (classical second-order rule)
             _FRIENDS_MAP = {
-                "SUN":     {"MOON", "MARS", "JUPITER"},
-                "MOON":    {"SUN", "MERCURY"},
-                "MARS":    {"SUN", "MOON", "JUPITER"},
+                "SUN": {"MOON", "MARS", "JUPITER"},
+                "MOON": {"SUN", "MERCURY"},
+                "MARS": {"SUN", "MOON", "JUPITER"},
                 "MERCURY": {"SUN", "VENUS"},
                 "JUPITER": {"SUN", "MOON", "MARS"},
-                "VENUS":   {"MERCURY", "SATURN"},
-                "SATURN":  {"MERCURY", "VENUS"},
+                "VENUS": {"MERCURY", "SATURN"},
+                "SATURN": {"MERCURY", "VENUS"},
             }
             _ENEMIES_MAP = {
-                "SUN":     {"VENUS", "SATURN"},
-                "MOON":    set(),
-                "MARS":    {"MERCURY"},
+                "SUN": {"VENUS", "SATURN"},
+                "MOON": set(),
+                "MARS": {"MERCURY"},
                 "MERCURY": {"MOON"},
                 "JUPITER": {"MERCURY", "VENUS"},
-                "VENUS":   {"SUN", "MOON"},
-                "SATURN":  {"SUN", "MOON", "MARS"},
+                "VENUS": {"SUN", "MOON"},
+                "SATURN": {"SUN", "MOON", "MARS"},
             }
             if pav_lord_key != "ASC":  # ASC has no natural friendship
                 if pav_lord_key in _FRIENDS_MAP.get(p_upper, set()):
@@ -436,24 +475,25 @@ def _kakshya_info(
             precision_boost = 0.0
 
     return {
-        "kakshya_num":     kakshya_num + 1,   # 1-indexed for display
-        "kakshya_lord":    lord_name,
-        "bindu_state":     bindu_state,
+        "kakshya_num": kakshya_num + 1,  # 1-indexed for display
+        "kakshya_lord": lord_name,
+        "bindu_state": bindu_state,
         "precision_boost": round(precision_boost, 4),
     }
 
 
 # ─── Transit Evaluation ───────────────────────────────────────────
 
+
 def evaluate_transit(
-        planet: str,
-        transit_lon: float,
-        natal_moon_sign: int,
-        bhinna_av: Optional[List[int]] = None,
-        sarva_av: Optional[List[int]] = None,
-        other_transit_signs: Optional[Dict[str, int]] = None,
-        transit_sun_lon: Optional[float] = None,
-        pav_data: Optional[Dict[str, Dict[str, List[int]]]] = None,
+    planet: str,
+    transit_lon: float,
+    natal_moon_sign: int,
+    bhinna_av: Optional[List[int]] = None,
+    sarva_av: Optional[List[int]] = None,
+    other_transit_signs: Optional[Dict[str, int]] = None,
+    transit_sun_lon: Optional[float] = None,
+    pav_data: Optional[Dict[str, Dict[str, List[int]]]] = None,
 ) -> Dict:
     """
     Evaluate a planet's transit for a given moment.
@@ -469,7 +509,7 @@ def evaluate_transit(
         pav_data: Prastharashtakavarga for this planet {contributor: [12 ints]}
     """
     transit_sign = sign_of(transit_lon)
-    degree_in_sign = transit_lon % 30.0        # 0-30° within sign
+    degree_in_sign = transit_lon % 30.0  # 0-30° within sign
     house_from_moon = ((transit_sign - natal_moon_sign) % 12) + 1
 
     p = _P.get(planet.upper())
@@ -485,13 +525,12 @@ def evaluate_transit(
     zone_mult = _manifestation_multiplier(planet, degree_in_sign)
 
     # ── Kakshya Pravesha sub-precision ───────────────────────────
-    kakshya = _kakshya_info(planet, degree_in_sign, bhinna_av, transit_sign,
-                            pav_data=pav_data)
+    kakshya = _kakshya_info(planet, degree_in_sign, bhinna_av, transit_sign, pav_data=pav_data)
 
     # ── Vedha check — quantitative reduction (not binary) ────────
     vedha_blocked = False
     vedha_by = ""
-    vedha_keep_factor = 1.0   # 1.0 = no obstruction
+    vedha_keep_factor = 1.0  # 1.0 = no obstruction
     if is_favorable and other_transit_signs and p:
         vedha_pairs = VEDHA_TABLE.get(p, {})
         vedha_house = vedha_pairs.get(house_from_moon)
@@ -530,15 +569,15 @@ def evaluate_transit(
     bav_score_component = 0.0
     if bav_score is not None:
         if bav_score >= 6:
-            bav_score_component = 0.30   # 6-8 bindus: strongly positive
+            bav_score_component = 0.30  # 6-8 bindus: strongly positive
         elif bav_score == 5:
-            bav_score_component = 0.23   # positive, exponential rise starts
+            bav_score_component = 0.23  # positive, exponential rise starts
         elif bav_score == 4:
-            bav_score_component = 0.15   # neutral
+            bav_score_component = 0.15  # neutral
         elif bav_score == 3:
-            bav_score_component = 0.05   # mildly negative but some support
+            bav_score_component = 0.05  # mildly negative but some support
         else:
-            bav_score_component = 0.0   # 0-2 bindus = unfavorable transit sign
+            bav_score_component = 0.0  # 0-2 bindus = unfavorable transit sign
 
     # ── SAV (Sarvashtakvarga) strength of the transit sign ───
     sav_score_component = 0.0
@@ -595,10 +634,10 @@ def evaluate_transit(
                 # significations gain extra karmic potency when combust.
                 _KARMIC_PLANETS = {
                     "JUPITER": 0.30,  # wisdom, dharma, inner guru
-                    "SATURN":  0.25,  # discipline, karma, renunciation
-                    "MOON":    0.20,  # inner mind, spiritual sensitivity
-                    "KETU":    0.35,  # moksha, past-life karma (though Ketu can't combust, listed for docs)
-                    "VENUS":   0.10,  # devotion, Bhakti when spiritualized
+                    "SATURN": 0.25,  # discipline, karma, renunciation
+                    "MOON": 0.20,  # inner mind, spiritual sensitivity
+                    "KETU": 0.35,  # moksha, past-life karma (though Ketu can't combust, listed for docs)
+                    "VENUS": 0.10,  # devotion, Bhakti when spiritualized
                     "MERCURY": 0.08,  # mantra, scriptural pursuit
                 }
                 karmic_boost = 0.0
@@ -619,9 +658,9 @@ def evaluate_transit(
                         # Tag the specific karmic domains awakened
                         _KARMIC_DOMAIN_MAP = {
                             "JUPITER": ["dharma", "inner_wisdom", "guru_awakening"],
-                            "SATURN":  ["karma_clearing", "renunciation", "tapas"],
-                            "MOON":    ["inner_mind_sensitivity", "spiritual_emotions"],
-                            "VENUS":   ["bhakti", "devotional_arts"],
+                            "SATURN": ["karma_clearing", "renunciation", "tapas"],
+                            "MOON": ["inner_mind_sensitivity", "spiritual_emotions"],
+                            "VENUS": ["bhakti", "devotional_arts"],
                             "MERCURY": ["mantra_power", "scriptural_insight"],
                         }
                         karmic_domains = _KARMIC_DOMAIN_MAP.get(planet_upper, [])
@@ -640,8 +679,8 @@ def evaluate_transit(
                     )
 
     score = gochar_score + bav_score_component + sav_score_component + lagna_score
-    score += kakshya["precision_boost"]   # Kakshya sub-precision ±0.05/0.02
-    score += karmic_boost                 # Combustion karmic amplification (can add positive)
+    score += kakshya["precision_boost"]  # Kakshya sub-precision ±0.05/0.02
+    score += karmic_boost  # Combustion karmic amplification (can add positive)
     score = max(0.0, min(1.0, score))
 
     return {
@@ -686,16 +725,16 @@ def _gochar_interpretation(planet: str, house_from_moon: int) -> str:
 
 
 def evaluate_all_transits(
-        transit_positions: Dict[str, float],
-        natal_moon_sign: int,
-        bhinna_av: Optional[Dict[str, List[int]]] = None,
-        sarva_av: Optional[List[int]] = None,
-        natal_moon_nak: Optional[int] = None,
-        pav: Optional[Dict[str, Dict[str, List[int]]]] = None,
+    transit_positions: Dict[str, float],
+    natal_moon_sign: int,
+    bhinna_av: Optional[Dict[str, List[int]]] = None,
+    sarva_av: Optional[List[int]] = None,
+    natal_moon_nak: Optional[int] = None,
+    pav: Optional[Dict[str, Dict[str, List[int]]]] = None,
 ) -> Dict[str, Dict]:
     """Evaluate all planet transits including Tarabala and Chandrabala for Moon."""
     other_signs = {p: sign_of(lon) for p, lon in transit_positions.items()}
-    sun_lon = transit_positions.get("SUN")   # for combustion check
+    sun_lon = transit_positions.get("SUN")  # for combustion check
     results = {}
     for pname, lon in transit_positions.items():
         bav = bhinna_av.get(pname) if bhinna_av else None
@@ -722,10 +761,8 @@ def evaluate_all_transits(
         results["MOON"]["tarabala"] = tarabala
         # Boost or reduce Moon transit score
         moon_entry = results["MOON"]
-        tara_boost = tarabala["score"] * 0.15   # ±0.15 max
-        moon_entry["net_score"] = round(
-            max(0.0, min(1.0, moon_entry["net_score"] + tara_boost)), 3
-        )
+        tara_boost = tarabala["score"] * 0.15  # ±0.15 max
+        moon_entry["net_score"] = round(max(0.0, min(1.0, moon_entry["net_score"] + tara_boost)), 3)
 
     # ── Chandrabala (transit Moon sign vs natal Moon sign) ─────────
     if "MOON" in transit_positions:
@@ -737,9 +774,9 @@ def evaluate_all_transits(
 
 
 def detect_sade_sati(
-        transit_saturn_sign: int,
-        natal_moon_sign: int,
-        saturn_bav_by_sign: Optional[List[int]] = None,
+    transit_saturn_sign: int,
+    natal_moon_sign: int,
+    saturn_bav_by_sign: Optional[List[int]] = None,
 ) -> Dict:
     """
     Sade Sati = Saturn transiting 12th, 1st, or 2nd from natal Moon.
@@ -781,8 +818,8 @@ def detect_sade_sati(
         "paya": _compute_paya(saturn_from_moon),
         "advice": (
             "Focus on discipline, service, patience. Avoid major new ventures in peak phase."
-            if in_sade_sati else
-            "Normal Saturn influence. Keep commitments, avoid shortcuts."
+            if in_sade_sati
+            else "Normal Saturn influence. Keep commitments, avoid shortcuts."
         ),
     }
 
@@ -796,18 +833,18 @@ def detect_sade_sati(
 #   Iron Paya   : Moon in 4, 8, 12            → Difficult
 
 _PAYA_MAP = {
-    1: ("Gold",   "Very Auspicious — Saturn transit carries hidden blessings"),
-    6: ("Gold",   "Very Auspicious — Saturn transit carries hidden blessings"),
-    11:("Gold",   "Very Auspicious — Saturn transit carries hidden blessings"),
+    1: ("Gold", "Very Auspicious — Saturn transit carries hidden blessings"),
+    6: ("Gold", "Very Auspicious — Saturn transit carries hidden blessings"),
+    11: ("Gold", "Very Auspicious — Saturn transit carries hidden blessings"),
     2: ("Silver", "Auspicious — some hardship with silver lining"),
     5: ("Silver", "Auspicious — some hardship with silver lining"),
     9: ("Silver", "Auspicious — some hardship with silver lining"),
     3: ("Copper", "Average — mixed results, effort required"),
     7: ("Copper", "Average — mixed results, effort required"),
-    10:("Copper", "Average — mixed results, effort required"),
-    4: ("Iron",   "Difficult — intensified pressure, patience key"),
-    8: ("Iron",   "Difficult — intensified pressure, patience key"),
-    12:("Iron",   "Difficult — intensified pressure, patience key"),
+    10: ("Copper", "Average — mixed results, effort required"),
+    4: ("Iron", "Difficult — intensified pressure, patience key"),
+    8: ("Iron", "Difficult — intensified pressure, patience key"),
+    12: ("Iron", "Difficult — intensified pressure, patience key"),
 }
 
 

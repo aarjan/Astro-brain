@@ -8,13 +8,19 @@ From deep-research-report.md:
   Balance: (YoginiPeriod × remaining_minutes_in_nak) / 800
   Sub-periods: proportional, starting from the major yogini.
 """
+
 from __future__ import annotations
+
 from datetime import datetime, timedelta
-from typing import List, Tuple, Optional
+from typing import List, Optional, Tuple
 
 from vedic_engine.config import (
-    YOGINI_NAMES, YOGINI_PLANETS, YOGINI_YEARS, YOGINI_TOTAL,
-    NAKSHATRA_SPAN, Planet
+    NAKSHATRA_SPAN,
+    YOGINI_NAMES,
+    YOGINI_PLANETS,
+    YOGINI_TOTAL,
+    YOGINI_YEARS,
+    Planet,
 )
 from vedic_engine.core.coordinates import nakshatra_of
 
@@ -31,8 +37,8 @@ def _yogini_start(moon_longitude: float) -> Tuple[int, float]:
       (0 maps to Sankata/index 7)
       balance = (YoginiPeriod_of_start × remaining_arc_minutes) / 800
     """
-    nak_idx = nakshatra_of(moon_longitude)   # 0-26
-    N = nak_idx + 1                           # make 1-indexed
+    nak_idx = nakshatra_of(moon_longitude)  # 0-26
+    N = nak_idx + 1  # make 1-indexed
 
     remainder = (N + 3) % 8
     # Remainder 0 → Sankata (index 7), 1 → Mangala (index 0), ... 7 → Siddha (index 6)
@@ -41,15 +47,15 @@ def _yogini_start(moon_longitude: float) -> Tuple[int, float]:
     pos_in_nak = moon_longitude % NAKSHATRA_SPAN
     remaining_arc_min = (NAKSHATRA_SPAN - pos_in_nak) * 60  # arc-minutes remaining
     period_years = YOGINI_YEARS[yogini_idx]
-    balance = (period_years * remaining_arc_min) / 800.0   # 800' = 13°20'
+    balance = (period_years * remaining_arc_min) / 800.0  # 800' = 13°20'
 
     return yogini_idx, balance
 
 
 def compute_yogini_periods(
-        moon_longitude: float,
-        birth_date: datetime,
-        levels: int = 2,
+    moon_longitude: float,
+    birth_date: datetime,
+    levels: int = 2,
 ) -> List[dict]:
     """
     Compute complete Yogini Dasha timeline from birth.
@@ -62,7 +68,7 @@ def compute_yogini_periods(
     cycle_pos = start_idx
     first = True
 
-    while total_years < 100:   # Generate ~100 years
+    while total_years < 100:  # Generate ~100 years
         year_count = balance_years if first else float(YOGINI_YEARS[cycle_pos])
         first = False
 
@@ -78,9 +84,7 @@ def compute_yogini_periods(
         }
 
         if levels >= 2:
-            period["sub_periods"] = _yogini_sub_periods(
-                cycle_pos, year_count, current_date
-            )
+            period["sub_periods"] = _yogini_sub_periods(cycle_pos, year_count, current_date)
 
         periods.append(period)
         current_date = end_date
@@ -91,9 +95,9 @@ def compute_yogini_periods(
 
 
 def _yogini_sub_periods(
-        start_idx: int,
-        major_duration: float,
-        major_start: datetime,
+    start_idx: int,
+    major_duration: float,
+    major_start: datetime,
 ) -> List[dict]:
     """
     Sub-periods within a Yogini period.
@@ -108,14 +112,16 @@ def _yogini_sub_periods(
         idx = (start_idx + i) % 8
         sub_years = (major_duration * YOGINI_YEARS[idx]) / total_sub
         end_date = current_date + timedelta(days=int(sub_years * 365.25))
-        subs.append({
-            "level": 2,
-            "yogini": YOGINI_NAMES[idx],
-            "planet": YOGINI_PLANETS[idx].name,
-            "start": current_date.strftime("%Y-%m-%d"),
-            "end": end_date.strftime("%Y-%m-%d"),
-            "duration_years": round(sub_years, 5),
-        })
+        subs.append(
+            {
+                "level": 2,
+                "yogini": YOGINI_NAMES[idx],
+                "planet": YOGINI_PLANETS[idx].name,
+                "start": current_date.strftime("%Y-%m-%d"),
+                "end": end_date.strftime("%Y-%m-%d"),
+                "duration_years": round(sub_years, 5),
+            }
+        )
         current_date = end_date
 
     return subs

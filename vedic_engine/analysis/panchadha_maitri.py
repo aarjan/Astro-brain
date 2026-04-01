@@ -53,29 +53,29 @@ from typing import Dict, FrozenSet, Set, Tuple
 # and avoid circular imports with config.py enums.
 
 _NAISARGIKA_FRIENDS: Dict[str, FrozenSet[str]] = {
-    "SUN":     frozenset({"MOON", "MARS", "JUPITER"}),
-    "MOON":    frozenset({"SUN", "MERCURY"}),
-    "MARS":    frozenset({"SUN", "MOON", "JUPITER"}),
+    "SUN": frozenset({"MOON", "MARS", "JUPITER"}),
+    "MOON": frozenset({"SUN", "MERCURY"}),
+    "MARS": frozenset({"SUN", "MOON", "JUPITER"}),
     "MERCURY": frozenset({"SUN", "VENUS"}),
     "JUPITER": frozenset({"SUN", "MOON", "MARS"}),
-    "VENUS":   frozenset({"MERCURY", "SATURN"}),
-    "SATURN":  frozenset({"MERCURY", "VENUS"}),
+    "VENUS": frozenset({"MERCURY", "SATURN"}),
+    "SATURN": frozenset({"MERCURY", "VENUS"}),
     # Corrected Rahu/Ketu (Moolatrikona-based, overrides Santhanam error):
-    "RAHU":    frozenset({"MOON", "VENUS", "SATURN"}),
-    "KETU":    frozenset({"SUN", "MOON", "MARS"}),
+    "RAHU": frozenset({"MOON", "VENUS", "SATURN"}),
+    "KETU": frozenset({"SUN", "MOON", "MARS"}),
 }
 
 _NAISARGIKA_ENEMIES: Dict[str, FrozenSet[str]] = {
-    "SUN":     frozenset({"VENUS", "SATURN"}),
-    "MOON":    frozenset(),                           # Moon has no natural enemies
-    "MARS":    frozenset({"MERCURY"}),
+    "SUN": frozenset({"VENUS", "SATURN"}),
+    "MOON": frozenset(),  # Moon has no natural enemies
+    "MARS": frozenset({"MERCURY"}),
     "MERCURY": frozenset({"MOON"}),
     "JUPITER": frozenset({"MERCURY", "VENUS"}),
-    "VENUS":   frozenset({"SUN", "MOON"}),
-    "SATURN":  frozenset({"SUN", "MOON", "MARS"}),
+    "VENUS": frozenset({"SUN", "MOON"}),
+    "SATURN": frozenset({"SUN", "MOON", "MARS"}),
     # Corrected Rahu/Ketu:
-    "RAHU":    frozenset({"SUN", "MARS", "JUPITER"}),
-    "KETU":    frozenset({"MERCURY", "VENUS", "SATURN"}),
+    "RAHU": frozenset({"SUN", "MARS", "JUPITER"}),
+    "KETU": frozenset({"MERCURY", "VENUS", "SATURN"}),
 }
 # Neutrals = all planets not in friends/enemies (excluding self)
 
@@ -120,7 +120,7 @@ def tatkalika_relation(sign_a: int, sign_b: int) -> int:
         -1  Enemy
     """
     # Forward distance from A to B (1-based count, as in classical houses)
-    fwd = ((sign_b - sign_a) % 12) + 1   # ranges 1-12
+    fwd = ((sign_b - sign_a) % 12) + 1  # ranges 1-12
     if fwd in _TATKALIKA_FRIEND_DISTANCES:
         return 1
     return -1
@@ -129,6 +129,7 @@ def tatkalika_relation(sign_a: int, sign_b: int) -> int:
 # ---------------------------------------------------------------------------
 # PANCHADHA MAITRI — 5-fold compound
 # ---------------------------------------------------------------------------
+
 
 def panchadha_score(
     planet_a: str,
@@ -141,10 +142,10 @@ def panchadha_score(
 
     Returns integer score: -2 (Adhi Shatru) … +2 (Adhi Mitra)
     """
-    n = naisargika_relation(planet_a, planet_b)   # -1, 0, +1
-    t = tatkalika_relation(sign_a, sign_b)        # -1 or +1
+    n = naisargika_relation(planet_a, planet_b)  # -1, 0, +1
+    t = tatkalika_relation(sign_a, sign_b)  # -1 or +1
 
-    raw = n + t   # -2, -1, 0, +1, +2
+    raw = n + t  # -2, -1, 0, +1, +2
     return raw
 
     # Explicit Panchadha table (per classical rules):
@@ -158,11 +159,11 @@ def panchadha_score(
 
 
 _PANCHADHA_LABELS: Dict[int, str] = {
-    2: "Adhi Mitra",    # Great Friend
-    1: "Mitra",         # Friend
-    0: "Sama",          # Neutral
-   -1: "Shatru",        # Enemy
-   -2: "Adhi Shatru",   # Great Enemy
+    2: "Adhi Mitra",  # Great Friend
+    1: "Mitra",  # Friend
+    0: "Sama",  # Neutral
+    -1: "Shatru",  # Enemy
+    -2: "Adhi Shatru",  # Great Enemy
 }
 
 
@@ -202,6 +203,7 @@ def compute_all_panchadha(
 # ---------------------------------------------------------------------------
 # Imports Dignity only at call-time to avoid circular dependency concerns.
 
+
 def panchadha_to_dignity(score: int):
     """
     Convert a Panchadha compound score to a Dignity enum value.
@@ -212,12 +214,13 @@ def panchadha_to_dignity(score: int):
     Returns a Dignity enum member from vedic_engine.config.
     """
     from vedic_engine.config import Dignity
+
     mapping = {
         2: Dignity.GREAT_FRIEND,
         1: Dignity.FRIEND,
         0: Dignity.NEUTRAL,
-       -1: Dignity.ENEMY,
-       -2: Dignity.GREAT_ENEMY,
+        -1: Dignity.ENEMY,
+        -2: Dignity.GREAT_ENEMY,
     }
     return mapping.get(score, Dignity.NEUTRAL)
 
@@ -250,6 +253,7 @@ def get_panchadha_dignity(
 # ---------------------------------------------------------------------------
 # CONVENIENCE — summary report
 # ---------------------------------------------------------------------------
+
 
 def panchadha_summary(planet_signs: Dict[str, int]) -> Dict[str, Dict[str, str]]:
     """

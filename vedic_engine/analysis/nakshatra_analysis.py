@@ -14,9 +14,17 @@ Implements:
 
 Sources: BPHS, Muhurta Chintamani, Taittiriya Brahmana, Jyotish Pradeepika.
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
-from vedic_engine.data.nakshatra_db import get_nakshatra, get_nakshatra_index, nakshatra_pada, NAKSHATRAS
+
+from vedic_engine.data.nakshatra_db import (
+    NAKSHATRAS,
+    get_nakshatra,
+    get_nakshatra_index,
+    nakshatra_pada,
+)
 
 # ═══════════════════════════════════════════════════════════════════
 # SECTION 1: EXTENDED NAKSHATRA ATTRIBUTES
@@ -27,86 +35,302 @@ from vedic_engine.data.nakshatra_db import get_nakshatra, get_nakshatra_index, n
 # Data source: research file Section 1 comprehensive table
 NAKSHATRA_EXTENDED: List[Dict] = [
     # 0 Ashwini
-    {"tatwa": "Earth",  "dosha": "Vata",  "guna": "Sattvic", "nature": "Swift",
-     "purpose": "Dharma", "yoni": "Horse",    "direction": "South", "body_part": "Knees, Top of feet"},
+    {
+        "tatwa": "Earth",
+        "dosha": "Vata",
+        "guna": "Sattvic",
+        "nature": "Swift",
+        "purpose": "Dharma",
+        "yoni": "Horse",
+        "direction": "South",
+        "body_part": "Knees, Top of feet",
+    },
     # 1 Bharani
-    {"tatwa": "Earth",  "dosha": "Pitta", "guna": "Rajasic", "nature": "Fierce",
-     "purpose": "Artha",  "yoni": "Elephant", "direction": "West",  "body_part": "Head, Bottom of feet"},
+    {
+        "tatwa": "Earth",
+        "dosha": "Pitta",
+        "guna": "Rajasic",
+        "nature": "Fierce",
+        "purpose": "Artha",
+        "yoni": "Elephant",
+        "direction": "West",
+        "body_part": "Head, Bottom of feet",
+    },
     # 2 Krittika
-    {"tatwa": "Earth",  "dosha": "Kapha", "guna": "Rajasic", "nature": "Mixed",
-     "purpose": "Kama",   "yoni": "Sheep",    "direction": "North", "body_part": "Waist, Hips, Crown"},
+    {
+        "tatwa": "Earth",
+        "dosha": "Kapha",
+        "guna": "Rajasic",
+        "nature": "Mixed",
+        "purpose": "Kama",
+        "yoni": "Sheep",
+        "direction": "North",
+        "body_part": "Waist, Hips, Crown",
+    },
     # 3 Rohini
-    {"tatwa": "Earth",  "dosha": "Kapha", "guna": "Rajasic", "nature": "Fixed",
-     "purpose": "Moksha", "yoni": "Serpent",  "direction": "East",  "body_part": "Legs, Forehead, Ankles"},
+    {
+        "tatwa": "Earth",
+        "dosha": "Kapha",
+        "guna": "Rajasic",
+        "nature": "Fixed",
+        "purpose": "Moksha",
+        "yoni": "Serpent",
+        "direction": "East",
+        "body_part": "Legs, Forehead, Ankles",
+    },
     # 4 Mrigashira
-    {"tatwa": "Earth",  "dosha": "Pitta", "guna": "Tamasic", "nature": "Soft",
-     "purpose": "Moksha", "yoni": "Serpent",  "direction": "South", "body_part": "Eyes, Eyebrows"},
+    {
+        "tatwa": "Earth",
+        "dosha": "Pitta",
+        "guna": "Tamasic",
+        "nature": "Soft",
+        "purpose": "Moksha",
+        "yoni": "Serpent",
+        "direction": "South",
+        "body_part": "Eyes, Eyebrows",
+    },
     # 5 Ardra
-    {"tatwa": "Water",  "dosha": "Vata",  "guna": "Tamasic", "nature": "Sharp",
-     "purpose": "Kama",   "yoni": "Dog",      "direction": "West",  "body_part": "Hair, Front/Back of head"},
+    {
+        "tatwa": "Water",
+        "dosha": "Vata",
+        "guna": "Tamasic",
+        "nature": "Sharp",
+        "purpose": "Kama",
+        "yoni": "Dog",
+        "direction": "West",
+        "body_part": "Hair, Front/Back of head",
+    },
     # 6 Punarvasu
-    {"tatwa": "Water",  "dosha": "Vata",  "guna": "Sattvic", "nature": "Movable",
-     "purpose": "Artha",  "yoni": "Cat",      "direction": "North", "body_part": "Fingers, Nose"},
+    {
+        "tatwa": "Water",
+        "dosha": "Vata",
+        "guna": "Sattvic",
+        "nature": "Movable",
+        "purpose": "Artha",
+        "yoni": "Cat",
+        "direction": "North",
+        "body_part": "Fingers, Nose",
+    },
     # 7 Pushya
-    {"tatwa": "Water",  "dosha": "Pitta", "guna": "Tamasic", "nature": "Swift",
-     "purpose": "Dharma", "yoni": "Sheep",    "direction": "East",  "body_part": "Mouth, Face, Joints"},
+    {
+        "tatwa": "Water",
+        "dosha": "Pitta",
+        "guna": "Tamasic",
+        "nature": "Swift",
+        "purpose": "Dharma",
+        "yoni": "Sheep",
+        "direction": "East",
+        "body_part": "Mouth, Face, Joints",
+    },
     # 8 Ashlesha
-    {"tatwa": "Water",  "dosha": "Kapha", "guna": "Sattvic", "nature": "Sharp",
-     "purpose": "Dharma", "yoni": "Cat",      "direction": "South", "body_part": "Nails, Knuckles, Ears"},
+    {
+        "tatwa": "Water",
+        "dosha": "Kapha",
+        "guna": "Sattvic",
+        "nature": "Sharp",
+        "purpose": "Dharma",
+        "yoni": "Cat",
+        "direction": "South",
+        "body_part": "Nails, Knuckles, Ears",
+    },
     # 9 Magha
-    {"tatwa": "Water",  "dosha": "Kapha", "guna": "Tamasic", "nature": "Fierce",
-     "purpose": "Artha",  "yoni": "Rat",      "direction": "West",  "body_part": "Nose, Lip, Chin"},
+    {
+        "tatwa": "Water",
+        "dosha": "Kapha",
+        "guna": "Tamasic",
+        "nature": "Fierce",
+        "purpose": "Artha",
+        "yoni": "Rat",
+        "direction": "West",
+        "body_part": "Nose, Lip, Chin",
+    },
     # 10 Purva Phalguni
-    {"tatwa": "Water",  "dosha": "Pitta", "guna": "Rajasic", "nature": "Fierce",
-     "purpose": "Kama",   "yoni": "Rat",      "direction": "North", "body_part": "Sexual organs, R-hand"},
+    {
+        "tatwa": "Water",
+        "dosha": "Pitta",
+        "guna": "Rajasic",
+        "nature": "Fierce",
+        "purpose": "Kama",
+        "yoni": "Rat",
+        "direction": "North",
+        "body_part": "Sexual organs, R-hand",
+    },
     # 11 Uttara Phalguni
-    {"tatwa": "Fire",   "dosha": "Vata",  "guna": "Rajasic", "nature": "Fixed",
-     "purpose": "Moksha", "yoni": "Cow",      "direction": "East",  "body_part": "Sexual organs, L-hand"},
+    {
+        "tatwa": "Fire",
+        "dosha": "Vata",
+        "guna": "Rajasic",
+        "nature": "Fixed",
+        "purpose": "Moksha",
+        "yoni": "Cow",
+        "direction": "East",
+        "body_part": "Sexual organs, L-hand",
+    },
     # 12 Hasta
-    {"tatwa": "Fire",   "dosha": "Vata",  "guna": "Rajasic", "nature": "Swift",
-     "purpose": "Moksha", "yoni": "Buffalo",  "direction": "South", "body_part": "Hands"},
+    {
+        "tatwa": "Fire",
+        "dosha": "Vata",
+        "guna": "Rajasic",
+        "nature": "Swift",
+        "purpose": "Moksha",
+        "yoni": "Buffalo",
+        "direction": "South",
+        "body_part": "Hands",
+    },
     # 13 Chitra
-    {"tatwa": "Fire",   "dosha": "Pitta", "guna": "Tamasic", "nature": "Soft",
-     "purpose": "Kama",   "yoni": "Tiger",    "direction": "West",  "body_part": "Forehead, Neck"},
+    {
+        "tatwa": "Fire",
+        "dosha": "Pitta",
+        "guna": "Tamasic",
+        "nature": "Soft",
+        "purpose": "Kama",
+        "yoni": "Tiger",
+        "direction": "West",
+        "body_part": "Forehead, Neck",
+    },
     # 14 Swati
-    {"tatwa": "Fire",   "dosha": "Kapha", "guna": "Tamasic", "nature": "Movable",
-     "purpose": "Artha",  "yoni": "Buffalo",  "direction": "North", "body_part": "Teeth, Chest, Breathing"},
+    {
+        "tatwa": "Fire",
+        "dosha": "Kapha",
+        "guna": "Tamasic",
+        "nature": "Movable",
+        "purpose": "Artha",
+        "yoni": "Buffalo",
+        "direction": "North",
+        "body_part": "Teeth, Chest, Breathing",
+    },
     # 15 Vishakha
-    {"tatwa": "Fire",   "dosha": "Kapha", "guna": "Sattvic", "nature": "Mixed",
-     "purpose": "Dharma", "yoni": "Tiger",    "direction": "East",  "body_part": "Upper limbs, Breasts"},
+    {
+        "tatwa": "Fire",
+        "dosha": "Kapha",
+        "guna": "Sattvic",
+        "nature": "Mixed",
+        "purpose": "Dharma",
+        "yoni": "Tiger",
+        "direction": "East",
+        "body_part": "Upper limbs, Breasts",
+    },
     # 16 Anuradha
-    {"tatwa": "Fire",   "dosha": "Pitta", "guna": "Tamasic", "nature": "Soft",
-     "purpose": "Dharma", "yoni": "Hare",     "direction": "South", "body_part": "Stomach, Womb"},
+    {
+        "tatwa": "Fire",
+        "dosha": "Pitta",
+        "guna": "Tamasic",
+        "nature": "Soft",
+        "purpose": "Dharma",
+        "yoni": "Hare",
+        "direction": "South",
+        "body_part": "Stomach, Womb",
+    },
     # 17 Jyeshtha
-    {"tatwa": "Air",    "dosha": "Vata",  "guna": "Sattvic", "nature": "Sharp",
-     "purpose": "Artha",  "yoni": "Hare",     "direction": "West",  "body_part": "Tongue, Neck, R-torso"},
+    {
+        "tatwa": "Air",
+        "dosha": "Vata",
+        "guna": "Sattvic",
+        "nature": "Sharp",
+        "purpose": "Artha",
+        "yoni": "Hare",
+        "direction": "West",
+        "body_part": "Tongue, Neck, R-torso",
+    },
     # 18 Mula
-    {"tatwa": "Air",    "dosha": "Vata",  "guna": "Tamasic", "nature": "Fierce",
-     "purpose": "Kama",   "yoni": "Dog",      "direction": "North", "body_part": "Feet, L-torso, Back"},
+    {
+        "tatwa": "Air",
+        "dosha": "Vata",
+        "guna": "Tamasic",
+        "nature": "Fierce",
+        "purpose": "Kama",
+        "yoni": "Dog",
+        "direction": "North",
+        "body_part": "Feet, L-torso, Back",
+    },
     # 19 Purva Ashadha
-    {"tatwa": "Air",    "dosha": "Pitta", "guna": "Rajasic", "nature": "Fierce",
-     "purpose": "Moksha", "yoni": "Monkey",   "direction": "East",  "body_part": "Both thighs"},
+    {
+        "tatwa": "Air",
+        "dosha": "Pitta",
+        "guna": "Rajasic",
+        "nature": "Fierce",
+        "purpose": "Moksha",
+        "yoni": "Monkey",
+        "direction": "East",
+        "body_part": "Both thighs",
+    },
     # 20 Uttara Ashadha
-    {"tatwa": "Air",    "dosha": "Kapha", "guna": "Sattvic", "nature": "Fixed",
-     "purpose": "Moksha", "yoni": "Mongoose", "direction": "South", "body_part": "Thighs, Waist"},
+    {
+        "tatwa": "Air",
+        "dosha": "Kapha",
+        "guna": "Sattvic",
+        "nature": "Fixed",
+        "purpose": "Moksha",
+        "yoni": "Mongoose",
+        "direction": "South",
+        "body_part": "Thighs, Waist",
+    },
     # 21 Shravana
-    {"tatwa": "Air",    "dosha": "Kapha", "guna": "Rajasic", "nature": "Movable",
-     "purpose": "Artha",  "yoni": "Monkey",   "direction": "West",  "body_part": "Ears, Gait, Sex organs"},
+    {
+        "tatwa": "Air",
+        "dosha": "Kapha",
+        "guna": "Rajasic",
+        "nature": "Movable",
+        "purpose": "Artha",
+        "yoni": "Monkey",
+        "direction": "West",
+        "body_part": "Ears, Gait, Sex organs",
+    },
     # 22 Dhanishta
-    {"tatwa": "Air",    "dosha": "Pitta", "guna": "Tamasic", "nature": "Movable",
-     "purpose": "Dharma", "yoni": "Lion",     "direction": "North", "body_part": "Back, Anus"},
+    {
+        "tatwa": "Air",
+        "dosha": "Pitta",
+        "guna": "Tamasic",
+        "nature": "Movable",
+        "purpose": "Dharma",
+        "yoni": "Lion",
+        "direction": "North",
+        "body_part": "Back, Anus",
+    },
     # 23 Shatabhisha
-    {"tatwa": "Air",    "dosha": "Vata",  "guna": "Tamasic", "nature": "Movable",
-     "purpose": "Dharma", "yoni": "Horse",    "direction": "East",  "body_part": "Chin, Jaw, R-thigh"},
+    {
+        "tatwa": "Air",
+        "dosha": "Vata",
+        "guna": "Tamasic",
+        "nature": "Movable",
+        "purpose": "Dharma",
+        "yoni": "Horse",
+        "direction": "East",
+        "body_part": "Chin, Jaw, R-thigh",
+    },
     # 24 Purva Bhadrapada
-    {"tatwa": "Ether",  "dosha": "Vata",  "guna": "Sattvic", "nature": "Fierce",
-     "purpose": "Artha",  "yoni": "Lion",     "direction": "South", "body_part": "Ribs, L-thigh, Soles"},
+    {
+        "tatwa": "Ether",
+        "dosha": "Vata",
+        "guna": "Sattvic",
+        "nature": "Fierce",
+        "purpose": "Artha",
+        "yoni": "Lion",
+        "direction": "South",
+        "body_part": "Ribs, L-thigh, Soles",
+    },
     # 25 Uttara Bhadrapada
-    {"tatwa": "Ether",  "dosha": "Pitta", "guna": "Tamasic", "nature": "Fixed",
-     "purpose": "Kama",   "yoni": "Cow",      "direction": "West",  "body_part": "Sides of legs, Shins"},
+    {
+        "tatwa": "Ether",
+        "dosha": "Pitta",
+        "guna": "Tamasic",
+        "nature": "Fixed",
+        "purpose": "Kama",
+        "yoni": "Cow",
+        "direction": "West",
+        "body_part": "Sides of legs, Shins",
+    },
     # 26 Revati
-    {"tatwa": "Ether",  "dosha": "Kapha", "guna": "Sattvic", "nature": "Soft",
-     "purpose": "Moksha", "yoni": "Elephant", "direction": "North", "body_part": "Armpits, Abdomen, Groin"},
+    {
+        "tatwa": "Ether",
+        "dosha": "Kapha",
+        "guna": "Sattvic",
+        "nature": "Soft",
+        "purpose": "Moksha",
+        "yoni": "Elephant",
+        "direction": "North",
+        "body_part": "Armpits, Abdomen, Groin",
+    },
 ]
 
 
@@ -123,33 +347,33 @@ def get_nakshatra_extended(nak_index: int) -> Dict:
 # Each nakshatra has 4 padas, each pada a Sanskrit syllable
 # Indexed: PADA_SYLLABLES[nak_idx][pada_0based] → syllable string
 PADA_SYLLABLES: List[List[str]] = [
-    ["Chu", "Che", "Cho", "La"],    # 0 Ashwini
-    ["Li",  "Lu",  "Le",  "Lo"],    # 1 Bharani
-    ["A",   "I",   "U",   "E"],     # 2 Krittika
-    ["O",   "Va",  "Vi",  "Vu"],    # 3 Rohini
-    ["Ve",  "Vo",  "Ka",  "Ki"],    # 4 Mrigashira
-    ["Ku",  "Gha", "Ng",  "Chha"], # 5 Ardra
-    ["Ke",  "Ko",  "Ha",  "Hi"],    # 6 Punarvasu
-    ["Hu",  "He",  "Ho",  "Da"],    # 7 Pushya
-    ["Di",  "Du",  "De",  "Do"],    # 8 Ashlesha
-    ["Ma",  "Mi",  "Mu",  "Me"],    # 9 Magha
-    ["Mo",  "Ta",  "Ti",  "Tu"],    # 10 Purva Phalguni
-    ["Te",  "To",  "Pa",  "Pi"],    # 11 Uttara Phalguni
-    ["Pu",  "Sha", "Na",  "Tha"],   # 12 Hasta
-    ["Pe",  "Po",  "Ra",  "Ri"],    # 13 Chitra
-    ["Ru",  "Re",  "Ro",  "Ta"],    # 14 Swati
-    ["Ti",  "Tu",  "Te",  "To"],    # 15 Vishakha
-    ["Na",  "Ni",  "Nu",  "Ne"],    # 16 Anuradha
-    ["No",  "Ya",  "Yi",  "Yu"],    # 17 Jyeshtha
-    ["Ye",  "Yo",  "Ba",  "Bi"],    # 18 Mula
-    ["Bu",  "Dha", "Bha", "Dha"],   # 19 Purva Ashadha
-    ["Be",  "Bo",  "Ja",  "Ji"],    # 20 Uttara Ashadha
-    ["Ju",  "Je",  "Jo",  "Gha"],   # 21 Shravana
-    ["Ga",  "Gi",  "Gu",  "Ge"],    # 22 Dhanishta
-    ["Go",  "Sa",  "Si",  "Su"],    # 23 Shatabhisha
-    ["Se",  "So",  "Da",  "Di"],    # 24 Purva Bhadrapada
-    ["Du",  "Tha", "Jna", "Da"],    # 25 Uttara Bhadrapada
-    ["De",  "Do",  "Cha", "Chi"],   # 26 Revati
+    ["Chu", "Che", "Cho", "La"],  # 0 Ashwini
+    ["Li", "Lu", "Le", "Lo"],  # 1 Bharani
+    ["A", "I", "U", "E"],  # 2 Krittika
+    ["O", "Va", "Vi", "Vu"],  # 3 Rohini
+    ["Ve", "Vo", "Ka", "Ki"],  # 4 Mrigashira
+    ["Ku", "Gha", "Ng", "Chha"],  # 5 Ardra
+    ["Ke", "Ko", "Ha", "Hi"],  # 6 Punarvasu
+    ["Hu", "He", "Ho", "Da"],  # 7 Pushya
+    ["Di", "Du", "De", "Do"],  # 8 Ashlesha
+    ["Ma", "Mi", "Mu", "Me"],  # 9 Magha
+    ["Mo", "Ta", "Ti", "Tu"],  # 10 Purva Phalguni
+    ["Te", "To", "Pa", "Pi"],  # 11 Uttara Phalguni
+    ["Pu", "Sha", "Na", "Tha"],  # 12 Hasta
+    ["Pe", "Po", "Ra", "Ri"],  # 13 Chitra
+    ["Ru", "Re", "Ro", "Ta"],  # 14 Swati
+    ["Ti", "Tu", "Te", "To"],  # 15 Vishakha
+    ["Na", "Ni", "Nu", "Ne"],  # 16 Anuradha
+    ["No", "Ya", "Yi", "Yu"],  # 17 Jyeshtha
+    ["Ye", "Yo", "Ba", "Bi"],  # 18 Mula
+    ["Bu", "Dha", "Bha", "Dha"],  # 19 Purva Ashadha
+    ["Be", "Bo", "Ja", "Ji"],  # 20 Uttara Ashadha
+    ["Ju", "Je", "Jo", "Gha"],  # 21 Shravana
+    ["Ga", "Gi", "Gu", "Ge"],  # 22 Dhanishta
+    ["Go", "Sa", "Si", "Su"],  # 23 Shatabhisha
+    ["Se", "So", "Da", "Di"],  # 24 Purva Bhadrapada
+    ["Du", "Tha", "Jna", "Da"],  # 25 Uttara Bhadrapada
+    ["De", "Do", "Cha", "Chi"],  # 26 Revati
 ]
 
 
@@ -181,15 +405,15 @@ def get_pada_syllable(longitude: float) -> Dict:
 # Exact multipliers for Tarabala (1=Janma through 9=Ati-Mitra)
 # Score: -1.0 (most negative) to +1.0 (most positive)
 TARA_DATA: List[Dict] = [
-    {"num": 1, "name": "Janma",       "nature": "negative_neutral", "multiplier":  0.0},
-    {"num": 2, "name": "Sampat",      "nature": "positive",         "multiplier":  0.65},
-    {"num": 3, "name": "Vipat",       "nature": "negative",         "multiplier": -0.55},
-    {"num": 4, "name": "Kshema",      "nature": "positive",         "multiplier":  0.75},
-    {"num": 5, "name": "Pratyak",     "nature": "negative",         "multiplier": -0.50},
-    {"num": 6, "name": "Sadhana",     "nature": "positive",         "multiplier":  0.70},
-    {"num": 7, "name": "Naidhana",    "nature": "highly_negative",  "multiplier": -1.00},
-    {"num": 8, "name": "Mitra",       "nature": "positive",         "multiplier":  0.80},
-    {"num": 9, "name": "Ati-Mitra",   "nature": "highly_positive",  "multiplier":  1.00},
+    {"num": 1, "name": "Janma", "nature": "negative_neutral", "multiplier": 0.0},
+    {"num": 2, "name": "Sampat", "nature": "positive", "multiplier": 0.65},
+    {"num": 3, "name": "Vipat", "nature": "negative", "multiplier": -0.55},
+    {"num": 4, "name": "Kshema", "nature": "positive", "multiplier": 0.75},
+    {"num": 5, "name": "Pratyak", "nature": "negative", "multiplier": -0.50},
+    {"num": 6, "name": "Sadhana", "nature": "positive", "multiplier": 0.70},
+    {"num": 7, "name": "Naidhana", "nature": "highly_negative", "multiplier": -1.00},
+    {"num": 8, "name": "Mitra", "nature": "positive", "multiplier": 0.80},
+    {"num": 9, "name": "Ati-Mitra", "nature": "highly_positive", "multiplier": 1.00},
 ]
 
 
@@ -231,10 +455,10 @@ def compute_tarabala_enhanced(
 # ═══════════════════════════════════════════════════════════════════
 
 # Chandrabala house quality tiers (1-12 from natal Moon sign)
-_CHANDRA_FAVORABLE  = frozenset({1, 3, 6, 7, 10, 11})
-_CHANDRA_SEVERE     = frozenset({8})           # Astama — severe dosha
-_CHANDRA_DIFFICULT  = frozenset({2, 12})       # Financial/isolation stress
-_CHANDRA_NEUTRAL    = frozenset({4, 5, 9})     # Moderate
+_CHANDRA_FAVORABLE = frozenset({1, 3, 6, 7, 10, 11})
+_CHANDRA_SEVERE = frozenset({8})  # Astama — severe dosha
+_CHANDRA_DIFFICULT = frozenset({2, 12})  # Financial/isolation stress
+_CHANDRA_NEUTRAL = frozenset({4, 5, 9})  # Moderate
 
 
 def compute_chandrabala_enhanced(
@@ -265,8 +489,7 @@ def compute_chandrabala_enhanced(
     elif house in _CHANDRA_SEVERE:
         # Check 8th-count exception
         exception_active = (
-            natal_8th_lord and natal_lagna_lord and
-            (natal_8th_lord == natal_lagna_lord)
+            natal_8th_lord and natal_lagna_lord and (natal_8th_lord == natal_lagna_lord)
         )
         if exception_active:
             quality = "favorable_exception"  # Astama dosha negated
@@ -310,35 +533,35 @@ def compute_chandrabala_enhanced(
 # Format: (sign_idx_0based, start_degree_in_sign, end_degree_in_sign)
 # Degree within sign = (longitude % 30.0)
 _PUSHKARA_NAVAMSA_RANGES: List[Tuple[int, float, float]] = [
-    (0,  6.667, 10.000),   # Aries: Rohini pada range → Navamsa Leo (auspicious)
-    (1,  16.667, 20.000),  # Taurus: Rohini-4/Mrigashira-1 range
-    (2,  13.333, 16.667),  # Gemini: Ardra-1 range
-    (3,  20.000, 23.333),  # Cancer: Pushya range
-    (4,  13.333, 16.667),  # Leo: Purva Phalguni-1 range
-    (5,  23.333, 26.667),  # Virgo: Chitra-2 range
-    (6,  6.667, 10.000),   # Libra: Swati-1 range
-    (7,  16.667, 20.000),  # Scorpio: Anuradha-1 range
-    (8,  3.333, 6.667),    # Sagittarius: Mula-2 range
-    (9,  10.000, 13.333),  # Capricorn: Shravana range
-    (10, 6.667, 10.000),   # Aquarius: Shatabhisha-1 range
+    (0, 6.667, 10.000),  # Aries: Rohini pada range → Navamsa Leo (auspicious)
+    (1, 16.667, 20.000),  # Taurus: Rohini-4/Mrigashira-1 range
+    (2, 13.333, 16.667),  # Gemini: Ardra-1 range
+    (3, 20.000, 23.333),  # Cancer: Pushya range
+    (4, 13.333, 16.667),  # Leo: Purva Phalguni-1 range
+    (5, 23.333, 26.667),  # Virgo: Chitra-2 range
+    (6, 6.667, 10.000),  # Libra: Swati-1 range
+    (7, 16.667, 20.000),  # Scorpio: Anuradha-1 range
+    (8, 3.333, 6.667),  # Sagittarius: Mula-2 range
+    (9, 10.000, 13.333),  # Capricorn: Shravana range
+    (10, 6.667, 10.000),  # Aquarius: Shatabhisha-1 range
     (11, 16.667, 20.000),  # Pisces: Revati-1 range
 ]
 
 # Pushkara Bhagas: exact degrees per sign (auspiciousness multiplier = 3.0)
 # sign_idx → degree_within_sign
 _PUSHKARA_BHAGA: Dict[int, float] = {
-    0:  21.0,   # Aries 21°
-    1:  14.0,   # Taurus 14°
-    2:   7.0,   # Gemini 7°
-    3:  12.0,   # Cancer 12°
-    4:  19.0,   # Leo 19°
-    5:   6.0,   # Virgo 6°
-    6:  19.0,   # Libra 19°
-    7:  11.0,   # Scorpio 11°
-    8:  14.0,   # Sagittarius 14°
-    9:  23.0,   # Capricorn 23°
-    10: 20.0,   # Aquarius 20°
-    11:  9.0,   # Pisces 9°
+    0: 21.0,  # Aries 21°
+    1: 14.0,  # Taurus 14°
+    2: 7.0,  # Gemini 7°
+    3: 12.0,  # Cancer 12°
+    4: 19.0,  # Leo 19°
+    5: 6.0,  # Virgo 6°
+    6: 19.0,  # Libra 19°
+    7: 11.0,  # Scorpio 11°
+    8: 14.0,  # Sagittarius 14°
+    9: 23.0,  # Capricorn 23°
+    10: 20.0,  # Aquarius 20°
+    11: 9.0,  # Pisces 9°
 }
 
 # Nakshatra lords excluded from Pushkara Bhaga (Ketu, Mars, Mercury domains)
@@ -362,7 +585,7 @@ def check_pushkara(longitude: float, planet_name: str = "") -> Dict:
 
     # Check nakshatra lord for exclusion
     nak = get_nakshatra(lon)
-    nak_lord = nak.lord if hasattr(nak, 'lord') else ""
+    nak_lord = nak.lord if hasattr(nak, "lord") else ""
     if nak_lord in _PUSHKARA_EXCLUDED_LORDS:
         return {
             "is_pushkara_navamsa": False,
@@ -375,7 +598,7 @@ def check_pushkara(longitude: float, planet_name: str = "") -> Dict:
     pb_deg = _PUSHKARA_BHAGA.get(sign_idx)
     if pb_deg is not None and abs(deg_in_sign - pb_deg) <= 0.5:
         return {
-            "is_pushkara_navamsa": True,   # Bhaga is within navamsa too
+            "is_pushkara_navamsa": True,  # Bhaga is within navamsa too
             "is_pushkara_bhaga": True,
             "multiplier": 3.0,
             "note": (
@@ -410,6 +633,7 @@ def check_pushkara(longitude: float, planet_name: str = "") -> Dict:
 # Source: Research file Section 5 — sign modality based algorithm
 # ═══════════════════════════════════════════════════════════════════
 
+
 def is_vargottama(longitude: float) -> bool:
     """
     A planet is Vargottama when its D1 (Rashi) sign == D9 (Navamsa) sign.
@@ -424,8 +648,8 @@ def is_vargottama(longitude: float) -> bool:
     pada_size = 30.0 / 9.0  # 3.3333° per navamsa
 
     # Sign modality
-    movable = sign_idx in {0, 3, 6, 9}   # Aries, Cancer, Libra, Capricorn
-    fixed   = sign_idx in {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
+    movable = sign_idx in {0, 3, 6, 9}  # Aries, Cancer, Libra, Capricorn
+    fixed = sign_idx in {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
     # dual   = sign_idx in {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
 
     if movable:
@@ -470,8 +694,8 @@ def check_dwisaptati_eligibility(
     l1 = house_lords.get(1, "")
     l7 = house_lords.get(7, "")
 
-    lagna_lord_in_7th = (l1 and planet_houses.get(l1, 0) == 7)
-    seventh_lord_in_1st = (l7 and planet_houses.get(l7, 0) == 1)
+    lagna_lord_in_7th = l1 and planet_houses.get(l1, 0) == 7
+    seventh_lord_in_1st = l7 and planet_houses.get(l7, 0) == 1
 
     eligible = lagna_lord_in_7th or seventh_lord_in_1st
     if lagna_lord_in_7th:
@@ -490,7 +714,8 @@ def check_dwisaptati_eligibility(
         "note": (
             "DWISAPTATI SAMA DASHA: 72-year cycle with 8 planets (9 years each). "
             "Ketu excluded. Overrides Vimshottari per BPHS conditional rule."
-            if eligible else ""
+            if eligible
+            else ""
         ),
     }
 
@@ -503,86 +728,194 @@ def check_dwisaptati_eligibility(
 
 NAKSHATRA_TRANSIT_THEMES: List[Dict] = [
     # 0 Ashwini
-    {"domain": "health",    "theme": "healing & swift action", "deity": "Ashvins",
-     "favorable_for": ["medicine", "new beginnings", "travel", "healing rituals"]},
+    {
+        "domain": "health",
+        "theme": "healing & swift action",
+        "deity": "Ashvins",
+        "favorable_for": ["medicine", "new beginnings", "travel", "healing rituals"],
+    },
     # 1 Bharani
-    {"domain": "mortality", "theme": "transformation & restriction", "deity": "Yama",
-     "favorable_for": ["legal matters", "discipline", "endings", "creative work"]},
+    {
+        "domain": "mortality",
+        "theme": "transformation & restriction",
+        "deity": "Yama",
+        "favorable_for": ["legal matters", "discipline", "endings", "creative work"],
+    },
     # 2 Krittika
-    {"domain": "purification", "theme": "sharp cutting & clarity", "deity": "Agni",
-     "favorable_for": ["cooking", "surgery", "financial cutting", "determination"]},
+    {
+        "domain": "purification",
+        "theme": "sharp cutting & clarity",
+        "deity": "Agni",
+        "favorable_for": ["cooking", "surgery", "financial cutting", "determination"],
+    },
     # 3 Rohini
-    {"domain": "wealth",    "theme": "growth & material abundance", "deity": "Brahma",
-     "favorable_for": ["business", "agriculture", "love", "luxury", "accumulation"]},
+    {
+        "domain": "wealth",
+        "theme": "growth & material abundance",
+        "deity": "Brahma",
+        "favorable_for": ["business", "agriculture", "love", "luxury", "accumulation"],
+    },
     # 4 Mrigashira
-    {"domain": "seeking",   "theme": "searching & sensory exploration", "deity": "Soma",
-     "favorable_for": ["research", "travel", "romance", "artistic exploration"]},
+    {
+        "domain": "seeking",
+        "theme": "searching & sensory exploration",
+        "deity": "Soma",
+        "favorable_for": ["research", "travel", "romance", "artistic exploration"],
+    },
     # 5 Ardra
-    {"domain": "storms",    "theme": "destruction & renewal", "deity": "Rudra",
-     "favorable_for": ["storms", "clearing obstacles", "scientific research"]},
+    {
+        "domain": "storms",
+        "theme": "destruction & renewal",
+        "deity": "Rudra",
+        "favorable_for": ["storms", "clearing obstacles", "scientific research"],
+    },
     # 6 Punarvasu
-    {"domain": "renewal",   "theme": "restoration & return", "deity": "Aditi",
-     "favorable_for": ["return journeys", "renovation", "recovery", "education"]},
+    {
+        "domain": "renewal",
+        "theme": "restoration & return",
+        "deity": "Aditi",
+        "favorable_for": ["return journeys", "renovation", "recovery", "education"],
+    },
     # 7 Pushya
-    {"domain": "nourishment", "theme": "support & devotion", "deity": "Brihaspati",
-     "favorable_for": ["learning", "banking", "spiritual practice", "family care"]},
+    {
+        "domain": "nourishment",
+        "theme": "support & devotion",
+        "deity": "Brihaspati",
+        "favorable_for": ["learning", "banking", "spiritual practice", "family care"],
+    },
     # 8 Ashlesha
-    {"domain": "kundalini", "theme": "serpentine wisdom & control", "deity": "Nagas",
-     "favorable_for": ["psychology", "mysticism", "research", "occult"]},
+    {
+        "domain": "kundalini",
+        "theme": "serpentine wisdom & control",
+        "deity": "Nagas",
+        "favorable_for": ["psychology", "mysticism", "research", "occult"],
+    },
     # 9 Magha
-    {"domain": "authority", "theme": "royal power & ancestral karma", "deity": "Pitrs",
-     "favorable_for": ["governance", "ancestral rituals", "leadership assertion"]},
+    {
+        "domain": "authority",
+        "theme": "royal power & ancestral karma",
+        "deity": "Pitrs",
+        "favorable_for": ["governance", "ancestral rituals", "leadership assertion"],
+    },
     # 10 Purva Phalguni
-    {"domain": "pleasure",  "theme": "creative enjoyment & leisure", "deity": "Bhaga",
-     "favorable_for": ["arts", "romance", "entertainment", "luxury goods"]},
+    {
+        "domain": "pleasure",
+        "theme": "creative enjoyment & leisure",
+        "deity": "Bhaga",
+        "favorable_for": ["arts", "romance", "entertainment", "luxury goods"],
+    },
     # 11 Uttara Phalguni
-    {"domain": "service",   "theme": "commitment & social contracts", "deity": "Aryaman",
-     "favorable_for": ["marriage", "contracts", "employment", "trade"]},
+    {
+        "domain": "service",
+        "theme": "commitment & social contracts",
+        "deity": "Aryaman",
+        "favorable_for": ["marriage", "contracts", "employment", "trade"],
+    },
     # 12 Hasta
-    {"domain": "skill",     "theme": "craftsmanship & healing hands", "deity": "Savitri",
-     "favorable_for": ["crafts", "healing", "farming", "detailed work"]},
+    {
+        "domain": "skill",
+        "theme": "craftsmanship & healing hands",
+        "deity": "Savitri",
+        "favorable_for": ["crafts", "healing", "farming", "detailed work"],
+    },
     # 13 Chitra
-    {"domain": "architecture", "theme": "creative beauty & construction", "deity": "Tvastar",
-     "favorable_for": ["art", "design", "engineering", "jewelry", "construction"]},
+    {
+        "domain": "architecture",
+        "theme": "creative beauty & construction",
+        "deity": "Tvastar",
+        "favorable_for": ["art", "design", "engineering", "jewelry", "construction"],
+    },
     # 14 Swati
-    {"domain": "independence", "theme": "independent growth & commerce", "deity": "Vayu",
-     "favorable_for": ["trade", "commerce", "travel", "new ventures"]},
+    {
+        "domain": "independence",
+        "theme": "independent growth & commerce",
+        "deity": "Vayu",
+        "favorable_for": ["trade", "commerce", "travel", "new ventures"],
+    },
     # 15 Vishakha
-    {"domain": "ambition",  "theme": "focused goal-pursuit", "deity": "Indra-Agni",
-     "favorable_for": ["competitive events", "activism", "goal-setting", "politics"]},
+    {
+        "domain": "ambition",
+        "theme": "focused goal-pursuit",
+        "deity": "Indra-Agni",
+        "favorable_for": ["competitive events", "activism", "goal-setting", "politics"],
+    },
     # 16 Anuradha
-    {"domain": "devotion",  "theme": "friendship & organizational ability", "deity": "Mitra",
-     "favorable_for": ["friendships", "group work", "devotion", "teamwork"]},
+    {
+        "domain": "devotion",
+        "theme": "friendship & organizational ability",
+        "deity": "Mitra",
+        "favorable_for": ["friendships", "group work", "devotion", "teamwork"],
+    },
     # 17 Jyeshtha
-    {"domain": "power",     "theme": "seniority & protective authority", "deity": "Indra",
-     "favorable_for": ["leadership", "protection", "authority assertion", "elder roles"]},
+    {
+        "domain": "power",
+        "theme": "seniority & protective authority",
+        "deity": "Indra",
+        "favorable_for": ["leadership", "protection", "authority assertion", "elder roles"],
+    },
     # 18 Mula
-    {"domain": "roots",     "theme": "dissolution & getting to core truth", "deity": "Nirriti",
-     "favorable_for": ["research", "deconstruction", "spiritual seeking", "medicine"]},
+    {
+        "domain": "roots",
+        "theme": "dissolution & getting to core truth",
+        "deity": "Nirriti",
+        "favorable_for": ["research", "deconstruction", "spiritual seeking", "medicine"],
+    },
     # 19 Purva Ashadha
-    {"domain": "invincibility", "theme": "purification through water", "deity": "Apah",
-     "favorable_for": ["purification", "motivation", "competitive endeavors"]},
+    {
+        "domain": "invincibility",
+        "theme": "purification through water",
+        "deity": "Apah",
+        "favorable_for": ["purification", "motivation", "competitive endeavors"],
+    },
     # 20 Uttara Ashadha
-    {"domain": "victory",   "theme": "final victory & universal dharma", "deity": "Vishvadevas",
-     "favorable_for": ["completing tasks", "victory in disputes", "long-term projects"]},
+    {
+        "domain": "victory",
+        "theme": "final victory & universal dharma",
+        "deity": "Vishvadevas",
+        "favorable_for": ["completing tasks", "victory in disputes", "long-term projects"],
+    },
     # 21 Shravana
-    {"domain": "learning",  "theme": "listening & wisdom transmission", "deity": "Vishnu",
-     "favorable_for": ["education", "listening", "Vedic study", "networking"]},
+    {
+        "domain": "learning",
+        "theme": "listening & wisdom transmission",
+        "deity": "Vishnu",
+        "favorable_for": ["education", "listening", "Vedic study", "networking"],
+    },
     # 22 Dhanishta
-    {"domain": "wealth",    "theme": "abundant gifts & music", "deity": "Vasus",
-     "favorable_for": ["music", "wealth acquisition", "social networking", "real estate"]},
+    {
+        "domain": "wealth",
+        "theme": "abundant gifts & music",
+        "deity": "Vasus",
+        "favorable_for": ["music", "wealth acquisition", "social networking", "real estate"],
+    },
     # 23 Shatabhisha
-    {"domain": "healing",   "theme": "mystical healing & secret knowledge", "deity": "Varuna",
-     "favorable_for": ["medicine", "occult", "astrology", "healing circles"]},
+    {
+        "domain": "healing",
+        "theme": "mystical healing & secret knowledge",
+        "deity": "Varuna",
+        "favorable_for": ["medicine", "occult", "astrology", "healing circles"],
+    },
     # 24 Purva Bhadrapada
-    {"domain": "austerity", "theme": "intense spiritual transformation", "deity": "Ajaikapada",
-     "favorable_for": ["spiritual disciplines", "charity", "detachment practices"]},
+    {
+        "domain": "austerity",
+        "theme": "intense spiritual transformation",
+        "deity": "Ajaikapada",
+        "favorable_for": ["spiritual disciplines", "charity", "detachment practices"],
+    },
     # 25 Uttara Bhadrapada
-    {"domain": "wisdom",    "theme": "deep wisdom & cosmic serpent", "deity": "Ahirbudhnya",
-     "favorable_for": ["meditation", "wisdom sharing", "long-term projects", "rain"]},
+    {
+        "domain": "wisdom",
+        "theme": "deep wisdom & cosmic serpent",
+        "deity": "Ahirbudhnya",
+        "favorable_for": ["meditation", "wisdom sharing", "long-term projects", "rain"],
+    },
     # 26 Revati
-    {"domain": "completion", "theme": "nourishment, journey's end", "deity": "Pushan",
-     "favorable_for": ["travel", "completing cycles", "caring for animals", "closure"]},
+    {
+        "domain": "completion",
+        "theme": "nourishment, journey's end",
+        "deity": "Pushan",
+        "favorable_for": ["travel", "completing cycles", "caring for animals", "closure"],
+    },
 ]
 
 
@@ -590,24 +923,25 @@ def get_transit_theme(longitude: float) -> Dict:
     """Return karmic activation theme for a planet transiting this longitude."""
     nak = get_nakshatra(longitude)
     theme = NAKSHATRA_TRANSIT_THEMES[nak.index]
-    ext   = NAKSHATRA_EXTENDED[nak.index]
+    ext = NAKSHATRA_EXTENDED[nak.index]
     return {
         "nakshatra": nak.name,
         "nak_index": nak.index,
-        "nak_lord":  nak.lord,
-        "domain":    theme["domain"],
-        "theme":     theme["theme"],
-        "deity":     theme["deity"],
+        "nak_lord": nak.lord,
+        "domain": theme["domain"],
+        "theme": theme["theme"],
+        "deity": theme["deity"],
         "favorable_for": theme["favorable_for"],
-        "tatwa":     ext["tatwa"],
-        "dosha":     ext["dosha"],
-        "purpose":   ext["purpose"],
+        "tatwa": ext["tatwa"],
+        "dosha": ext["dosha"],
+        "purpose": ext["purpose"],
     }
 
 
 # ═══════════════════════════════════════════════════════════════════
 # SECTION 9: MASTER NAKSHATRA ANALYSIS FUNCTION
 # ═══════════════════════════════════════════════════════════════════
+
 
 def compute_full_nakshatra_analysis(
     planet_lons: Dict[str, float],
@@ -621,12 +955,12 @@ def compute_full_nakshatra_analysis(
     Returns comprehensive dict with all nakshatra-level data.
     """
     planet_houses = planet_houses or {}
-    house_lords   = house_lords   or {}
+    house_lords = house_lords or {}
 
     # Natal Moon nakshatra
-    natal_moon_nak  = get_nakshatra_index(natal_moon_lon)
+    natal_moon_nak = get_nakshatra_index(natal_moon_lon)
     natal_moon_sign = int(natal_moon_lon % 360 / 30)
-    transit_moon_nak  = get_nakshatra_index(transit_moon_lon)
+    transit_moon_nak = get_nakshatra_index(transit_moon_lon)
     transit_moon_sign = int(transit_moon_lon % 360 / 30)
 
     # Tarabala
@@ -636,8 +970,10 @@ def compute_full_nakshatra_analysis(
     l1 = house_lords.get(1, "")
     l8 = house_lords.get(8, "")
     chandra = compute_chandrabala_enhanced(
-        natal_moon_sign, transit_moon_sign,
-        natal_lagna_lord=l1, natal_8th_lord=l8,
+        natal_moon_sign,
+        transit_moon_sign,
+        natal_lagna_lord=l1,
+        natal_8th_lord=l8,
     )
 
     # Pushkara analysis for each planet
@@ -663,16 +999,16 @@ def compute_full_nakshatra_analysis(
         transit_themes[pname] = get_transit_theme(lon)
 
     return {
-        "tarabala":           tara,
-        "chandrabala":        chandra,
+        "tarabala": tara,
+        "chandrabala": chandra,
         "combined_moon_score": round(
             (tara["transit_boost_factor"] + chandra["transit_boost_factor"]) / 2, 3
         ),
-        "pushkara_planets":   pushkara_data,
+        "pushkara_planets": pushkara_data,
         "vargottama_planets": vargottama_list,
-        "moon_naming_star":   moon_pada_info,
-        "dwisaptati":         dwisaptati,
+        "moon_naming_star": moon_pada_info,
+        "dwisaptati": dwisaptati,
         "natal_moon_nakshatra": NAKSHATRAS[natal_moon_nak].name,
         "transit_moon_nakshatra": NAKSHATRAS[transit_moon_nak].name,
-        "transit_themes":     transit_themes,
+        "transit_themes": transit_themes,
     }

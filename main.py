@@ -13,10 +13,10 @@ Usage:
     python main.py chart.json today career --ai # GPT + single domain
 """
 
-import sys
-import json
-import textwrap
 import argparse
+import json
+import sys
+import textwrap
 from datetime import datetime
 from pathlib import Path
 
@@ -25,7 +25,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 # ── Engine imports ──────────────────────────────────────────────
-from vedic_engine.data.loader import load_sample_chart, load_from_dict, build_chart_swe
+from vedic_engine.data.loader import build_chart_swe, load_from_dict, load_sample_chart
 from vedic_engine.prediction.engine import PredictionEngine
 
 # ── AI interpreter (optional — requires OPENAI_API_KEY) ─────────
@@ -294,15 +294,11 @@ def print_static_summary(static: dict):
         # Vargottama
         vot = vr.get("vargottama", [])
         if vot:
-            print(
-                f"  Vargottama : {', '.join(vot)}  (same sign in D1 & D9 — maximum stability)"
-            )
+            print(f"  Vargottama : {', '.join(vot)}  (same sign in D1 & D9 — maximum stability)")
         # Pushkara
         pka = vr.get("pushkara", [])
         if pka:
-            print(
-                f"  Pushkara   : {', '.join(pka)}  (Pushkara Navamsa — auspicious blessing)"
-            )
+            print(f"  Pushkara   : {', '.join(pka)}  (Pushkara Navamsa — auspicious blessing)")
         # D9 marriage
         d9 = vr.get("d9", {})
         for ind in d9.get("marriage_indications", [])[:3]:
@@ -317,9 +313,7 @@ def print_static_summary(static: dict):
         # D7 children
         d7 = vr.get("d7", {})
         if d7.get("indications"):
-            print(
-                f"  D7 Children: est. {d7.get('estimated_children', '?')} children indicated"
-            )
+            print(f"  D7 Children: est. {d7.get('estimated_children', '?')} children indicated")
             for ind in d7["indications"][:2]:
                 print(f"    {ind}")
         # D4 property
@@ -329,9 +323,7 @@ def print_static_summary(static: dict):
         # D60 per planet (top 3 krura for awareness)
         d60 = vr.get("d60", {})
         krura_planets = [
-            p
-            for p, v in d60.items()
-            if isinstance(v, dict) and v.get("status") == "krura"
+            p for p, v in d60.items() if isinstance(v, dict) and v.get("status") == "krura"
         ]
         if krura_planets:
             print(
@@ -359,11 +351,7 @@ def print_static_summary(static: dict):
     # ── Rashi Drishti overview
     rd = static.get("rashi_drishti", {})
     if isinstance(rd, dict) and "error" not in rd and rd:
-        print(
-            section(
-                "RASHI DRISHTI (Jaimini Sign Aspects — planets aspecting each sign)"
-            )
-        )
+        print(section("RASHI DRISHTI (Jaimini Sign Aspects — planets aspecting each sign)"))
         SIGN_N2 = [
             "Aries",
             "Taurus",
@@ -391,11 +379,7 @@ def print_static_summary(static: dict):
     # ── Remedial Measures (Upāya)
     remedies = static.get("remedies", [])
     if remedies and not (len(remedies) == 1 and "error" in remedies[0]):
-        print(
-            section(
-                f"REMEDIAL MEASURES (UPĀYA)  [{len(remedies)} planets need attention]"
-            )
-        )
+        print(section(f"REMEDIAL MEASURES (UPĀYA)  [{len(remedies)} planets need attention]"))
         for r in remedies[:4]:
             print(
                 f"  [{r.get('urgency', '?')}] {r.get('planet', '?')}  "
@@ -446,16 +430,12 @@ def print_dynamic_summary(dynamic: dict):
             print(
                 f"  [!] DASHA SANDHI ({lvl}): {frm} period ending in {dtb} day(s) ({bd}) → {to} begins"
             )
-            print(
-                f"       Results unpredictable — junction period. Avoid major decisions."
-            )
+            print(f"       Results unpredictable — junction period. Avoid major decisions.")
         else:
             print(
                 f"  [!] DASHA SANDHI ({lvl}): {abs(dtb)} day(s) since {frm}→{to} transition ({bd})"
             )
-            print(
-                f"       New dasha energy still crystallising — mixed results likely."
-            )
+            print(f"       New dasha energy still crystallising — mixed results likely.")
 
     # Retrograde dasha-lord flag
     rl = vim.get("retrograde_lords", {})
@@ -472,9 +452,7 @@ def print_dynamic_summary(dynamic: dict):
         if aact.get("antardasha"):
             print(f"  Antar-dasha  : {aact.get('antardasha', '?')}")
         if ashto.get("dual_verified"):
-            print(
-                f"  [**] DUAL VERIFIED: Vimshottari + Ashtottari agree → near-absolute certainty"
-            )
+            print(f"  [**] DUAL VERIFIED: Vimshottari + Ashtottari agree → near-absolute certainty")
         if ashto.get("note"):
             print(f"  Note: {ashto['note']}")
     elif ashto and not ashto.get("eligible"):
@@ -516,9 +494,7 @@ def print_dynamic_summary(dynamic: dict):
     if dq and dq.get("quality_label"):
         print(section("DASHA QUALITY (Ishta/Kashta Phala)"))
         print(f"  Maha-dasha lord: {dq.get('planet', '?')}")
-        print(
-            f"  Quality        : {dq['quality_label']}  ({dq.get('dasha_quality', 0):.0%})"
-        )
+        print(f"  Quality        : {dq['quality_label']}  ({dq.get('dasha_quality', 0):.0%})")
         print(
             f"  Maturity stage : {dq.get('maturity_tier', '?')}  (×{dq.get('maturity_modifier', 1.0):.2f})"
         )
@@ -652,9 +628,7 @@ def print_dynamic_summary(dynamic: dict):
                 fav = "+" if t.get("is_favorable_gochar") else "-"
                 vedha = " [VEDHA]" if t.get("vedha_blocked") else ""
                 score = t.get("net_score", 0)
-                print(
-                    f"  {sym} {planet:<10} H{hs:<3} in {sgn:<14} {fav} score={score:.2f}{vedha}"
-                )
+                print(f"  {sym} {planet:<10} H{hs:<3} in {sgn:<14} {fav} score={score:.2f}{vedha}")
 
     # Transit-to-Natal Longitude Aspects (top aspects by strength)
     ta = dynamic.get("transit_aspects", {})
@@ -744,11 +718,7 @@ def print_dynamic_summary(dynamic: dict):
                 else:
                     print(f"    {e.get('impact', '')[:90]}")
         elif high_sig:
-            print(
-                section(
-                    f"IMPORTANT UPCOMING NEW/FULL MOONS  [top {min(3, len(high_sig))}]"
-                )
-            )
+            print(section(f"IMPORTANT UPCOMING NEW/FULL MOONS  [top {min(3, len(high_sig))}]"))
             for l in high_sig[:3]:
                 print(
                     f"  [{l.get('date', '?')}] {l.get('type', '?')} in {l.get('nakshatra', '?')}  "
@@ -838,9 +808,7 @@ def print_domain_report(domain_report: dict):
         ch = bayes.get("credible_high", 0.0)
         bv = bayes.get("bayesian_verdict", "?")
         cert = bayes.get("certainty_label", "?")
-        print(
-            f"\n  Bayesian Posterior [{bv}]  (p={pm:.0%}, 80% CI: {cl:.0%}-{ch:.0%}, {cert})"
-        )
+        print(f"\n  Bayesian Posterior [{bv}]  (p={pm:.0%}, 80% CI: {cl:.0%}-{ch:.0%}, {cert})")
 
     # ── Vimshopak modifier
     vm_mod = conf.get("vimshopak_mod")
@@ -899,9 +867,7 @@ def print_domain_report(domain_report: dict):
         diag_summary = dasha_diag.get("summary", "")
         if diag_qual:
             combust_flag = " COMBUST" if dasha_diag.get("dasha_lord_combust") else ""
-            retro_flag = (
-                " RETROGRADE" if dasha_diag.get("dasha_lord_retrograde") else ""
-            )
+            retro_flag = " RETROGRADE" if dasha_diag.get("dasha_lord_retrograde") else ""
             print(
                 f"\n  Dasha Diagnostic     : {diag_qual.upper()}{combust_flag}{retro_flag}"
                 f"  [MD/AD geometry: {diag_geom}]"
@@ -918,9 +884,7 @@ def print_domain_report(domain_report: dict):
         c_mult = consensus.get("confidence_multiplier", 1.0)
         c_detail = consensus.get("detail", "")
         if c_level:
-            print(
-                f"\n  Dasha Consensus      : {c_level.upper()}  (multiplier ×{c_mult:.2f})"
-            )
+            print(f"\n  Dasha Consensus      : {c_level.upper()}  (multiplier ×{c_mult:.2f})")
             if c_detail:
                 print(f"    {c_detail[:100]}")
 
@@ -930,9 +894,7 @@ def print_domain_report(domain_report: dict):
         clusters = ycomp.get("clusters", [])
         comp_score = ycomp.get("compounded_score", 0.0)
         if clusters:
-            print(
-                f"\n  Yoga Compounding     : {len(clusters)} cluster(s), score={comp_score:.2f}"
-            )
+            print(f"\n  Yoga Compounding     : {len(clusters)} cluster(s), score={comp_score:.2f}")
             for cl in clusters[:2]:
                 cl_names = ", ".join(cl.get("yogas", [])[:3])
                 cl_boost = cl.get("compounded_strength", 0.0)
@@ -997,9 +959,7 @@ def print_domain_report(domain_report: dict):
     # ── Combustion Analysis for Domain Transit Planets ────────────────────────
     domain_transits = domain_report.get("transits", {}).get("domain_relevant", {})
     combust_planets = [
-        (p, t)
-        for p, t in domain_transits.items()
-        if isinstance(t, dict) and t.get("combust")
+        (p, t) for p, t in domain_transits.items() if isinstance(t, dict) and t.get("combust")
     ]
     if combust_planets:
         print(f"\n  [COMBUSTION REPORT]")
@@ -1010,8 +970,7 @@ def print_domain_report(domain_report: dict):
             cls = "SURVIVES" if t.get("lordship_survives") else "N/A"
             note_short = (t.get("combust_note") or "")[:80]
             print(
-                f"  {p}: {cpct:.0f}% combust  Retained={csr:.0%}  "
-                f"Karakatwa={ckt}  Lordship={cls}"
+                f"  {p}: {cpct:.0f}% combust  Retained={csr:.0%}  Karakatwa={ckt}  Lordship={cls}"
             )
             if note_short:
                 print(f"    {note_short}")
@@ -1024,9 +983,7 @@ def print_domain_report(domain_report: dict):
         print(f"  Career Score : {cc.get('career_score', 0):.0%}")
         print(f"  Soul Alignment (AK-AmK): {cc.get('soul_alignment', '?')}")
         print(f"  D10 Sustainability  : {cc.get('d10_sustainability', '?')}")
-        print(
-            f"  Dasha Activated     : {'YES' if cc.get('current_dasha_active') else 'NO'}"
-        )
+        print(f"  Dasha Activated     : {'YES' if cc.get('current_dasha_active') else 'NO'}")
         print(
             f"  Double Transit      : {'YES - MAJOR EVENT IMMINENT' if cc.get('double_transit_active') else 'NO'}"
         )
@@ -1046,19 +1003,13 @@ def print_domain_report(domain_report: dict):
         if bh_bottleneck or bh_boost:
             print(f"\n  Bhavabala Domain Modifier: {bh_cm:+.2f}")
             if bh_bottleneck:
-                print(
-                    f"    Bottleneck: H{bh_bottleneck} (WEAK) — limits domain delivery"
-                )
+                print(f"    Bottleneck: H{bh_bottleneck} (WEAK) — limits domain delivery")
             if bh_boost:
                 print(f"    Boost: H{bh_boost} (HIGH) — amplifies domain results")
 
     # ── Retrograde Dasha Lord Analysis ───────────────────────────────────────
     retro_dasha = domain_report.get("retrograde_dasha", {})
-    if (
-        retro_dasha
-        and isinstance(retro_dasha, dict)
-        and retro_dasha.get("is_retrograde")
-    ):
+    if retro_dasha and isinstance(retro_dasha, dict) and retro_dasha.get("is_retrograde"):
         print(section(f"RETROGRADE DASHA LORD — {retro_dasha.get('planet', '?')}"))
         print(f"  Effective Dignity : {retro_dasha.get('effective_dignity', '?')}")
         print(f"  {retro_dasha.get('dignity_note', '')}")
@@ -1088,9 +1039,7 @@ def print_domain_report(domain_report: dict):
                 if isinstance(sv, dict) and "total" in sv:
                     sv_score = sv.get("total", 0.0)
                     sv_tier = sv.get("tier", "?")
-                    print(
-                        f"\n  Shadvarga Vimshopak [{_lord}]: {sv_score:.2f}/20  [{sv_tier}]"
-                    )
+                    print(f"\n  Shadvarga Vimshopak [{_lord}]: {sv_score:.2f}/20  [{sv_tier}]")
 
     # ── Graha Yuddha (Planetary War) in natal chart ───────────────────────────
     graha_wars = domain_report.get("graha_yuddha", [])
@@ -1102,17 +1051,11 @@ def print_domain_report(domain_report: dict):
                 d = war.get("defeated", "?")
                 sev = war.get("severity", "?")
                 orb = war.get("orb_deg", 0)
-                print(
-                    f"    {v} defeats {d}  [{sev}, {orb:.2f}° orb] — {d}'s yogas reduced"
-                )
+                print(f"    {v} defeats {d}  [{sev}, {orb:.2f}° orb] — {d}'s yogas reduced")
 
     # ── Dhana Stacking Tier ───────────────────────────────────────────────────
     dhana_st = domain_report.get("dhana_stacking", {})
-    if (
-        dhana_st
-        and isinstance(dhana_st, dict)
-        and dhana_st.get("wealth_tier", "none") != "none"
-    ):
+    if dhana_st and isinstance(dhana_st, dict) and dhana_st.get("wealth_tier", "none") != "none":
         tier = dhana_st.get("wealth_tier", "?").upper()
         n_d = dhana_st.get("dhana_count", 0)
         pariv = dhana_st.get("parivartana_2_11", False)
@@ -1145,11 +1088,7 @@ def print_chart_sections(domain_report: dict):
             tara_num = tara.get("tara_num", "?")
             nature = tara.get("nature", "?")
             mult = tara.get("multiplier", 0)
-            flag = (
-                "⚠ NAIDHANA — avoid major decisions"
-                if tara.get("is_highly_negative")
-                else ""
-            )
+            flag = "⚠ NAIDHANA — avoid major decisions" if tara.get("is_highly_negative") else ""
             print(
                 f"  Tarabala: Tara {tara_num} ({tara_name}) — {nature}  "
                 f"[multiplier {mult:+.2f}]  {flag}"
@@ -1159,10 +1098,7 @@ def print_chart_sections(domain_report: dict):
             house_fm = chandra.get("house_from_natal_moon", "?")
             qtier = chandra.get("quality_tier", "?")
             score = chandra.get("score", 0)
-            print(
-                f"  Chandrabala: House {house_fm} from natal Moon — "
-                f"{qtier}  [score {score:.2f}]"
-            )
+            print(f"  Chandrabala: House {house_fm} from natal Moon — {qtier}  [score {score:.2f}]")
             note = chandra.get("chandrabala_note", "")
             if note and qtier in ("severe", "favorable_exception"):
                 print(f"    {note}")
@@ -1243,9 +1179,9 @@ def print_chart_sections(domain_report: dict):
                 "bad": 3,
                 "very_bad": 4,
             }
-            for y in sorted(
-                yogas, key=lambda x: quality_order.get(x.get("quality", "mixed"), 2)
-            )[:6]:
+            for y in sorted(yogas, key=lambda x: quality_order.get(x.get("quality", "mixed"), 2))[
+                :6
+            ]:
                 q_sym = {
                     "very_good": "✦",
                     "good": "◆",
@@ -1282,16 +1218,13 @@ def print_chart_sections(domain_report: dict):
                     (
                         i
                         for i, p in enumerate(seq)
-                        if p["lord"] == current["lord"]
-                        and p["start_date"] == current["start_date"]
+                        if p["lord"] == current["lord"] and p["start_date"] == current["start_date"]
                     ),
                     0,
                 )
                 upcoming = seq[ci + 1 : ci + 4]
                 if upcoming:
-                    nxt = "  ".join(
-                        f"{p['lord']}({p['start_date'][:7]})" for p in upcoming
-                    )
+                    nxt = "  ".join(f"{p['lord']}({p['start_date'][:7]})" for p in upcoming)
                     print(f"    Next: {nxt}")
 
     # ── Jaimini Extended (File 4) ───────────────────────────────────────────────
@@ -1352,9 +1285,7 @@ def print_chart_sections(domain_report: dict):
             verdict_sym = {"SUSTAINABLE": "✓", "FRICTION": "✗", "NEUTRAL": "~"}.get(
                 verdict, verdict
             )
-            print(
-                f"    Marriage Axis: {verdict_sym} {verdict} — {ae.get('al_ul_note', '')[:65]}"
-            )
+            print(f"    Marriage Axis: {verdict_sym} {verdict} — {ae.get('al_ul_note', '')[:65]}")
             if ae.get("node_affliction"):
                 print(f"    ⚠ {ae.get('node_note', '')[:85]}")
             print(f"    A10 Career Reputation: {ae.get('a10_reputation', '')[:70]}")
@@ -1387,11 +1318,11 @@ def print_chart_sections(domain_report: dict):
                 active_label = ""
                 if periods:
                     first_p = periods[0]
-                    active_label = f"[{first_p.get('sign_name', '?')} {first_p.get('years', '?')}yr]"
+                    active_label = (
+                        f"[{first_p.get('sign_name', '?')} {first_p.get('years', '?')}yr]"
+                    )
                 rudra = (
-                    dd.get("rudra", "")
-                    or dd.get("brahma_planet", "")
-                    or dd.get("prani_rudra", "")
+                    dd.get("rudra", "") or dd.get("brahma_planet", "") or dd.get("prani_rudra", "")
                 )
                 rudra_info = f" | Rudra={rudra}" if rudra else ""
                 print(f"    {label}: starts {start_sign}{rudra_info}  {active_label}")
@@ -1507,7 +1438,9 @@ def print_chart_sections(domain_report: dict):
                     )
                     if cperiods:
                         fp = cperiods[0]
-                        first_info = f"{fp.get('planet', fp.get('maha_sign', '?'))} {fp.get('years', '?')}yr"
+                        first_info = (
+                            f"{fp.get('planet', fp.get('maha_sign', '?'))} {fp.get('years', '?')}yr"
+                        )
                     else:
                         first_info = "?"
                     tara_q = ""
@@ -1547,11 +1480,7 @@ def print_ai_reading(
     print(" " * 20, end="\r")
     for line in natal_text.split("\n"):
         if line.strip():
-            print(
-                textwrap.fill(
-                    line, width=68, initial_indent="  ", subsequent_indent="  "
-                )
-            )
+            print(textwrap.fill(line, width=68, initial_indent="  ", subsequent_indent="  "))
         else:
             print()
 
@@ -1562,11 +1491,7 @@ def print_ai_reading(
     print(" " * 20, end="\r")
     for line in timing_text.split("\n"):
         if line.strip():
-            print(
-                textwrap.fill(
-                    line, width=68, initial_indent="  ", subsequent_indent="  "
-                )
-            )
+            print(textwrap.fill(line, width=68, initial_indent="  ", subsequent_indent="  "))
         else:
             print()
 
@@ -1579,11 +1504,7 @@ def print_ai_reading(
         print(" " * 30, end="\r")
         for line in dom_text.split("\n"):
             if line.strip():
-                print(
-                    textwrap.fill(
-                        line, width=68, initial_indent="  ", subsequent_indent="  "
-                    )
-                )
+                print(textwrap.fill(line, width=68, initial_indent="  ", subsequent_indent="  "))
             else:
                 print()
 
@@ -1598,7 +1519,7 @@ def print_ai_reading(
 def main():
     # ── Parse args
     parser = argparse.ArgumentParser(description="Vedic Astrology Prediction Engine")
-    
+
     # Birth details arguments
     parser.add_argument("--name", type=str, default="Chart Subject", help="Native's name")
     parser.add_argument("--dob", type=str, help="Date of Birth in YYYY-MM-DD")
@@ -1609,23 +1530,35 @@ def main():
     parser.add_argument("--location", type=str, default="Unknown", help="Name of birth place")
 
     # Fallback chart JSON
-    parser.add_argument("--chart-json", type=str, help="Path to pre-computed JSON chart (e.g. AstroSage export)")
+    parser.add_argument(
+        "--chart-json", type=str, help="Path to pre-computed JSON chart (e.g. AstroSage export)"
+    )
 
     # Prediction parameters
-    parser.add_argument("--date", type=str, default="today", help="Prediction output date (YYYY-MM-DD or 'today')")
-    parser.add_argument("--domain", type=str, help="Specific domain to predict (career, finance, marriage, health). Defaults to all.")
+    parser.add_argument(
+        "--date", type=str, default="today", help="Prediction output date (YYYY-MM-DD or 'today')"
+    )
+    parser.add_argument(
+        "--domain",
+        type=str,
+        help="Specific domain to predict (career, finance, marriage, health). Defaults to all.",
+    )
     parser.add_argument("--ai", action="store_true", help="Enable GPT-4o narrative interpretation")
 
     # Positional args for backward compatibility (optional)
-    parser.add_argument("args", nargs=argparse.REMAINDER, help="Backward compatible args: [chart.json] [date] [domain]")
-    
+    parser.add_argument(
+        "args",
+        nargs=argparse.REMAINDER,
+        help="Backward compatible args: [chart.json] [date] [domain]",
+    )
+
     parsed_args = parser.parse_args()
-    
+
     use_ai = parsed_args.ai
     if "--ai" in parsed_args.args:
         use_ai = True
         parsed_args.args.remove("--ai")
-        
+
     chart_path = parsed_args.chart_json
     date_str = parsed_args.date
     single_domain = parsed_args.domain
@@ -1652,7 +1585,13 @@ def main():
             chart_data = json.load(f)
         chart = load_from_dict(chart_data)
         print(f"[Chart loaded from: {chart_path}]")
-    elif parsed_args.dob and parsed_args.tob and parsed_args.lat is not None and parsed_args.lon is not None and parsed_args.tz is not None:
+    elif (
+        parsed_args.dob
+        and parsed_args.tob
+        and parsed_args.lat is not None
+        and parsed_args.lon is not None
+        and parsed_args.tz is not None
+    ):
         try:
             chart = build_chart_swe(
                 name=parsed_args.name,
@@ -1671,7 +1610,9 @@ def main():
             chart = load_sample_chart()
             print(f"[SWE unavailable ({exc}); using hardcoded sample chart]")
     else:
-        print("[!] No user data provided via CLI args (--dob, --tob, --lat, --lon, --tz) or JSON (--chart-json).")
+        print(
+            "[!] No user data provided via CLI args (--dob, --tob, --lat, --lon, --tz) or JSON (--chart-json)."
+        )
         print("[!] Falling back to the built-in sample chart (1994-02-27 Gemini lagna).")
         chart = load_sample_chart()
 
@@ -1683,9 +1624,7 @@ def main():
         ayan_lbl = meta.get("ayanamsa_model", "?").capitalize()
         ayan_val = meta.get("ayanamsa_value", "?")
         ayan_str = (
-            f"{ayan_lbl} ({ayan_val:.4f}°)"
-            if isinstance(ayan_val, (int, float))
-            else ayan_lbl
+            f"{ayan_lbl} ({ayan_val:.4f}°)" if isinstance(ayan_val, (int, float)) else ayan_lbl
         )
         node_lbl = "True" if meta.get("use_true_node") else "Mean"
         print(
@@ -1742,9 +1681,7 @@ def main():
     # ── Footer
     print("\n" + "=" * 70)
     print("  Vedic Astrology Engine | github.com/vedic-engine")
-    print(
-        "  Results are computed mathematically; consult a jyotishi for interpretation."
-    )
+    print("  Results are computed mathematically; consult a jyotishi for interpretation.")
     print("=" * 70 + "\n")
 
 

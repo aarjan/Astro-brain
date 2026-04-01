@@ -20,27 +20,46 @@ Usage:
     text = vi.chat(static, dynamic, "Will I change jobs this year?")
     text = vi.full_reading(static, dynamic, domain_reports)
 """
+
 from __future__ import annotations
 
-import os
 import json
-from typing import Dict, Any, List, Optional
+import os
+from typing import Any, Dict, List, Optional
 
 # ─── OpenAI client (optional dependency) ───────────────────────────────────
 try:
     from openai import OpenAI
+
     _OPENAI_AVAILABLE = True
 except ImportError:
     _OPENAI_AVAILABLE = False
 
 SIGN_NAMES = [
-    "Aries","Taurus","Gemini","Cancer","Leo","Virgo",
-    "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 PLANET_SYMBOLS = {
-    "SUN":"Sun","MOON":"Moon","MARS":"Mars","MERCURY":"Mercury",
-    "JUPITER":"Jupiter","VENUS":"Venus","SATURN":"Saturn","RAHU":"Rahu","KETU":"Ketu",
+    "SUN": "Sun",
+    "MOON": "Moon",
+    "MARS": "Mars",
+    "MERCURY": "Mercury",
+    "JUPITER": "Jupiter",
+    "VENUS": "Venus",
+    "SATURN": "Saturn",
+    "RAHU": "Rahu",
+    "KETU": "Ketu",
 }
 
 _SYSTEM_PROMPT = """You are an expert Vedic astrologer (Jyotishi) with deep knowledge of:
@@ -70,6 +89,7 @@ IMPORTANT RULES:
 
 # ─── Context Builders ──────────────────────────────────────────────────────
 
+
 def _fmt_sign(idx) -> str:
     try:
         return SIGN_NAMES[int(idx) % 12]
@@ -79,14 +99,14 @@ def _fmt_sign(idx) -> str:
 
 def build_natal_context(static: Dict[str, Any]) -> str:
     """Distill static analysis into a compact text block for GPT context."""
-    meta    = static.get("meta", {})
-    raw     = static.get("chart_raw", {})
-    lagna   = _fmt_sign(meta.get("lagna_sign", 0))
-    moon    = _fmt_sign(meta.get("moon_sign", 0))
-    p_lons  = raw.get("planet_lons", {})
-    p_houses= raw.get("planet_houses", {})
-    retro   = raw.get("retrogrades", {})
-    sha_r   = static.get("shadbala_ratios", {})
+    meta = static.get("meta", {})
+    raw = static.get("chart_raw", {})
+    lagna = _fmt_sign(meta.get("lagna_sign", 0))
+    moon = _fmt_sign(meta.get("moon_sign", 0))
+    p_lons = raw.get("planet_lons", {})
+    p_houses = raw.get("planet_houses", {})
+    retro = raw.get("retrogrades", {})
+    sha_r = static.get("shadbala_ratios", {})
 
     # Planet table
     planet_lines = []
@@ -100,19 +120,19 @@ def build_natal_context(static: Dict[str, Any]) -> str:
 
     # Yogas
     yogas = static.get("yogas", [])
-    yoga_names = [y.get("name","?") for y in yogas[:8]] if isinstance(yogas, list) else []
+    yoga_names = [y.get("name", "?") for y in yogas[:8]] if isinstance(yogas, list) else []
 
     # Karakas
     karakas_list = static.get("karakas", {}).get("list", [])
     karaka_lines = []
     for k in karakas_list[:7]:
-        karaka_lines.append(f"  {k.get('karaka','?')}: {k.get('planet','?')}")
+        karaka_lines.append(f"  {k.get('karaka', '?')}: {k.get('planet', '?')}")
 
     # Functional
     func = static.get("functional", {})
-    yks  = func.get("yogakarakas", [])
-    fms  = func.get("functional_malefics", [])
-    bad  = func.get("badhaka","")
+    yks = func.get("yogakarakas", [])
+    fms = func.get("functional_malefics", [])
+    bad = func.get("badhaka", "")
 
     # Ashtakvarga
     av = static.get("ashtakvarga", {})
@@ -123,7 +143,7 @@ def build_natal_context(static: Dict[str, Any]) -> str:
     ap = static.get("arudha_padas", {})
     al_sign = ap.get("al_sign", "?")
     ul_sign = ap.get("ul_sign", "?")
-    a10_sign= ap.get("a10_sign","?")
+    a10_sign = ap.get("a10_sign", "?")
 
     # Dispositor
     disp = static.get("dispositor_graph", {})
@@ -131,8 +151,8 @@ def build_natal_context(static: Dict[str, Any]) -> str:
 
     # Special points
     sp = static.get("special_points", {})
-    yogi_pt   = sp.get("yogi_point", {})
-    gulika    = sp.get("gulika", {})
+    yogi_pt = sp.get("yogi_point", {})
+    gulika = sp.get("gulika", {})
 
     lines = [
         f"NATAL CHART — Lagna: {lagna}, Moon: {moon}",
@@ -158,8 +178,8 @@ def build_natal_context(static: Dict[str, Any]) -> str:
         f"  Upapada Lagna (UL/marriage): {ul_sign}",
         f"  A10 (career image): {a10_sign}",
         "",
-        f"Final dispositor(s): {', '.join(str(d) for d in final_disp) if final_disp else disp.get('final_dispositor','?')}",
-        f"Yogi planet: {yogi_pt.get('planet','?')}  Gulika in: {gulika.get('sign_name','?')}",
+        f"Final dispositor(s): {', '.join(str(d) for d in final_disp) if final_disp else disp.get('final_dispositor', '?')}",
+        f"Yogi planet: {yogi_pt.get('planet', '?')}  Gulika in: {gulika.get('sign_name', '?')}",
     ]
     return "\n".join(lines)
 
@@ -171,13 +191,13 @@ def build_dynamic_context(dynamic: Dict[str, Any]) -> str:
     sandhi = vim.get("sandhi", {})
 
     if isinstance(active, dict):
-        md = active.get("mahadasha", active.get("planet","?"))
-        ad = active.get("antardasha","?")
-        pd = active.get("pratyantardasha","")
+        md = active.get("mahadasha", active.get("planet", "?"))
+        ad = active.get("antardasha", "?")
+        pd = active.get("pratyantardasha", "")
     elif isinstance(active, list) and active:
-        md = active[0].get("planet","?")
-        ad = active[1].get("planet","?") if len(active) > 1 else "?"
-        pd = active[2].get("planet","?") if len(active) > 2 else ""
+        md = active[0].get("planet", "?")
+        ad = active[1].get("planet", "?") if len(active) > 1 else "?"
+        pd = active[2].get("planet", "?") if len(active) > 2 else ""
     else:
         md = ad = pd = "?"
 
@@ -188,39 +208,39 @@ def build_dynamic_context(dynamic: Dict[str, Any]) -> str:
     ch_active = chara.get("active", {})
     ch_md = ch_active.get("mahadasha", "?")
     ch_ad = ch_active.get("antardasha", {})
-    ch_ad_sign = ch_ad.get("sign","?") if isinstance(ch_ad, dict) else "?"
-    ch_dir = chara.get("direction","?")
+    ch_ad_sign = ch_ad.get("sign", "?") if isinstance(ch_ad, dict) else "?"
+    ch_dir = chara.get("direction", "?")
 
     # Yogini
     yog_active = dynamic.get("yogini", {}).get("active", {})
-    yogini_name = yog_active.get("major_yogini", yog_active.get("yogini","?"))
+    yogini_name = yog_active.get("major_yogini", yog_active.get("yogini", "?"))
 
     # Transits (summary)
     tr = dynamic.get("transits", {})
     transit_pos = dynamic.get("transit_positions", {})
     tr_lines = []
-    for planet, tdata in (tr.items() if isinstance(tr, dict) else []):
+    for planet, tdata in tr.items() if isinstance(tr, dict) else []:
         if isinstance(tdata, dict) and "score" in tdata:
             score = tdata.get("score", 0)
-            house = tdata.get("from_moon_house","?")
+            house = tdata.get("from_moon_house", "?")
             if abs(score) > 0.3:
                 tr_lines.append(f"  {planet} transit score={score:+.2f}  H{house} from Moon")
 
     # Sade Sati
     ss = dynamic.get("sade_sati", {})
     ss_active = ss.get("in_sade_sati", False) or ss.get("in_dhaiya", False)
-    ss_phase  = ss.get("phase","") if ss_active else "None"
+    ss_phase = ss.get("phase", "") if ss_active else "None"
 
     # Panchanga
     panch = dynamic.get("panchanga", {})
-    tithi = panch.get("tithi", {}).get("name","?")
-    nakshatra = panch.get("nakshatra", {}).get("name","?")
-    timing_q = panch.get("timing_quality","?")
+    tithi = panch.get("tithi", {}).get("name", "?")
+    nakshatra = panch.get("nakshatra", {}).get("name", "?")
+    timing_q = panch.get("timing_quality", "?")
     timing_s = panch.get("timing_score", 0.0)
 
     # Dasha transit
     dt = dynamic.get("dasha_transit", {})
-    dt_md = dt.get("mahadasha_lord_transit","") if isinstance(dt, dict) else ""
+    dt_md = dt.get("mahadasha_lord_transit", "") if isinstance(dt, dict) else ""
 
     lines = [
         "CURRENT TIMING ANALYSIS",
@@ -239,7 +259,7 @@ def build_dynamic_context(dynamic: Dict[str, Any]) -> str:
         f"YOGINI DASHA active: {yogini_name}",
         "",
         "TRANSIT HIGHLIGHTS (score > ±0.30):",
-        *([f"  No strong transits" ] if not tr_lines else tr_lines),
+        *([f"  No strong transits"] if not tr_lines else tr_lines),
         "",
         f"SADE SATI / DHAIYA: {'ACTIVE — ' + ss_phase if ss_active else 'Not active'}",
         "",
@@ -252,34 +272,38 @@ def build_dynamic_context(dynamic: Dict[str, Any]) -> str:
 
 def build_domain_context(domain_report: Dict[str, Any]) -> str:
     """Distill a domain prediction report into compact text."""
-    domain  = domain_report.get("domain","?").upper()
-    conf    = domain_report.get("confidence", {})
-    score   = conf.get("overall_boosted", conf.get("overall", 0.0))
-    level   = conf.get("level","?")
-    comps   = conf.get("components", {})
+    domain = domain_report.get("domain", "?").upper()
+    conf = domain_report.get("confidence", {})
+    score = conf.get("overall_boosted", conf.get("overall", 0.0))
+    level = conf.get("level", "?")
+    comps = conf.get("components", {})
 
-    cal     = domain_report.get("calibrated_confidence", {})
+    cal = domain_report.get("calibrated_confidence", {})
     cal_pct = cal.get("calibrated", score)
-    band    = cal.get("reliability_band","?")
-    lo, hi  = cal.get("confidence_interval", (cal_pct, cal_pct))
+    band = cal.get("reliability_band", "?")
+    lo, hi = cal.get("confidence_interval", (cal_pct, cal_pct))
 
     # Key factors
     factors = domain_report.get("key_factors", [])
     kf_lines = [f"  - {f}" for f in factors[:6]] if factors else []
 
     # Timing windows
-    tw  = domain_report.get("timing_windows", {})
-    best  = tw.get("best", [])[:2]
+    tw = domain_report.get("timing_windows", {})
+    best = tw.get("best", [])[:2]
     worst = tw.get("worst", [])[:1]
     tw_lines = []
     for w in best:
-        tw_lines.append(f"  BEST:  {w.get('window_start','?')} – {w.get('window_end','?')}  score={w.get('score',0):.2f}")
+        tw_lines.append(
+            f"  BEST:  {w.get('window_start', '?')} – {w.get('window_end', '?')}  score={w.get('score', 0):.2f}"
+        )
     for w in worst:
-        tw_lines.append(f"  AVOID: {w.get('window_start','?')} – {w.get('window_end','?')}  score={w.get('score',0):.2f}")
+        tw_lines.append(
+            f"  AVOID: {w.get('window_start', '?')} – {w.get('window_end', '?')}  score={w.get('score', 0):.2f}"
+        )
 
     # Dasha lord transit
     dasha_t = domain_report.get("dasha_lord_transit", {})
-    dt_md = dasha_t.get("mahadasha_lord","?")
+    dt_md = dasha_t.get("mahadasha_lord", "?")
     dt_score = dasha_t.get("transit_score", None)
 
     lines = [
@@ -296,12 +320,14 @@ def build_domain_context(domain_report: Dict[str, Any]) -> str:
         "TIMING WINDOWS (next 12 months):",
         *(tw_lines or ["  (not computed)"]),
         "",
-        f"DASHA LORD TRANSIT: {dt_md}" + (f"  transit_score={dt_score:.2f}" if dt_score is not None else ""),
+        f"DASHA LORD TRANSIT: {dt_md}"
+        + (f"  transit_score={dt_score:.2f}" if dt_score is not None else ""),
     ]
     return "\n".join(lines)
 
 
 # ─── Main Interpreter Class ─────────────────────────────────────────────────
+
 
 class VedicInterpreter:
     """
@@ -318,20 +344,22 @@ class VedicInterpreter:
         max_tokens: int = 600,
         temperature: float = 0.7,
     ):
-        self.model       = model
-        self.max_tokens  = max_tokens
+        self.model = model
+        self.max_tokens = max_tokens
         self.temperature = temperature
-        self._client     = None
+        self._client = None
 
-        key = api_key or os.environ.get("OPENAI_API_KEY","")
+        key = api_key or os.environ.get("OPENAI_API_KEY", "")
         if not _OPENAI_AVAILABLE:
             self._error = "openai package not installed. Run: pip install openai"
         elif not key:
-            self._error = "OPENAI_API_KEY not set. Export it or pass api_key= to VedicInterpreter()."
+            self._error = (
+                "OPENAI_API_KEY not set. Export it or pass api_key= to VedicInterpreter()."
+            )
         else:
             try:
                 self._client = OpenAI(api_key=key)
-                self._error  = None
+                self._error = None
             except Exception as e:
                 self._error = f"OpenAI client init failed: {e}"
 
@@ -339,8 +367,9 @@ class VedicInterpreter:
     def available(self) -> bool:
         return self._client is not None
 
-    def _call(self, user_message: str, system: str = _SYSTEM_PROMPT,
-              max_tokens: Optional[int] = None) -> str:
+    def _call(
+        self, user_message: str, system: str = _SYSTEM_PROMPT, max_tokens: Optional[int] = None
+    ) -> str:
         """Make a single GPT call. Returns text or an error string."""
         if not self.available:
             return f"[AI unavailable: {self._error}]"
@@ -351,7 +380,7 @@ class VedicInterpreter:
                 temperature=self.temperature,
                 messages=[
                     {"role": "system", "content": system},
-                    {"role": "user",   "content": user_message},
+                    {"role": "user", "content": user_message},
                 ],
             )
             return response.choices[0].message.content.strip()
@@ -386,13 +415,14 @@ class VedicInterpreter:
         Generate a focused interpretation for one life domain
         (career, finance, marriage, health).
         """
-        domain = domain_report.get("domain","?").upper()
-        natal_ctx   = build_natal_context(static)
-        timing_ctx  = build_dynamic_context(dynamic)
-        domain_ctx  = build_domain_context(domain_report)
+        domain = domain_report.get("domain", "?").upper()
+        natal_ctx = build_natal_context(static)
+        timing_ctx = build_dynamic_context(dynamic)
+        domain_ctx = build_domain_context(domain_report)
 
-        score = domain_report.get("confidence",{}).get("overall_boosted",
-                domain_report.get("confidence",{}).get("overall",0.5))
+        score = domain_report.get("confidence", {}).get(
+            "overall_boosted", domain_report.get("confidence", {}).get("overall", 0.5)
+        )
 
         prompt = (
             f"Interpret the {domain} domain prediction for this chart. "
@@ -435,7 +465,7 @@ class VedicInterpreter:
             "What does my 7th house say about marriage timing?"
             "Is Saturn transit good or bad for me right now?"
         """
-        natal_ctx  = build_natal_context(static)
+        natal_ctx = build_natal_context(static)
         timing_ctx = build_dynamic_context(dynamic)
 
         prompt = (
@@ -466,11 +496,11 @@ class VedicInterpreter:
 
         results: Dict[str, str] = {}
 
-        results["natal"]  = self.interpret_natal(static)
+        results["natal"] = self.interpret_natal(static)
         results["timing"] = self.synthesize_timing(dynamic)
 
         for dr in domain_reports:
-            dom = dr.get("domain","?").lower()
+            dom = dr.get("domain", "?").lower()
             if dom in include_domains:
                 results[dom] = self.interpret_domain(dr, static, dynamic)
 

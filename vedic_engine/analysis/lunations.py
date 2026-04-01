@@ -10,24 +10,28 @@ Classical Vedic teaching:
   - Eclipse near natal planet → that planet's domains activated/disrupted for 6 months
   - Eclipse near natal Rahu/Ketu axis → major life turning point
 """
+
 from __future__ import annotations
-from datetime import datetime, timedelta
-from typing import List, Dict, Optional
+
 import math
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
 
 # ─── Swiss Ephemeris tier-1 ───────────────────────────────────────────────────
 
 _SWE_LUNATION_AVAILABLE = False
 try:
-    from vedic_engine.core.swisseph_bridge import (
-        compute_next_new_moon_jd,
-        compute_next_full_moon_jd,
-        get_sidereal_longitude_at,
-        datetime_to_jd_utc,
-        jd_to_datetime,
-        get_ayanamsa,
-    )
     import swisseph as _swe
+
+    from vedic_engine.core.swisseph_bridge import (
+        compute_next_full_moon_jd,
+        compute_next_new_moon_jd,
+        datetime_to_jd_utc,
+        get_ayanamsa,
+        get_sidereal_longitude_at,
+        jd_to_datetime,
+    )
+
     _SWE_LUNATION_AVAILABLE = True
 except ImportError:
     pass
@@ -36,6 +40,7 @@ except ImportError:
 _EPHEM_AVAILABLE = False
 try:
     import ephem
+
     _EPHEM_AVAILABLE = True
 except ImportError:
     pass
@@ -44,24 +49,67 @@ except ImportError:
 _NAKSHATRA_SPAN = 360.0 / 27  # 13.333°
 
 _NAKSHATRA_NAMES = [
-    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira",
-    "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha",
-    "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati",
-    "Vishakha", "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha",
-    "Uttara Ashadha", "Shravana", "Dhanishtha", "Shatabhisha",
-    "Purva Bhadrapada", "Uttara Bhadrapada", "Revati",
+    "Ashwini",
+    "Bharani",
+    "Krittika",
+    "Rohini",
+    "Mrigashira",
+    "Ardra",
+    "Punarvasu",
+    "Pushya",
+    "Ashlesha",
+    "Magha",
+    "Purva Phalguni",
+    "Uttara Phalguni",
+    "Hasta",
+    "Chitra",
+    "Swati",
+    "Vishakha",
+    "Anuradha",
+    "Jyeshtha",
+    "Mula",
+    "Purva Ashadha",
+    "Uttara Ashadha",
+    "Shravana",
+    "Dhanishtha",
+    "Shatabhisha",
+    "Purva Bhadrapada",
+    "Uttara Bhadrapada",
+    "Revati",
 ]
 
 _NAKSHATRA_LORDS = [
-    "KETU", "VENUS", "SUN", "MOON", "MARS",
-    "RAHU", "JUPITER", "SATURN", "MERCURY", "KETU",
-    "VENUS", "SUN", "MOON", "MARS", "RAHU",
-    "JUPITER", "SATURN", "MERCURY", "KETU", "VENUS",
-    "SUN", "MOON", "MARS", "RAHU", "JUPITER",
-    "SATURN", "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
+    "KETU",
+    "VENUS",
+    "SUN",
+    "MOON",
+    "MARS",
+    "RAHU",
+    "JUPITER",
+    "SATURN",
+    "MERCURY",
 ]
 
 # ─── Lahiri ayanamsa ──────────────────────────────────────────────────────────
+
 
 def _lahiri_ayanamsa(dt: datetime) -> float:
     """Tier-2 fallback: linear Lahiri approximation (used only if SWE unavailable)."""
@@ -128,8 +176,10 @@ def _angular_distance(a: float, b: float) -> float:
 
 # ─── Eclipse detection ────────────────────────────────────────────────────────
 
-def _check_eclipse(moon_lon: float, sun_lon: float,
-                   is_full: bool, rahu_lon: float) -> Optional[str]:
+
+def _check_eclipse(
+    moon_lon: float, sun_lon: float, is_full: bool, rahu_lon: float
+) -> Optional[str]:
     """
     Detect eclipse type.
     - Solar eclipse: new moon (sun ≈ moon) when Moon near Rahu/Ketu axis (within 18°)
@@ -138,14 +188,14 @@ def _check_eclipse(moon_lon: float, sun_lon: float,
     Returns: "Solar", "Lunar", "Penumbral", or None
     """
     ketu_lon = (rahu_lon + 180.0) % 360.0
-    moon_to_rahu  = _angular_distance(moon_lon, rahu_lon)
-    moon_to_ketu  = _angular_distance(moon_lon, ketu_lon)
+    moon_to_rahu = _angular_distance(moon_lon, rahu_lon)
+    moon_to_ketu = _angular_distance(moon_lon, ketu_lon)
     node_distance = min(moon_to_rahu, moon_to_ketu)
 
     if not is_full:  # New Moon = potential Solar eclipse
         if node_distance <= 18.0:
             return "Solar" if node_distance <= 12.0 else "Partial Solar"
-    else:            # Full Moon = potential Lunar eclipse
+    else:  # Full Moon = potential Lunar eclipse
         if node_distance <= 12.0:
             return "Lunar" if node_distance <= 9.0 else "Penumbral Lunar"
     return None
@@ -153,10 +203,11 @@ def _check_eclipse(moon_lon: float, sun_lon: float,
 
 # ─── Natal planet proximity ───────────────────────────────────────────────────
 
+
 def _near_natal_planets(
-        moon_lon: float,
-        natal_lons: Dict[str, float],
-        orb: float = 7.0,
+    moon_lon: float,
+    natal_lons: Dict[str, float],
+    orb: float = 7.0,
 ) -> List[str]:
     """Return list of natal planets within 'orb' degrees of current Moon longitude."""
     hits = []
@@ -167,13 +218,13 @@ def _near_natal_planets(
 
 
 def _lunation_significance(
-        is_full: bool,
-        eclipse: Optional[str],
-        nak_same_as_natal_moon: bool,
-        nak_same_as_natal_lagna: bool,
-        near_natal: List[str],
-        from_natal_moon: int,
-        tithi: int,
+    is_full: bool,
+    eclipse: Optional[str],
+    nak_same_as_natal_moon: bool,
+    nak_same_as_natal_lagna: bool,
+    near_natal: List[str],
+    from_natal_moon: int,
+    tithi: int,
 ) -> float:
     """
     Significance score (0.0 – 1.0) for a lunation.
@@ -204,40 +255,41 @@ def _lunation_significance(
 # ─── Domain impact ────────────────────────────────────────────────────────────
 
 _HOUSE_FROM_MOON_IMPACT: Dict[int, str] = {
-    1:  "Self/health — heightened sensitivity, mind active",
-    2:  "Finance/family — impulse spending, family dynamics",
-    3:  "Effort/siblings — good for courageous action",
-    4:  "Home/mother — emotional needs at home",
-    5:  "Creativity/children — good for creativity, romance",
-    6:  "Enemies/debt — conflict possible, health caution",
-    7:  "Partnership — relationships highlighted",
-    8:  "Obstacles/transformation — caution for health, avoid risks",
-    9:  "Luck/dharma — travel, spiritual insight favoured",
+    1: "Self/health — heightened sensitivity, mind active",
+    2: "Finance/family — impulse spending, family dynamics",
+    3: "Effort/siblings — good for courageous action",
+    4: "Home/mother — emotional needs at home",
+    5: "Creativity/children — good for creativity, romance",
+    6: "Enemies/debt — conflict possible, health caution",
+    7: "Partnership — relationships highlighted",
+    8: "Obstacles/transformation — caution for health, avoid risks",
+    9: "Luck/dharma — travel, spiritual insight favoured",
     10: "Career/status — public visibility, work activity",
     11: "Gains/network — income, social connections open",
     12: "Loss/foreign — expenses, introspection, isolation risk",
 }
 
 _ECLIPSE_PLANET_IMPACT: Dict[str, str] = {
-    "SUN":     "Ego, authority, government — career matters disrupted/reset for 6 months",
-    "MOON":    "Mind, mother, home — emotional upheaval, health sensitivity",
-    "MARS":    "Courage, land, siblings — conflict or injury risk, energy redirected",
+    "SUN": "Ego, authority, government — career matters disrupted/reset for 6 months",
+    "MOON": "Mind, mother, home — emotional upheaval, health sensitivity",
+    "MARS": "Courage, land, siblings — conflict or injury risk, energy redirected",
     "MERCURY": "Communication, business, intellect — deals/plans may reverse",
     "JUPITER": "Wealth, guru, children, dharma — major philosophical/financial shift",
-    "VENUS":   "Relationships, luxury, creativity — partnerships recalibrated",
-    "SATURN":  "Karma, career, discipline — long-term structural change begins",
-    "RAHU":    "Desires, foreign, technology — sudden worldly ambition activated",
-    "KETU":    "Spirituality, detachment, past karma — release, moksha themes",
+    "VENUS": "Relationships, luxury, creativity — partnerships recalibrated",
+    "SATURN": "Karma, career, discipline — long-term structural change begins",
+    "RAHU": "Desires, foreign, technology — sudden worldly ambition activated",
+    "KETU": "Spirituality, detachment, past karma — release, moksha themes",
 }
 
 
 # ─── Main functions ───────────────────────────────────────────────────────────
 
+
 def compute_upcoming_lunations(
-        on_date: datetime,
-        natal_lons: Dict[str, float],
-        rahu_lon: float,                  # natal Rahu longitude
-        months_ahead: int = 12,
+    on_date: datetime,
+    natal_lons: Dict[str, float],
+    rahu_lon: float,  # natal Rahu longitude
+    months_ahead: int = 12,
 ) -> List[Dict]:
     """
     Compute all new moons and full moons for the next `months_ahead` months.
@@ -249,8 +301,8 @@ def compute_upcoming_lunations(
     """
     # Derive natal Moon sign from natal_lons
     natal_moon_lon = natal_lons.get("MOON", 0.0)
-    natal_moon_sign = int(natal_moon_lon / 30.0)   # 0-11
-    natal_moon_nak  = _nakshatra_of(natal_moon_lon)
+    natal_moon_sign = int(natal_moon_lon / 30.0)  # 0-11
+    natal_moon_nak = _nakshatra_of(natal_moon_lon)
     natal_lagna_lon = natal_lons.get("LAGNA", natal_lons.get("ASC", 0.0))
     natal_lagna_nak = _nakshatra_of(natal_lagna_lon) if natal_lagna_lon else -1
 
@@ -280,29 +332,38 @@ def compute_upcoming_lunations(
                 eclipse = _check_eclipse(moon_lon, sun_lon, is_full, rahu_lon)
                 near_natal = _near_natal_planets(moon_lon, natal_lons)
                 sig = _lunation_significance(
-                    is_full, eclipse, nak_idx == natal_moon_nak,
-                    nak_idx == natal_lagna_nak, near_natal, from_moon, tithi,
+                    is_full,
+                    eclipse,
+                    nak_idx == natal_moon_nak,
+                    nak_idx == natal_lagna_nak,
+                    near_natal,
+                    from_moon,
+                    tithi,
                 )
                 impact = _HOUSE_FROM_MOON_IMPACT.get(from_moon, "")
                 if eclipse and near_natal:
                     eclipse_impacts = [_ECLIPSE_PLANET_IMPACT.get(p, "") for p in near_natal]
-                    impact = f"ECLIPSE near natal {', '.join(near_natal)} — " + "; ".join(e for e in eclipse_impacts if e)
+                    impact = f"ECLIPSE near natal {', '.join(near_natal)} — " + "; ".join(
+                        e for e in eclipse_impacts if e
+                    )
                 elif eclipse:
                     impact = "ECLIPSE — general disruption/reset in all domains"
-                results.append({
-                    "date": dt.strftime("%Y-%m-%d"),
-                    "type": "Full Moon" if is_full else "New Moon",
-                    "phase": "Purnima" if is_full else "Amavasya",
-                    "moon_lon": round(moon_lon, 3),
-                    "nakshatra": _NAKSHATRA_NAMES[nak_idx],
-                    "nakshatra_lord": _NAKSHATRA_LORDS[nak_idx],
-                    "tithi": tithi,
-                    "from_natal_moon_house": from_moon,
-                    "eclipse": eclipse,
-                    "near_natal_planets": near_natal,
-                    "significance": round(sig, 3),
-                    "impact": impact,
-                })
+                results.append(
+                    {
+                        "date": dt.strftime("%Y-%m-%d"),
+                        "type": "Full Moon" if is_full else "New Moon",
+                        "phase": "Purnima" if is_full else "Amavasya",
+                        "moon_lon": round(moon_lon, 3),
+                        "nakshatra": _NAKSHATRA_NAMES[nak_idx],
+                        "nakshatra_lord": _NAKSHATRA_LORDS[nak_idx],
+                        "tithi": tithi,
+                        "from_natal_moon_house": from_moon,
+                        "eclipse": eclipse,
+                        "near_natal_planets": near_natal,
+                        "significance": round(sig, 3),
+                        "impact": impact,
+                    }
+                )
             jd_cur = min(jd_nm, jd_fm) + 1.0  # advance ~1 day past event
 
     elif _EPHEM_AVAILABLE:
@@ -311,7 +372,7 @@ def compute_upcoming_lunations(
         for _ in range(months_ahead * 2 + 4):
             nm_date = ephem.next_new_moon(cur)
             fm_date = ephem.next_full_moon(cur)
-            for (ephem_dt, is_full) in [(nm_date, False), (fm_date, True)]:
+            for ephem_dt, is_full in [(nm_date, False), (fm_date, True)]:
                 dt = _ephem_date_to_dt(ephem_dt)
                 if dt > cutoff or dt < on_date:
                     continue
@@ -324,29 +385,38 @@ def compute_upcoming_lunations(
                 eclipse = _check_eclipse(moon_lon, sun_lon, is_full, rahu_lon)
                 near_natal = _near_natal_planets(moon_lon, natal_lons)
                 sig = _lunation_significance(
-                    is_full, eclipse, nak_idx == natal_moon_nak,
-                    nak_idx == natal_lagna_nak, near_natal, from_moon, tithi,
+                    is_full,
+                    eclipse,
+                    nak_idx == natal_moon_nak,
+                    nak_idx == natal_lagna_nak,
+                    near_natal,
+                    from_moon,
+                    tithi,
                 )
                 impact = _HOUSE_FROM_MOON_IMPACT.get(from_moon, "")
                 if eclipse and near_natal:
                     eclipse_impacts = [_ECLIPSE_PLANET_IMPACT.get(p, "") for p in near_natal]
-                    impact = f"ECLIPSE near natal {', '.join(near_natal)} — " + "; ".join(e for e in eclipse_impacts if e)
+                    impact = f"ECLIPSE near natal {', '.join(near_natal)} — " + "; ".join(
+                        e for e in eclipse_impacts if e
+                    )
                 elif eclipse:
                     impact = "ECLIPSE — general disruption/reset in all domains"
-                results.append({
-                    "date": dt.strftime("%Y-%m-%d"),
-                    "type": "Full Moon" if is_full else "New Moon",
-                    "phase": "Purnima" if is_full else "Amavasya",
-                    "moon_lon": round(moon_lon, 3),
-                    "nakshatra": _NAKSHATRA_NAMES[nak_idx],
-                    "nakshatra_lord": _NAKSHATRA_LORDS[nak_idx],
-                    "tithi": tithi,
-                    "from_natal_moon_house": from_moon,
-                    "eclipse": eclipse,
-                    "near_natal_planets": near_natal,
-                    "significance": round(sig, 3),
-                    "impact": impact,
-                })
+                results.append(
+                    {
+                        "date": dt.strftime("%Y-%m-%d"),
+                        "type": "Full Moon" if is_full else "New Moon",
+                        "phase": "Purnima" if is_full else "Amavasya",
+                        "moon_lon": round(moon_lon, 3),
+                        "nakshatra": _NAKSHATRA_NAMES[nak_idx],
+                        "nakshatra_lord": _NAKSHATRA_LORDS[nak_idx],
+                        "tithi": tithi,
+                        "from_natal_moon_house": from_moon,
+                        "eclipse": eclipse,
+                        "near_natal_planets": near_natal,
+                        "significance": round(sig, 3),
+                        "impact": impact,
+                    }
+                )
             cur = min(nm_date, fm_date) + ephem.Date(1)
 
     # Sort by date and deduplicate
@@ -366,8 +436,6 @@ def get_eclipse_alerts(lunations: List[Dict]) -> List[Dict]:
     return [l for l in lunations if l.get("eclipse")]
 
 
-def get_high_significance_lunations(
-        lunations: List[Dict], threshold: float = 0.65
-) -> List[Dict]:
+def get_high_significance_lunations(lunations: List[Dict], threshold: float = 0.65) -> List[Dict]:
     """Return lunations above significance threshold."""
     return [l for l in lunations if l["significance"] >= threshold]

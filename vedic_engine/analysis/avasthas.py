@@ -16,13 +16,14 @@ All functions follow the ARCHITECTURE RULE:
 
 ADDED 2026-03-02: Phase 1B — new module.
 """
+
 from __future__ import annotations
+
 import math
 from datetime import datetime
 from typing import Dict, List, Optional
 
-from vedic_engine.core.coordinates import normalize, nakshatra_of
-
+from vedic_engine.core.coordinates import nakshatra_of, normalize
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -31,11 +32,11 @@ _BALADI_STATES = ["Bala", "Kumara", "Yuva", "Vriddha", "Mrita"]
 
 # Base multipliers (Research File 2, Table 1)
 _BALADI_BASE_MULTIPLIER: Dict[str, float] = {
-    "Bala":    0.25,   # Infant: 25%
-    "Kumara":  0.50,   # Adolescent: 50%
-    "Yuva":    1.00,   # Youth/Prime: 100%
-    "Vriddha": 0.10,   # Old Age: 10%  (override for Moon/Saturn → effective 1.0)
-    "Mrita":   0.00,   # Dead: 0%
+    "Bala": 0.25,  # Infant: 25%
+    "Kumara": 0.50,  # Adolescent: 50%
+    "Yuva": 1.00,  # Youth/Prime: 100%
+    "Vriddha": 0.10,  # Old Age: 10%  (override for Moon/Saturn → effective 1.0)
+    "Mrita": 0.00,  # Dead: 0%
 }
 
 # Odd sign indices (0-based): Aries=0, Gemini=2, Leo=4, Libra=6, Sag=8, Aquarius=10
@@ -44,31 +45,45 @@ _ODD_SIGNS = {0, 2, 4, 6, 8, 10}
 # Planetary constants for Shayanadi formula (Research File 2):
 # P index: Sun=1,Moon=2,Mars=3,Mercury=4,Jupiter=5,Venus=6,Saturn=7,Rahu=8,Ketu=9
 _SHAYANADI_P_INDEX: Dict[str, int] = {
-    "SUN": 1, "MOON": 2, "MARS": 3, "MERCURY": 4,
-    "JUPITER": 5, "VENUS": 6, "SATURN": 7, "RAHU": 8, "KETU": 9,
+    "SUN": 1,
+    "MOON": 2,
+    "MARS": 3,
+    "MERCURY": 4,
+    "JUPITER": 5,
+    "VENUS": 6,
+    "SATURN": 7,
+    "RAHU": 8,
+    "KETU": 9,
 }
 
 # Planetary additament (D_p) for Shayanadi sub-state (Research File 2):
 _SHAYANADI_ADDITAMENT: Dict[str, int] = {
-    "SUN": 5, "MOON": 2, "MARS": 2, "MERCURY": 3,
-    "JUPITER": 5, "VENUS": 3, "SATURN": 3, "RAHU": 4, "KETU": 4,
+    "SUN": 5,
+    "MOON": 2,
+    "MARS": 2,
+    "MERCURY": 3,
+    "JUPITER": 5,
+    "VENUS": 3,
+    "SATURN": 3,
+    "RAHU": 4,
+    "KETU": 4,
 }
 
 # 12 Shayanadi states by index (1=Shayana … 12=Nidra)
 _SHAYANADI_STATES: List[str] = [
-    "",             # placeholder (index 0 unused)
-    "Shayana",      # 1 – resting/sleeping
-    "Upavesana",    # 2 – sitting/observing
-    "Netrapani",    # 3 – hand on eye, peering; very auspicious for benefics
-    "Prakasana",    # 4 – shining/illuminating
-    "Gamana",       # 5 – moving/wandering
-    "Agamana",      # 6 – returning/approaching (outward)
-    "Sabha",        # 7 – in assembly/court
-    "Agama",        # 8 – steadily advancing/impending
-    "Bhojana",      # 9 – eating/consuming  [dangerous for malefics]
+    "",  # placeholder (index 0 unused)
+    "Shayana",  # 1 – resting/sleeping
+    "Upavesana",  # 2 – sitting/observing
+    "Netrapani",  # 3 – hand on eye, peering; very auspicious for benefics
+    "Prakasana",  # 4 – shining/illuminating
+    "Gamana",  # 5 – moving/wandering
+    "Agamana",  # 6 – returning/approaching (outward)
+    "Sabha",  # 7 – in assembly/court
+    "Agama",  # 8 – steadily advancing/impending
+    "Bhojana",  # 9 – eating/consuming  [dangerous for malefics]
     "Nrityalipsa",  # 10 – desire to dance; chaotic
-    "Kautuka",      # 11 – eager/curious; wealth-giving
-    "Nidra",        # 12 – dormant/asleep
+    "Kautuka",  # 11 – eager/curious; wealth-giving
+    "Nidra",  # 12 – dormant/asleep
 ]
 
 # Sub-state multiplier by (S_p % 3) output:
@@ -83,33 +98,41 @@ _DEEPTADI_MAP = [
     # Vikala = malefic conjunction = 0.05 (near-zero, crippled)
     # Khala = great enemy/debilitated = 0.00 (subtractive, wicked)
     # Dukhita = enemy sign = 0.0625 (severely distressed, barely functional)
-    ("kopa",      "Kopa",      0.00),    # combust — eclipsed, 0% delivery
-    ("vikala",    "Vikala",    0.05),    # malefic conjunction — crippled
-    ("khala",     "Khala",     0.00),    # great enemy / debilitated — wicked/nil
-    ("dukhita",   "Dukhita",   0.0625),  # enemy sign — miserable
-    ("dina",      "Dina",      0.125),   # neutral sign — distressed
-    ("shanta",    "Shanta",    0.25),    # friend's sign — peaceful
-    ("pramudita", "Pramudita", 0.375),   # great friend's sign — delighted
-    ("swastha",   "Swastha",   0.625),   # own / moolatrikona — comfortable
-    ("deepta",    "Deepta",    1.0),     # exalted — blazing/radiant
+    ("kopa", "Kopa", 0.00),  # combust — eclipsed, 0% delivery
+    ("vikala", "Vikala", 0.05),  # malefic conjunction — crippled
+    ("khala", "Khala", 0.00),  # great enemy / debilitated — wicked/nil
+    ("dukhita", "Dukhita", 0.0625),  # enemy sign — miserable
+    ("dina", "Dina", 0.125),  # neutral sign — distressed
+    ("shanta", "Shanta", 0.25),  # friend's sign — peaceful
+    ("pramudita", "Pramudita", 0.375),  # great friend's sign — delighted
+    ("swastha", "Swastha", 0.625),  # own / moolatrikona — comfortable
+    ("deepta", "Deepta", 1.0),  # exalted — blazing/radiant
 ]
 
 # Combustion orbs per planet (degrees from Sun, sidereal)
 _COMBUSTION_ORBS: Dict[str, float] = {
-    "MOON": 12.0, "MARS": 17.0, "MERCURY": 14.0, "JUPITER": 11.0,
-    "VENUS": 10.0, "SATURN": 15.0,
+    "MOON": 12.0,
+    "MARS": 17.0,
+    "MERCURY": 14.0,
+    "JUPITER": 11.0,
+    "VENUS": 10.0,
+    "SATURN": 15.0,
 }
 
 # Dignity enum import (resolves at call time to avoid circular import)
 _DIGNITY_CACHE = {}
+
+
 def _get_dignity_order():
     if not _DIGNITY_CACHE:
         from vedic_engine.config import Dignity
+
         _DIGNITY_CACHE["mod"] = Dignity
     return _DIGNITY_CACHE["mod"]
 
 
 # ─── 1. Baladi Avasthas ───────────────────────────────────────────────────────
+
 
 def compute_baladi_avasthas(
     planet_lons: Dict[str, float],
@@ -134,15 +157,15 @@ def compute_baladi_avasthas(
     """
     result = {}
     for planet, lon in planet_lons.items():
-        sign_idx   = int(lon / 30) % 12
+        sign_idx = int(lon / 30) % 12
         deg_in_sign = lon % 30
-        segment    = min(int(deg_in_sign / 6), 4)  # 0–4
+        segment = min(int(deg_in_sign / 6), 4)  # 0–4
 
         # EVEN signs reverse the order
         if sign_idx not in _ODD_SIGNS:
             segment = 4 - segment
 
-        avastha   = _BALADI_STATES[segment]
+        avastha = _BALADI_STATES[segment]
         base_mult = _BALADI_BASE_MULTIPLIER[avastha]
 
         # Apply planet-specific overrides
@@ -159,10 +182,10 @@ def compute_baladi_avasthas(
             multiplier = base_mult
 
         result[planet] = {
-            "avastha":    avastha,
+            "avastha": avastha,
             "multiplier": round(multiplier, 4),
-            "sign_idx":   sign_idx,
-            "segment":    segment,
+            "sign_idx": sign_idx,
+            "segment": segment,
             "is_odd_sign": sign_idx in _ODD_SIGNS,
         }
     return result
@@ -170,13 +193,14 @@ def compute_baladi_avasthas(
 
 # ─── 2. Shayanadi Avasthas ────────────────────────────────────────────────────
 
+
 def compute_shayanadi_avasthas(
     planet_lons: Dict[str, float],
     moon_lon: float,
-    lagna_sign: int,               # 0-11 (Aries=0)
+    lagna_sign: int,  # 0-11 (Aries=0)
     birth_dt: datetime,
     sunrise_hour: float = 6.0,
-    name_syllable_anka: int = 1,   # Anka of first syllable (default=1 when unknown)
+    name_syllable_anka: int = 1,  # Anka of first syllable (default=1 when unknown)
 ) -> Dict[str, Dict]:
     """
     Compute Shayanadi (12-state activity) Avasthas for all planets.
@@ -203,55 +227,56 @@ def compute_shayanadi_avasthas(
     birth_hour = birth_dt.hour + birth_dt.minute / 60.0 + birth_dt.second / 3600.0
     elapsed_min = (birth_hour - sunrise_hour) * 60.0
     if elapsed_min < 0:
-        elapsed_min += 24 * 60   # handle pre-sunrise births: use previous day count
+        elapsed_min += 24 * 60  # handle pre-sunrise births: use previous day count
     ishta_ghati = max(1, int(elapsed_min / 24))  # 1 ghati = 24 minutes
 
-    moon_nak_idx = int(moon_lon / (360 / 27)) % 27   # 0-based
-    N_m = moon_nak_idx + 1                             # 1-27
-    L   = lagna_sign + 1                               # 1-12
+    moon_nak_idx = int(moon_lon / (360 / 27)) % 27  # 0-based
+    N_m = moon_nak_idx + 1  # 1-27
+    L = lagna_sign + 1  # 1-12
 
     result = {}
     for planet, lon in planet_lons.items():
         p = planet.upper()
-        P_p  = _SHAYANADI_P_INDEX.get(p, 1)
-        D_p  = _SHAYANADI_ADDITAMENT.get(p, 1)
+        P_p = _SHAYANADI_P_INDEX.get(p, 1)
+        D_p = _SHAYANADI_ADDITAMENT.get(p, 1)
 
-        N_p  = (int(lon / (360 / 27)) % 27) + 1         # nakshatra 1-27
+        N_p = (int(lon / (360 / 27)) % 27) + 1  # nakshatra 1-27
         deg_in_sign = lon % 30
-        NA_p = int(deg_in_sign / (30 / 9)) + 1          # navamsha 1-9 within sign
+        NA_p = int(deg_in_sign / (30 / 9)) + 1  # navamsha 1-9 within sign
         NA_p = min(NA_p, 9)
 
-        IG   = ishta_ghati
+        IG = ishta_ghati
 
         product = N_p * P_p * NA_p * N_m * IG * L
-        I_p  = product % 12
+        I_p = product % 12
         if I_p == 0:
             I_p = 12
 
         # Sub-state
-        raw_sq = (I_p ** 2 + name_syllable_anka) % 12
+        raw_sq = (I_p**2 + name_syllable_anka) % 12
         if raw_sq == 0:
             raw_sq = 12
         S_p = (raw_sq + D_p) % 3
 
-        avastha    = _SHAYANADI_STATES[I_p]
-        sub_label  = _SHAYANADI_SUB_LABEL[S_p]
-        sub_mult   = _SHAYANADI_SUB_MULTIPLIER[S_p]
+        avastha = _SHAYANADI_STATES[I_p]
+        sub_label = _SHAYANADI_SUB_LABEL[S_p]
+        sub_mult = _SHAYANADI_SUB_MULTIPLIER[S_p]
 
         result[planet] = {
-            "avastha":         avastha,
-            "base_index":      I_p,
-            "sub_state":       sub_label,
-            "sub_multiplier":  sub_mult,
-            "ishta_ghati":     IG,
+            "avastha": avastha,
+            "base_index": I_p,
+            "sub_state": sub_label,
+            "sub_multiplier": sub_mult,
+            "ishta_ghati": IG,
         }
     return result
 
 
 # ─── 3. Deeptadi Avasthas ────────────────────────────────────────────────────
 
+
 def compute_deeptadi_avasthas(
-    planet_dignities: Dict[str, str],        # {planet: dignity_key str like "EXALTED"}
+    planet_dignities: Dict[str, str],  # {planet: dignity_key str like "EXALTED"}
     planet_lons: Dict[str, float],
     sun_lon: float,
     malefic_conjunction_planets: Optional[Dict[str, List[str]]] = None,
@@ -280,27 +305,27 @@ def compute_deeptadi_avasthas(
     ADDED 2026-03-02: Phase 1B.
     """
     _DIGNITY_TO_DEEPTADI = {
-        "EXALTED":      "deepta",
+        "EXALTED": "deepta",
         "MOOLATRIKONA": "swastha",
-        "OWN":          "swastha",
+        "OWN": "swastha",
         "GREAT_FRIEND": "pramudita",
-        "FRIEND":       "shanta",
-        "NEUTRAL":      "dina",
-        "ENEMY":        "dukhita",
-        "GREAT_ENEMY":  "khala",
-        "DEBILITATED":  "khala",
+        "FRIEND": "shanta",
+        "NEUTRAL": "dina",
+        "ENEMY": "dukhita",
+        "GREAT_ENEMY": "khala",
+        "DEBILITATED": "khala",
     }
 
     _STATE_TO_LABEL_MULT = {k: (label, mult) for k, label, mult in _DEEPTADI_MAP}
 
     NATURAL_MALEFICS = {"MARS", "SATURN", "RAHU", "KETU"}
-    VIKALA_ORB = 5.0   # degrees
+    VIKALA_ORB = 5.0  # degrees
 
     result = {}
     for planet, lon in planet_lons.items():
         p = planet.upper()
         if p == "SUN":
-            continue   # Sun cannot be combust itself
+            continue  # Sun cannot be combust itself
 
         # ── Check Kopa (combustion) ──
         orb = _COMBUSTION_ORBS.get(p, 0.0)
@@ -331,9 +356,8 @@ def compute_deeptadi_avasthas(
                 continue
 
         # ── Spatial dignity state ──
-        dignity_key = (planet_dignities.get(planet)
-                       or planet_dignities.get(p, "NEUTRAL"))
-        condition   = _DIGNITY_TO_DEEPTADI.get(dignity_key, "dina")
+        dignity_key = planet_dignities.get(planet) or planet_dignities.get(p, "NEUTRAL")
+        condition = _DIGNITY_TO_DEEPTADI.get(dignity_key, "dina")
 
         # Combination rule: Retrograde + Debilitated/Great-Enemy → Deepta (exalted)
         # Classical double-negative logic (Uttara Kalamrita): retro planet in
@@ -345,10 +369,10 @@ def compute_deeptadi_avasthas(
         label, mult = _STATE_TO_LABEL_MULT.get(condition, ("Dina", 0.125))
 
         result[planet] = {
-            "avastha":   label,
+            "avastha": label,
             "condition": condition,
             "multiplier": mult,
-            "dignity":   dignity_key,
+            "dignity": dignity_key,
             "retro_inversion": (is_retro and dignity_key in ("DEBILITATED", "GREAT_ENEMY")),
         }
 
@@ -357,14 +381,17 @@ def compute_deeptadi_avasthas(
     sun_cond = _DIGNITY_TO_DEEPTADI.get(sun_dig, "dina")
     sun_label, sun_mult = _STATE_TO_LABEL_MULT.get(sun_cond, ("Dina", 0.125))
     result["SUN"] = {
-        "avastha": sun_label, "condition": sun_cond,
-        "multiplier": sun_mult, "dignity": sun_dig,
+        "avastha": sun_label,
+        "condition": sun_cond,
+        "multiplier": sun_mult,
+        "dignity": sun_dig,
     }
 
     return result
 
 
 # ─── Master entry point ───────────────────────────────────────────────────────
+
 
 def compute_all_avasthas(
     planet_lons: Dict[str, float],
@@ -392,18 +419,20 @@ def compute_all_avasthas(
     ADDED 2026-03-02: Phase 1B.
     """
     # Filter to 9 classical planets for Baladi/Shayanadi (include Rahu/Ketu)
-    baladi   = compute_baladi_avasthas(planet_lons)
+    baladi = compute_baladi_avasthas(planet_lons)
     shayanadi = compute_shayanadi_avasthas(
         planet_lons, moon_lon, lagna_sign, birth_dt, sunrise_hour
     )
     deeptadi = compute_deeptadi_avasthas(
-        planet_dignities, planet_lons, sun_lon,
+        planet_dignities,
+        planet_lons,
+        sun_lon,
         malefic_conjunction_planets=malefic_conjunctions,
         retrograde_planets=retrograde_planets,
     )
 
     return {
-        "baladi":    baladi,
+        "baladi": baladi,
         "shayanadi": shayanadi,
-        "deeptadi":  deeptadi,
+        "deeptadi": deeptadi,
     }

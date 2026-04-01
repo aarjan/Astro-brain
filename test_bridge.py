@@ -1,14 +1,18 @@
-                    # -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Test the PyJHora bridge — Nehru's chart.
 Target: all sections return data, zero crashes.
 """
-import sys, io, json
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
+import io
+import json
+import sys
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 from vedic_engine.bridges.pyjhora_bridge import (
-    compute_all_pyjhora,
     PYJHORA_AVAILABLE,
+    compute_all_pyjhora,
 )
 
 print(f"PyJHora available: {PYJHORA_AVAILABLE}")
@@ -20,18 +24,18 @@ print(f"\nAvailable: {result['available']}")
 print(f"JD: {result.get('jd')}")
 
 sections = [
-    ("Panchanga",         "panchanga"),
+    ("Panchanga", "panchanga"),
     ("Divisional Charts", "divisional_charts"),
-    ("Graha Dashas",      "graha_dashas"),
-    ("Rasi Dashas",       "rasi_dashas"),
-    ("Annual Dashas",     "annual_dashas"),
-    ("Yogas",             "yogas"),
-    ("Sphutas",           "sphutas"),
-    ("Strengths",         "strengths"),
-    ("Ashtakavarga",      "ashtakavarga"),
-    ("Doshas",            "doshas"),
-    ("Arudhas",           "arudhas"),
-    ("House Analysis",    "house_analysis"),
+    ("Graha Dashas", "graha_dashas"),
+    ("Rasi Dashas", "rasi_dashas"),
+    ("Annual Dashas", "annual_dashas"),
+    ("Yogas", "yogas"),
+    ("Sphutas", "sphutas"),
+    ("Strengths", "strengths"),
+    ("Ashtakavarga", "ashtakavarga"),
+    ("Doshas", "doshas"),
+    ("Arudhas", "arudhas"),
+    ("House Analysis", "house_analysis"),
 ]
 
 total_items = 0
@@ -50,10 +54,10 @@ for label, key in sections:
         keys_preview = list(data.keys())[:5]
         print(f"    keys: {keys_preview}")
 
-print(f"\n{'='*60}")
+print(f"\n{'=' * 60}")
 print(f"TOTAL: {total_items} items across {len(sections)} sections")
 if empty_sections:
     print(f"EMPTY sections: {empty_sections}")
 else:
     print("ALL sections have data!")
-print(f"{'='*60}")
+print(f"{'=' * 60}")

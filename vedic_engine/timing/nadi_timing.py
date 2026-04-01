@@ -15,43 +15,54 @@ Those belong exclusively in prediction/engine.py (Phase 3F).
 
 References: Nadi Jyotish Computational Analysis Framework.md
 """
+
 from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
-
 # ─── Sign name lookup ────────────────────────────────────────────────────────
 
 SIGN_NAMES: List[str] = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Nadi karakatwa table — which planet signifies which life domain
 # (used to label BNN nodes and explain Saturn-activation results)
 NADI_KARAKATWA: Dict[str, List[str]] = {
-    "SUN":      ["father", "authority", "ego", "soul"],
-    "MOON":     ["mother", "mind", "emotions", "home"],
-    "MARS":     ["siblings", "energy", "conflict", "property"],
-    "MERCURY":  ["intelligence", "communication", "trade"],
-    "JUPITER":  ["wisdom", "children", "husband_for_female", "dharma"],
-    "VENUS":    ["wife_for_male", "wealth", "luxury", "relationships"],
-    "SATURN":   ["profession", "karma", "longevity", "servants"],
-    "RAHU":     ["foreign", "obsession", "technology", "outcaste"],
-    "KETU":     ["spirituality", "liberation", "past_karma", "accidents"],
+    "SUN": ["father", "authority", "ego", "soul"],
+    "MOON": ["mother", "mind", "emotions", "home"],
+    "MARS": ["siblings", "energy", "conflict", "property"],
+    "MERCURY": ["intelligence", "communication", "trade"],
+    "JUPITER": ["wisdom", "children", "husband_for_female", "dharma"],
+    "VENUS": ["wife_for_male", "wealth", "luxury", "relationships"],
+    "SATURN": ["profession", "karma", "longevity", "servants"],
+    "RAHU": ["foreign", "obsession", "technology", "outcaste"],
+    "KETU": ["spirituality", "liberation", "past_karma", "accidents"],
 }
 
 # BNN graph edge-weight rules (from research: trine=1.0, adjacent=0.75, opposition=0.5)
-_BNN_TRINE_DIST    = {4, 8}      # 5th and 9th sign distances
-_BNN_OPPOSITION_DIST = {6}       # 7th sign distance (opposition)
-_BNN_ADJACENT_DIST = {1, 11}     # 2nd and 12th sign distances
+_BNN_TRINE_DIST = {4, 8}  # 5th and 9th sign distances
+_BNN_OPPOSITION_DIST = {6}  # 7th sign distance (opposition)
+_BNN_ADJACENT_DIST = {1, 11}  # 2nd and 12th sign distances
 
 # Planets included in BNN graph
 _BNN_PLANETS = ["SUN", "MOON", "MARS", "MERCURY", "JUPITER", "VENUS", "SATURN", "RAHU", "KETU"]
 
 
 # ─── 1. BCP (Biometric Chronological Progression) ────────────────────────────
+
 
 def compute_bcp_active_house(age_years: int) -> int:
     """
@@ -69,8 +80,7 @@ def compute_bcp_active_house(age_years: int) -> int:
     return ((age_years - 1) % 12) + 1
 
 
-def compute_bcp_active_planets(active_house: int,
-                                planet_houses: Dict[str, int]) -> List[str]:
+def compute_bcp_active_planets(active_house: int, planet_houses: Dict[str, int]) -> List[str]:
     """
     Return the list of planets residing in the BCP-active natal house.
 
@@ -85,6 +95,7 @@ def compute_bcp_active_planets(active_house: int,
 
 
 # ─── 2. Nadi Saturn Activation ───────────────────────────────────────────────
+
 
 def check_nadi_saturn_activation(
     saturn_lon: float,
@@ -117,24 +128,27 @@ def check_nadi_saturn_activation(
     """
     activated: List[Dict[str, Any]] = []
     for planet, natal_lon in natal_planet_lons.items():
-        if planet == "SATURN":   # Saturn doesn't activate itself this way
+        if planet == "SATURN":  # Saturn doesn't activate itself this way
             continue
         raw_sep = abs(saturn_lon - natal_lon) % 360.0
         sep = raw_sep if raw_sep <= 180.0 else 360.0 - raw_sep
         if sep <= orb:
-            activated.append({
-                "planet":      planet,
-                "natal_lon":   round(natal_lon, 4),
-                "saturn_lon":  round(saturn_lon, 4),
-                "separation":  round(sep, 4),
-                "karakatwa":   NADI_KARAKATWA.get(planet, []),
-            })
+            activated.append(
+                {
+                    "planet": planet,
+                    "natal_lon": round(natal_lon, 4),
+                    "saturn_lon": round(saturn_lon, 4),
+                    "separation": round(sep, 4),
+                    "karakatwa": NADI_KARAKATWA.get(planet, []),
+                }
+            )
     # Sort by proximity (closest first)
     activated.sort(key=lambda x: x["separation"])
     return activated
 
 
 # ─── 3. Patel Marriage Date Formulas ─────────────────────────────────────────
+
 
 def _days_to_date(birth_date: date, days: float) -> Optional[date]:
     """Convert a day-offset from birth_date to a calendar date, or None if invalid."""
@@ -181,13 +195,15 @@ def compute_patel_marriage_dates(
         for formula_label, multiplier in [("A", 324.0), ("B", 216.0)]:
             days = (lon * multiplier) + (n * 10800.0)
             cand_date = _days_to_date(birth_date, days)
-            results.append({
-                "formula":         formula_label,
-                "cycle":           n,
-                "days_from_birth": round(days, 2),
-                "candidate_date":  cand_date,
-                "candidate_year":  cand_date.year if cand_date else None,
-            })
+            results.append(
+                {
+                    "formula": formula_label,
+                    "cycle": n,
+                    "days_from_birth": round(days, 2),
+                    "candidate_date": cand_date,
+                    "candidate_year": cand_date.year if cand_date else None,
+                }
+            )
 
     # Sort by candidate date ascending
     results.sort(key=lambda x: x["days_from_birth"])
@@ -195,6 +211,7 @@ def compute_patel_marriage_dates(
 
 
 # ─── 4. BNN (Biometric Nodal Network) Graph ──────────────────────────────────
+
 
 def _bnn_edge_weight(dist: int) -> float:
     """
@@ -210,19 +227,19 @@ def _bnn_edge_weight(dist: int) -> float:
     d = dist % 12
     d = min(d, 12 - d)  # 0–6 range
     if d == 0:
-        return 1.0          # conjunction
-    if d in (4,):           # trine (120°, also 240° = same weight)
+        return 1.0  # conjunction
+    if d in (4,):  # trine (120°, also 240° = same weight)
         return 1.0
-    if d == 6:              # opposition
+    if d == 6:  # opposition
         return 0.5
-    if d in (1,):           # adjacent (30°/330°)
+    if d in (1,):  # adjacent (30°/330°)
         return 0.75
-    return 0.0              # no significant Nadi relationship
+    return 0.0  # no significant Nadi relationship
 
 
 def compute_bnn_graph(
     planet_signs: Dict[str, int],
-    retrogrades:  Dict[str, bool],
+    retrogrades: Dict[str, bool],
 ) -> List[Dict[str, Any]]:
     """
     Build the BNN (Biometric Nodal Network) weighted edge list.
@@ -270,16 +287,18 @@ def compute_bnn_graph(
                     dist = (s2 - s1) % 12
                     w = _bnn_edge_weight(dist)
                     if w > 0.0:
-                        edges.append({
-                            "planet1":               p1,
-                            "planet2":               p2,
-                            "weight":                w,
-                            "p1_sign":               s1,
-                            "p2_sign":               s2,
-                            "p1_retrograde_shadow":  (idx1 == 1),
-                            "p2_retrograde_shadow":  (idx2 == 1),
-                            "distance":              dist,
-                        })
+                        edges.append(
+                            {
+                                "planet1": p1,
+                                "planet2": p2,
+                                "weight": w,
+                                "p1_sign": s1,
+                                "p2_sign": s2,
+                                "p1_retrograde_shadow": (idx1 == 1),
+                                "p2_retrograde_shadow": (idx2 == 1),
+                                "distance": dist,
+                            }
+                        )
                         break  # take the highest-weight edge for this pair
                 else:
                     continue
@@ -289,6 +308,7 @@ def compute_bnn_graph(
 
 
 # ─── 5. BNN Connectivity Scores ──────────────────────────────────────────────
+
 
 def compute_bnn_connectivity_scores(
     bnn_graph: List[Dict[str, Any]],
@@ -321,6 +341,7 @@ def compute_bnn_connectivity_scores(
 
 # ─── 6. Spouse Career Sign ───────────────────────────────────────────────────
 
+
 def compute_spouse_career_sign(venus_sign_idx: int) -> int:
     """
     Compute the spouse's probable career (professional) sign using the
@@ -341,17 +362,18 @@ def compute_spouse_career_sign(venus_sign_idx: int) -> int:
 
 # ─── Convenience: compute all Nadi signals from static chart data ─────────────
 
+
 def compute_all_nadi_signals(
-    planet_signs:      Dict[str, int],
-    planet_houses:     Dict[str, int],
-    planet_lons:       Dict[str, float],
-    retrogrades:       Dict[str, bool],
-    navamsha_asc_lon:  float,
-    birth_date:        date,
-    age_years:         int,
+    planet_signs: Dict[str, int],
+    planet_houses: Dict[str, int],
+    planet_lons: Dict[str, float],
+    retrogrades: Dict[str, bool],
+    navamsha_asc_lon: float,
+    birth_date: date,
+    age_years: int,
     transit_saturn_lon: Optional[float] = None,
-    patel_cycles:      int = 2,
-    saturn_orb:        float = 3.0,
+    patel_cycles: int = 2,
+    saturn_orb: float = 3.0,
 ) -> Dict[str, Any]:
     """
     Convenience wrapper — compute all Nadi signals and return as one dict.
@@ -377,10 +399,10 @@ def compute_all_nadi_signals(
     # 1. BCP
     try:
         bcp_house = compute_bcp_active_house(age_years)
-        out["bcp_active_house"]   = bcp_house
+        out["bcp_active_house"] = bcp_house
         out["bcp_active_planets"] = compute_bcp_active_planets(bcp_house, planet_houses)
     except Exception as e:
-        out["bcp_active_house"]   = 1
+        out["bcp_active_house"] = 1
         out["bcp_active_planets"] = []
         out["errors"].append(f"BCP: {e}")
 
@@ -425,10 +447,10 @@ def compute_all_nadi_signals(
     try:
         venus_sign = planet_signs.get("VENUS", 0)
         scs = compute_spouse_career_sign(venus_sign)
-        out["spouse_career_sign"]      = scs
+        out["spouse_career_sign"] = scs
         out["spouse_career_sign_name"] = SIGN_NAMES[scs]
     except Exception as e:
-        out["spouse_career_sign"]      = 0
+        out["spouse_career_sign"] = 0
         out["spouse_career_sign_name"] = "Aries"
         out["errors"].append(f"SpouseCareer: {e}")
 

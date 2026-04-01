@@ -1,5 +1,4 @@
-from vedic_engine.bridges.vedastro_bridge import get_horoscope_predictions, get_dasa_for_now
-
+from vedic_engine.bridges.vedastro_bridge import get_dasa_for_now, get_horoscope_predictions
 
 # Nehru
 result = get_horoscope_predictions(25.4358, 81.8463, "Allahabad", "23:26 14/11/1889", "+05:30")

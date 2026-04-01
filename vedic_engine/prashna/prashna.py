@@ -21,42 +21,58 @@ Prashna uses its OWN chart (the moment of the query), not the natal chart.
 
 References: Prashna Astrology Computational Framework.md, Prashna Marga
 """
+
 from __future__ import annotations
 
 import math
 from typing import Any, Dict, List, Optional, Tuple
 
-
 # ─── Constants ────────────────────────────────────────────────────────────────
 
 SIGN_NAMES: List[str] = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 # Mute (mook) signs — water signs add delay/secrecy to timing
 _MUTE_SIGNS = {3, 7, 11}  # Cancer, Scorpio, Pisces (0-indexed)
 
 # Cardinal/Mutable/Fixed signs for timing matrix
-_CARDINAL_SIGNS = {0, 3, 6, 9}   # Aries, Cancer, Libra, Capricorn
-_MUTABLE_SIGNS  = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
-_FIXED_SIGNS    = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
+_CARDINAL_SIGNS = {0, 3, 6, 9}  # Aries, Cancer, Libra, Capricorn
+_MUTABLE_SIGNS = {2, 5, 8, 11}  # Gemini, Virgo, Sagittarius, Pisces
+_FIXED_SIGNS = {1, 4, 7, 10}  # Taurus, Leo, Scorpio, Aquarius
 
 # Angular houses (Kendras): 1, 4, 7, 10
-_ANGULAR_HOUSES   = {1, 4, 7, 10}
+_ANGULAR_HOUSES = {1, 4, 7, 10}
 # Succedent houses: 2, 5, 8, 11
 _SUCCEDENT_HOUSES = {2, 5, 8, 11}
 # Cadent houses: 3, 6, 9, 12
-_CADENT_HOUSES    = {3, 6, 9, 12}
+_CADENT_HOUSES = {3, 6, 9, 12}
 
 # Male (odd) signs for gender prediction
-_MALE_SIGNS = {0, 2, 4, 6, 8, 10}   # Aries, Gemini, Leo, Libra, Sagittarius, Aquarius
+_MALE_SIGNS = {0, 2, 4, 6, 8, 10}  # Aries, Gemini, Leo, Libra, Sagittarius, Aquarius
 
 # Tajika Deeptamsha (orbs of influence) — used for Ithasala/Ishrafa
 _DEEPTAMSHA: Dict[str, float] = {
-    "SUN": 15.0, "MOON": 12.0, "JUPITER": 9.0, "SATURN": 9.0,
-    "MARS": 8.0, "MERCURY": 7.0, "VENUS": 7.0,
-    "RAHU": 6.0, "KETU": 6.0,
+    "SUN": 15.0,
+    "MOON": 12.0,
+    "JUPITER": 9.0,
+    "SATURN": 9.0,
+    "MARS": 8.0,
+    "MERCURY": 7.0,
+    "VENUS": 7.0,
+    "RAHU": 6.0,
+    "KETU": 6.0,
 }
 
 # Classic planetary kinematic speed order (fastest → slowest)
@@ -64,15 +80,15 @@ _SPEED_ORDER = ["MOON", "MERCURY", "VENUS", "SUN", "MARS", "JUPITER", "SATURN", 
 
 # Anatomical house mapping for medical diagnostics
 _HOUSE_ANATOMY: Dict[int, str] = {
-    1:  "Head / Brain / Cranium",
-    2:  "Face / Eyes / Throat / Oral Cavity",
-    3:  "Shoulders / Arms / Nervous System",
-    4:  "Chest / Lungs / Heart",
-    5:  "Upper Stomach / Liver / Spleen",
-    6:  "Lower Stomach / Intestines / Kidneys",
-    7:  "Groin / Pelvic Region",
-    8:  "Reproductive Organs / Excretory System",
-    9:  "Thighs / Hips",
+    1: "Head / Brain / Cranium",
+    2: "Face / Eyes / Throat / Oral Cavity",
+    3: "Shoulders / Arms / Nervous System",
+    4: "Chest / Lungs / Heart",
+    5: "Upper Stomach / Liver / Spleen",
+    6: "Lower Stomach / Intestines / Kidneys",
+    7: "Groin / Pelvic Region",
+    8: "Reproductive Organs / Excretory System",
+    9: "Thighs / Hips",
     10: "Knees / Joints",
     11: "Calves / Ankles",
     12: "Feet / Lymphatic System",
@@ -80,28 +96,33 @@ _HOUSE_ANATOMY: Dict[int, str] = {
 
 # Tridosha mapping: planet → dosha
 _PLANET_DOSHA: Dict[str, str] = {
-    "SUN": "Pitta", "MARS": "Pitta",
-    "MOON": "Kapha", "VENUS": "Kapha",
-    "SATURN": "Vata", "MERCURY": "Vata",
+    "SUN": "Pitta",
+    "MARS": "Pitta",
+    "MOON": "Kapha",
+    "VENUS": "Kapha",
+    "SATURN": "Vata",
+    "MERCURY": "Vata",
     "JUPITER": "Kapha",
-    "RAHU": "Vata", "KETU": "Pitta",
+    "RAHU": "Vata",
+    "KETU": "Pitta",
 }
 
 # Planetary object associations for lost-object retrieval
 _PLANET_OBJECTS: Dict[str, str] = {
-    "SUN":     "gold items, government documents, leadership symbols",
-    "MOON":    "white items, liquids, silver, perishables, maternal items",
-    "MARS":    "sharp objects, metal items, sports equipment, weapons",
+    "SUN": "gold items, government documents, leadership symbols",
+    "MOON": "white items, liquids, silver, perishables, maternal items",
+    "MARS": "sharp objects, metal items, sports equipment, weapons",
     "MERCURY": "books, documents, communication devices, keys, small items",
     "JUPITER": "religious items, gold jewelry, educational material, valuables",
-    "VENUS":   "cosmetics, jewelry, luxury items, clothing, entertainment devices",
-    "SATURN":  "old/dusty items, dark-colored objects, tools, antiques",
-    "RAHU":    "foreign items, technology, unusual or hidden objects",
-    "KETU":    "spiritual items, sharp things, ancestral objects",
+    "VENUS": "cosmetics, jewelry, luxury items, clothing, entertainment devices",
+    "SATURN": "old/dusty items, dark-colored objects, tools, antiques",
+    "RAHU": "foreign items, technology, unusual or hidden objects",
+    "KETU": "spiritual items, sharp things, ancestral objects",
 }
 
 
 # ─── Tajika Orb Helpers ───────────────────────────────────────────────────────
+
 
 def _tajika_orb(p1: str, p2: str) -> float:
     """Compute the Tajika functional orb (semi-sum of Deeptamshas) for two planets."""
@@ -124,8 +145,10 @@ def _is_faster(p1: str, p2: str) -> bool:
 
 
 def _check_ithasala_ishrafa(
-    p_fast: str, p_slow: str,
-    lon_fast: float, lon_slow: float,
+    p_fast: str,
+    p_slow: str,
+    lon_fast: float,
+    lon_slow: float,
 ) -> str:
     """
     Return "ithasala" (applying), "ishrafa" (separating), or "none".
@@ -146,13 +169,14 @@ def _check_ithasala_ishrafa(
             # Applying: faster planet BEHIND slower (will catch up)
             diff = (lon_slow - lon_fast) % 360.0
             if diff <= 180.0:
-                return "ithasala"   # faster hasn't caught up yet
+                return "ithasala"  # faster hasn't caught up yet
             else:
-                return "ishrafa"    # faster already passed slower
+                return "ishrafa"  # faster already passed slower
     return "none"
 
 
 # ─── Sub-Module 1: YES/NO Oracle (Ithasala/Ishrafa) ─────────────────────────
+
 
 def evaluate_yes_no(
     lagna_lord: str,
@@ -197,52 +221,59 @@ def evaluate_yes_no(
         slow_p, slow_lon = ll, lagna_lord_lon
 
     yoga = _check_ithasala_ishrafa(fast_p, slow_p, fast_lon, slow_lon)
-    orb  = _tajika_orb(fast_p, slow_p)
+    orb = _tajika_orb(fast_p, slow_p)
 
     if yoga == "ithasala":
         sep = _aspect_distance(fast_lon, slow_lon)
-        verdict     = "YES"
-        explanation = (f"{fast_p} is applying to {slow_p} within {orb:.1f}° orb "
-                       f"(separation {sep:.2f}°). Ithasala = success coming.")
+        verdict = "YES"
+        explanation = (
+            f"{fast_p} is applying to {slow_p} within {orb:.1f}° orb "
+            f"(separation {sep:.2f}°). Ithasala = success coming."
+        )
     elif yoga == "ishrafa":
-        verdict     = "NO"
-        explanation = (f"{fast_p} has already passed {slow_p} (Ishrafa). "
-                       f"The opportunity has elapsed. Outcome is failure or past.")
+        verdict = "NO"
+        explanation = (
+            f"{fast_p} has already passed {slow_p} (Ishrafa). "
+            f"The opportunity has elapsed. Outcome is failure or past."
+        )
     else:
         # Check Nakta Yoga via Moon
-        verdict     = "UNCERTAIN"
+        verdict = "UNCERTAIN"
         explanation = f"No direct aspect between {ll} and {kl}. "
-        yoga        = "none"
+        yoga = "none"
 
         if moon_lon is not None:
             # Moon must form Ithasala with BOTH lagna_lord and karya_lord
-            ll_to_moon  = _check_ithasala_ishrafa(
-                "MOON", ll, moon_lon, lagna_lord_lon
-            ) if _is_faster("MOON", ll) else _check_ithasala_ishrafa(
-                ll, "MOON", lagna_lord_lon, moon_lon
+            ll_to_moon = (
+                _check_ithasala_ishrafa("MOON", ll, moon_lon, lagna_lord_lon)
+                if _is_faster("MOON", ll)
+                else _check_ithasala_ishrafa(ll, "MOON", lagna_lord_lon, moon_lon)
             )
-            kl_to_moon  = _check_ithasala_ishrafa(
-                "MOON", kl, moon_lon, karya_lord_lon
-            ) if _is_faster("MOON", kl) else _check_ithasala_ishrafa(
-                kl, "MOON", karya_lord_lon, moon_lon
+            kl_to_moon = (
+                _check_ithasala_ishrafa("MOON", kl, moon_lon, karya_lord_lon)
+                if _is_faster("MOON", kl)
+                else _check_ithasala_ishrafa(kl, "MOON", karya_lord_lon, moon_lon)
             )
             if "ithasala" in (ll_to_moon, kl_to_moon):
-                yoga        = "nakta"
-                verdict     = "CONDITIONAL_YES"
-                explanation += ("Moon is in Nakta Yoga, translating light between "
-                                f"{ll} and {kl}. Goal achieved via third-party intermediary.")
+                yoga = "nakta"
+                verdict = "CONDITIONAL_YES"
+                explanation += (
+                    "Moon is in Nakta Yoga, translating light between "
+                    f"{ll} and {kl}. Goal achieved via third-party intermediary."
+                )
 
     return {
-        "verdict":     verdict,
-        "yoga":        yoga,
+        "verdict": verdict,
+        "yoga": yoga,
         "explanation": explanation,
-        "orb_used":    orb,
+        "orb_used": orb,
         "fast_planet": fast_p,
         "slow_planet": slow_p,
     }
 
 
 # ─── Sub-Module 2: Lost Object Retrieval ────────────────────────────────────
+
 
 def evaluate_lost_object(
     second_lord: str,
@@ -306,7 +337,7 @@ def evaluate_lost_object(
         notes.append("Moon non-angular: weaker recovery signal.")
 
     # Direction from element of 2nd lord's sign
-    element_idx = second_lord_sign % 4   # 0=Fire, 1=Earth, 2=Air, 3=Water
+    element_idx = second_lord_sign % 4  # 0=Fire, 1=Earth, 2=Air, 3=Water
     direction_map = {0: "East", 1: "South", 2: "West", 3: "North"}
     environment_map = {
         0: "warm places near heat sources, kitchens, sunny areas",
@@ -314,7 +345,7 @@ def evaluate_lost_object(
         2: "elevated spots, shelves, attic, near windows or ventilation",
         3: "near water, bathroom, kitchen, damp or humid areas",
     }
-    direction   = direction_map.get(element_idx, "Unknown")
+    direction = direction_map.get(element_idx, "Unknown")
     environment = environment_map.get(element_idx, "Unknown location")
 
     # Object clues from significator planet
@@ -325,20 +356,23 @@ def evaluate_lost_object(
     # Retrograde note
     retro_note = ""
     if significator_retro:
-        retro_note = ("Significator is retrograde: look in places already searched; "
-                      "object may return unexpectedly.")
+        retro_note = (
+            "Significator is retrograde: look in places already searched; "
+            "object may return unexpectedly."
+        )
 
     return {
-        "recoverable":     recoverable,
-        "recovery_notes":  notes,
-        "direction":       direction,
-        "environment":     environment,
-        "object_clues":    object_clues,
+        "recoverable": recoverable,
+        "recovery_notes": notes,
+        "direction": direction,
+        "environment": environment,
+        "object_clues": object_clues,
         "retrograde_note": retro_note,
     }
 
 
 # ─── Sub-Module 3: Medical Diagnostic ────────────────────────────────────────
+
 
 def evaluate_medical_prashna(
     planet_houses: Dict[str, int],
@@ -396,10 +430,12 @@ def evaluate_medical_prashna(
 
     # Find the most afflicted house
     primary_house = max(affliction, key=lambda k: affliction[k])
-    anatomy       = _HOUSE_ANATOMY.get(primary_house, "General body")
+    anatomy = _HOUSE_ANATOMY.get(primary_house, "General body")
 
     # Tridosha from most-afflicting planet
-    afflicting_planets = [p for p in malefic_planets if planet_houses.get(p.upper()) == primary_house]
+    afflicting_planets = [
+        p for p in malefic_planets if planet_houses.get(p.upper()) == primary_house
+    ]
     dosha_votes: Dict[str, int] = {}
     for p in afflicting_planets:
         d = _PLANET_DOSHA.get(p.upper(), "Vata")
@@ -415,20 +451,22 @@ def evaluate_medical_prashna(
         vitality = "Weak"
 
     # Critical risk: 8th lord in 1st (or angular), or 1st lord in 8th
-    critical = (eighth_lord_house == first_lord_house or
-                (eighth_lord_house in _ANGULAR_HOUSES and first_lord_house in {6, 8, 12}))
+    critical = eighth_lord_house == first_lord_house or (
+        eighth_lord_house in _ANGULAR_HOUSES and first_lord_house in {6, 8, 12}
+    )
 
     return {
         "primary_afflicted_house": primary_house,
-        "anatomical_zone":         anatomy,
-        "tridosha_imbalance":      tridosha,
-        "vitality_assessment":     vitality,
-        "critical_risk":           critical,
+        "anatomical_zone": anatomy,
+        "tridosha_imbalance": tridosha,
+        "vitality_assessment": vitality,
+        "critical_risk": critical,
         "house_affliction_scores": dict(affliction),
     }
 
 
 # ─── Sub-Module 4: Legal / Litigation ────────────────────────────────────────
+
 
 def evaluate_legal_prashna(
     first_lord: str,
@@ -471,45 +509,52 @@ def evaluate_legal_prashna(
     """
     warnings: List[str] = []
     querent_stronger = first_lord_strength > seventh_lord_strength
-    querent_angular  = first_lord_house in _ANGULAR_HOUSES
+    querent_angular = first_lord_house in _ANGULAR_HOUSES
 
     # Base verdict
     if querent_stronger and querent_angular:
-        verdict    = "QUERENT_WINS"
+        verdict = "QUERENT_WINS"
         confidence = min(0.90, 0.6 + (first_lord_strength - seventh_lord_strength) * 0.1)
     elif not querent_stronger:
-        verdict    = "OPPONENT_WINS"
+        verdict = "OPPONENT_WINS"
         confidence = min(0.90, 0.5 + (seventh_lord_strength - first_lord_strength) * 0.1)
     else:
-        verdict    = "PROLONGED"
+        verdict = "PROLONGED"
         confidence = 0.45
 
     # Overrides / modifiers
     if first_sixth_exchange:
-        verdict    = "ENTANGLED"
+        verdict = "ENTANGLED"
         confidence = 0.3
-        warnings.append("Parivartana between 1st and 6th lords: courts trap, legal entanglement likely.")
+        warnings.append(
+            "Parivartana between 1st and 6th lords: courts trap, legal entanglement likely."
+        )
 
     if sixth_lord_house in _ANGULAR_HOUSES and sixth_lord_aspected_by_malefic:
-        warnings.append("6th lord in kendra aspected by malefic: severe prolonged trouble from enemies.")
+        warnings.append(
+            "6th lord in kendra aspected by malefic: severe prolonged trouble from enemies."
+        )
         if verdict == "QUERENT_WINS":
             confidence -= 0.15
             verdict = "PROLONGED"
 
-    explanation = (f"{first_lord} (querent, strength {first_lord_strength:.2f}, "
-                   f"house {first_lord_house}) vs {seventh_lord} "
-                   f"(opponent, strength {seventh_lord_strength:.2f}, "
-                   f"house {seventh_lord_house}). Verdict: {verdict}.")
+    explanation = (
+        f"{first_lord} (querent, strength {first_lord_strength:.2f}, "
+        f"house {first_lord_house}) vs {seventh_lord} "
+        f"(opponent, strength {seventh_lord_strength:.2f}, "
+        f"house {seventh_lord_house}). Verdict: {verdict}."
+    )
 
     return {
-        "verdict":     verdict,
-        "confidence":  round(max(0.0, min(1.0, confidence)), 3),
+        "verdict": verdict,
+        "confidence": round(max(0.0, min(1.0, confidence)), 3),
         "explanation": explanation,
-        "warnings":    warnings,
+        "warnings": warnings,
     }
 
 
 # ─── Sub-Module 5: Travel / Return Safety ────────────────────────────────────
+
 
 def evaluate_travel_prashna(
     lagna_lord_house: int,
@@ -546,16 +591,16 @@ def evaluate_travel_prashna(
     """
     if seventh_house_has_malefic:
         return {
-            "verdict":      "NO_RETURN",
-            "timing_hint":  "Indefinite delay or non-return.",
-            "explanation":  "Malefic in 7th house: traveler is stuck or the journey ends adversely.",
+            "verdict": "NO_RETURN",
+            "timing_hint": "Indefinite delay or non-return.",
+            "explanation": "Malefic in 7th house: traveler is stuck or the journey ends adversely.",
         }
 
     if lagna_sign_modality == "fixed" and seventh_house_has_malefic:
         return {
-            "verdict":      "NO_RETURN",
-            "timing_hint":  "Anchored away from home base.",
-            "explanation":  "Fixed sign lagna under malefic pressure: traveler cannot leave far location.",
+            "verdict": "NO_RETURN",
+            "timing_hint": "Anchored away from home base.",
+            "explanation": "Fixed sign lagna under malefic pressure: traveler cannot leave far location.",
         }
 
     # Favourable indicators
@@ -580,13 +625,14 @@ def evaluate_travel_prashna(
         verdict = "DELAYED"
 
     return {
-        "verdict":      verdict,
-        "timing_hint":  timing,
-        "explanation":  f"Travel score: {score}/5. {'Favorable indicators present.' if score >= 3 else 'Mixed signals.'}",
+        "verdict": verdict,
+        "timing_hint": timing,
+        "explanation": f"Travel score: {score}/5. {'Favorable indicators present.' if score >= 3 else 'Mixed signals.'}",
     }
 
 
 # ─── Sub-Module 6: Pregnancy Prashna ─────────────────────────────────────────
+
 
 def evaluate_pregnancy_prashna(
     fifth_lord: str,
@@ -645,7 +691,7 @@ def evaluate_pregnancy_prashna(
     if fifth_lord_house:
         # sign of the house the 5th lord is in
         pass  # not enough info; use available
-    male_votes   = sum(1 for s in votes if s in _MALE_SIGNS)
+    male_votes = sum(1 for s in votes if s in _MALE_SIGNS)
     female_votes = len(votes) - male_votes
     if male_votes > female_votes:
         gender = "MALE"
@@ -657,17 +703,20 @@ def evaluate_pregnancy_prashna(
     # Complication risk
     complication = fifth_house_has_malefic or fifth_lord_retro
     if complication:
-        explanation_parts.append("Malefic in 5th or retrograde 5th lord: complication risk present.")
+        explanation_parts.append(
+            "Malefic in 5th or retrograde 5th lord: complication risk present."
+        )
 
     return {
         "pregnancy_confirmed": confirmed,
-        "gender_prediction":   gender,
-        "complication_risk":   complication,
-        "explanation":         " ".join(explanation_parts),
+        "gender_prediction": gender,
+        "complication_risk": complication,
+        "explanation": " ".join(explanation_parts),
     }
 
 
 # ─── Sub-Module 7: Timing Matrix ─────────────────────────────────────────────
+
 
 def compute_prashna_timing(
     degrees_to_perfection: float,
@@ -727,15 +776,15 @@ def compute_prashna_timing(
 
     # Determine unit
     if modality == "cardinal" and house_type == "angular":
-        unit  = "days"
+        unit = "days"
     elif modality == "mutable" and house_type in ("succedent", "angular"):
-        unit  = "weeks"
+        unit = "weeks"
     elif modality == "fixed" and house_type == "cadent":
-        unit  = "years"
+        unit = "years"
     elif house_type == "cadent":
-        unit  = "months"
+        unit = "months"
     else:
-        unit  = "months"   # default intermediate
+        unit = "months"  # default intermediate
 
     # Convert weeks/years to base quantity
     qty = round(degrees_to_perfection, 2)
@@ -753,16 +802,17 @@ def compute_prashna_timing(
     label = f"Approximately {qty} {unit}"
 
     return {
-        "quantity":   qty,
-        "unit":       unit,
-        "label":      label,
-        "modality":   modality,
+        "quantity": qty,
+        "unit": unit,
+        "label": label,
+        "modality": modality,
         "house_type": house_type,
-        "notes":      notes,
+        "notes": notes,
     }
 
 
 # ─── Number-Based Prashna (1-108 Kalidas System) ─────────────────────────────
+
 
 def compute_number_prashna(number: int) -> Dict[str, Any]:
     """
@@ -787,17 +837,17 @@ def compute_number_prashna(number: int) -> Dict[str, Any]:
     """
     n = max(1, min(108, number))
     idx = n - 1
-    sign_idx   = idx // 9
-    navamsa    = idx %  9
+    sign_idx = idx // 9
+    navamsa = idx % 9
     # Each navamsa = 30° / 9 = 3.333...° within the sign
-    deg_start  = navamsa * (30.0 / 9.0)
-    asc_lon    = sign_idx * 30.0 + deg_start + (30.0 / 9.0) / 2.0  # midpoint of navamsa
+    deg_start = navamsa * (30.0 / 9.0)
+    asc_lon = sign_idx * 30.0 + deg_start + (30.0 / 9.0) / 2.0  # midpoint of navamsa
 
     return {
-        "input_number":        n,
-        "rising_sign":         sign_idx,
-        "rising_sign_name":    SIGN_NAMES[sign_idx],
-        "navamsa_number":      navamsa + 1,
+        "input_number": n,
+        "rising_sign": sign_idx,
+        "rising_sign_name": SIGN_NAMES[sign_idx],
+        "navamsa_number": navamsa + 1,
         "navamsa_degree_start": round(deg_start, 4),
-        "lagna_longitude":     round(asc_lon % 360.0, 4),
+        "lagna_longitude": round(asc_lon % 360.0, 4),
     }

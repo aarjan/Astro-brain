@@ -9,12 +9,14 @@ KEY WARNING from research doc:
   Navamsa (D9): Earth signs START from Capricorn, Water signs from Cancer.
   NOT the other way round (common implementation bug).
 """
-from __future__ import annotations
-from vedic_engine.core.coordinates import normalize, sign_of, degree_in_sign
-from vedic_engine.config import Sign, SIGN_ELEMENTS, Element
 
+from __future__ import annotations
+
+from vedic_engine.config import SIGN_ELEMENTS, Element, Sign
+from vedic_engine.core.coordinates import degree_in_sign, normalize, sign_of
 
 # ─── Internal helpers ──────────────────────────────────────────────
+
 
 def _navamsa_start(sign_idx: int) -> int:
     """
@@ -26,11 +28,12 @@ def _navamsa_start(sign_idx: int) -> int:
     """
     el = SIGN_ELEMENTS[Sign(sign_idx)]
     return {
-        Element.FIRE: 0,   # Aries
+        Element.FIRE: 0,  # Aries
         Element.EARTH: 9,  # Capricorn
-        Element.AIR: 6,    # Libra
+        Element.AIR: 6,  # Libra
         Element.WATER: 3,  # Cancer
     }[el]
+
 
 def _generic_division(lon: float, n: int, start_rule: str = "same") -> int:
     """
@@ -44,7 +47,7 @@ def _generic_division(lon: float, n: int, start_rule: str = "same") -> int:
     s = sign_of(lon)
     d = degree_in_sign(lon)
     span = 30.0 / n
-    segment = int(d / span)   # 0-indexed which division we're in
+    segment = int(d / span)  # 0-indexed which division we're in
 
     if start_rule == "same":
         return (s + segment) % 12
@@ -59,6 +62,7 @@ def _generic_division(lon: float, n: int, start_rule: str = "same") -> int:
 
 
 # ─── Individual Varga Functions ────────────────────────────────────
+
 
 def D1(lon: float) -> int:
     """Rashi (natal) chart. Trivially the sign itself."""
@@ -75,16 +79,16 @@ def D2(lon: float) -> int:
     d = degree_in_sign(lon)
     hora = 0 if d < 15 else 1
     if s % 2 == 0:  # Odd signs (Aries=0 is odd-numbered=1st)
-        return [4, 3][hora]   # Leo, Cancer
-    else:           # Even signs
-        return [3, 4][hora]   # Cancer, Leo
+        return [4, 3][hora]  # Leo, Cancer
+    else:  # Even signs
+        return [3, 4][hora]  # Cancer, Leo
 
 
 def D3(lon: float) -> int:
     """Drekkana – 3 divisions of 10° each. Same element starts."""
     s = sign_of(lon)
     d = degree_in_sign(lon)
-    dec = int(d / 10)         # 0,1,2
+    dec = int(d / 10)  # 0,1,2
     starts = [s, (s + 4) % 12, (s + 8) % 12]  # 1st, 5th, 9th
     return starts[dec]
 
@@ -94,7 +98,7 @@ def D4(lon: float) -> int:
     s = sign_of(lon)
     d = degree_in_sign(lon)
     seg = int(d / 7.5)
-    if s % 4 == 0:   # Movable signs
+    if s % 4 == 0:  # Movable signs
         return (s + seg) % 12
     elif s % 4 == 1:  # Fixed signs
         return (s + 3 + seg) % 12
@@ -110,9 +114,9 @@ def D7(lon: float) -> int:
     d = degree_in_sign(lon)
     span = 30.0 / 7
     seg = int(d / span)
-    if s % 2 == 0:   # Odd sign
+    if s % 2 == 0:  # Odd sign
         return (s + seg) % 12
-    else:            # Even sign: start from 7th
+    else:  # Even sign: start from 7th
         return (s + 6 + seg) % 12
 
 
@@ -134,9 +138,9 @@ def D10(lon: float) -> int:
     s = sign_of(lon)
     d = degree_in_sign(lon)
     seg = int(d / 3)
-    if s % 2 == 0:   # Odd
+    if s % 2 == 0:  # Odd
         return (s + seg) % 12
-    else:            # Even: 9th
+    else:  # Even: 9th
         return (s + 8 + seg) % 12
 
 
@@ -154,6 +158,7 @@ def D16(lon: float) -> int:
     seg = int(d / span)
     qual_start = {0: 0, 1: 4, 2: 8}  # movable=0,fixed=1,dual=2
     from vedic_engine.config import SIGN_QUALITIES, SignQuality
+
     q = SIGN_QUALITIES[Sign(s)]
     q_idx = {SignQuality.MOVABLE: 0, SignQuality.FIXED: 1, SignQuality.DUAL: 2}[q]
     return (qual_start[q_idx] + seg) % 12
@@ -163,6 +168,7 @@ def D20(lon: float) -> int:
     """Vimsamsha – 20 divisions of 1°30'.
     Movable → Aries, Fixed → Sagittarius, Dual → Leo."""
     from vedic_engine.config import SIGN_QUALITIES, SignQuality
+
     s = sign_of(lon)
     d = degree_in_sign(lon)
     span = 30.0 / 20
@@ -209,23 +215,23 @@ def D30(lon: float) -> int:
     # Sequence per BPHS standard (matches varga_interpretations.py)
     if s % 2 == 0:  # Odd signs (Aries, Gemini, Leo …)
         pieces = [
-            (0, 5),   # Mars 0-5°   → Aries
-            (9, 5),   # Saturn 5-10° → Capricorn
-            (8, 8),   # Jupiter 10-18° → Sagittarius
-            (2, 7),   # Mercury 18-25° → Gemini
-            (6, 5),   # Venus 25-30° → Libra
+            (0, 5),  # Mars 0-5°   → Aries
+            (9, 5),  # Saturn 5-10° → Capricorn
+            (8, 8),  # Jupiter 10-18° → Sagittarius
+            (2, 7),  # Mercury 18-25° → Gemini
+            (6, 5),  # Venus 25-30° → Libra
         ]
-    else:           # Even signs (Taurus, Cancer, Virgo …)
+    else:  # Even signs (Taurus, Cancer, Virgo …)
         pieces = [
-            (6, 5),   # Venus 0-5°   → Libra
-            (2, 7),   # Mercury 5-12° → Gemini
-            (8, 8),   # Jupiter 12-20° → Sagittarius
-            (9, 5),   # Saturn 20-25° → Capricorn
-            (0, 5),   # Mars 25-30°  → Aries
+            (6, 5),  # Venus 0-5°   → Libra
+            (2, 7),  # Mercury 5-12° → Gemini
+            (8, 8),  # Jupiter 12-20° → Sagittarius
+            (9, 5),  # Saturn 20-25° → Capricorn
+            (0, 5),  # Mars 25-30°  → Aries
         ]
 
     accumulated = 0
-    for (lord_sign, span) in pieces:
+    for lord_sign, span in pieces:
         accumulated += span
         if d < accumulated:
             return lord_sign % 12
@@ -235,6 +241,7 @@ def D30(lon: float) -> int:
 def D40(lon: float) -> int:
     """Khavedamsha (D40). Movable→Aries, Fixed→Cancer, Dual→Libra."""
     from vedic_engine.config import SIGN_QUALITIES, SignQuality
+
     s = sign_of(lon)
     d = degree_in_sign(lon)
     span = 30.0 / 40
@@ -247,6 +254,7 @@ def D40(lon: float) -> int:
 def D45(lon: float) -> int:
     """Akshavedamsha (D45). Movable→Aries, Fixed→Leo, Dual→Sagittarius."""
     from vedic_engine.config import SIGN_QUALITIES, SignQuality
+
     s = sign_of(lon)
     d = degree_in_sign(lon)
     span = 30.0 / 45
@@ -264,10 +272,24 @@ def D60(lon: float) -> int:
 # ─── Registry ─────────────────────────────────────────────────────
 
 VARGA_FUNCTIONS = {
-    1: D1, 2: D2, 3: D3, 4: D4, 7: D7, 9: D9,
-    10: D10, 12: D12, 16: D16, 20: D20, 24: D24,
-    27: D27, 30: D30, 40: D40, 45: D45, 60: D60,
+    1: D1,
+    2: D2,
+    3: D3,
+    4: D4,
+    7: D7,
+    9: D9,
+    10: D10,
+    12: D12,
+    16: D16,
+    20: D20,
+    24: D24,
+    27: D27,
+    30: D30,
+    40: D40,
+    45: D45,
+    60: D60,
 }
+
 
 def get_varga(lon: float, d: int) -> int:
     """Get divisional chart placement for any supported D-number."""

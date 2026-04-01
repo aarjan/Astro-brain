@@ -8,9 +8,10 @@ Core concepts implemented:
 
 Reference: Lal Kitab (Pandit Roop Chand Joshi, 1939-1952 editions).
 """
-from __future__ import annotations
-from typing import Dict, Any, List, Optional
 
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
 
 # ── Rin Definitions ────────────────────────────────────────────
 # Karmic debts detected by specific planetary placements.
@@ -78,21 +79,25 @@ def detect_sleeping_planets(planet_houses: Dict[str, int]) -> Dict[str, Any]:
         h = ((house - 1) % 12) + 1
         seventh_from = ((h - 1 + 6) % 12) + 1  # 7th house from planet's position
         if not house_occupants[seventh_from]:
-            sleeping.append({
-                "planet": planet,
-                "house": h,
-                "seventh_house": seventh_from,
-                "status": "SLEEPING",
-                "effect": f"{planet} is dormant — its significations are weakened; remedies needed to activate",
-            })
+            sleeping.append(
+                {
+                    "planet": planet,
+                    "house": h,
+                    "seventh_house": seventh_from,
+                    "status": "SLEEPING",
+                    "effect": f"{planet} is dormant — its significations are weakened; remedies needed to activate",
+                }
+            )
         else:
-            active.append({
-                "planet": planet,
-                "house": h,
-                "seventh_house": seventh_from,
-                "status": "ACTIVE",
-                "awakened_by": house_occupants[seventh_from],
-            })
+            active.append(
+                {
+                    "planet": planet,
+                    "house": h,
+                    "seventh_house": seventh_from,
+                    "status": "ACTIVE",
+                    "awakened_by": house_occupants[seventh_from],
+                }
+            )
 
     return {
         "sleeping_planets": sleeping,
@@ -143,35 +148,41 @@ def detect_karmic_debts(
         jupiter_afflicted = any(p in NATURAL_MALEFICS for p in aspectors)
 
     if ninth_afflicted or jupiter_afflicted:
-        detected_rins.append({
-            "rin": "PITRU_RIN",
-            **RIN_DEFINITIONS["PITRU_RIN"],
-            "triggered_by": {
-                "ninth_afflicted": ninth_afflicted,
-                "jupiter_afflicted": jupiter_afflicted,
-            },
-            "remedy": "Serve father/elders, donate to old age homes, water offerings to ancestors",
-        })
+        detected_rins.append(
+            {
+                "rin": "PITRU_RIN",
+                **RIN_DEFINITIONS["PITRU_RIN"],
+                "triggered_by": {
+                    "ninth_afflicted": ninth_afflicted,
+                    "jupiter_afflicted": jupiter_afflicted,
+                },
+                "remedy": "Serve father/elders, donate to old age homes, water offerings to ancestors",
+            }
+        )
 
     # 2. Swa Rin: Venus in 5th
     venus_house = planet_houses.get("VENUS", planet_houses.get("VE", None))
     if venus_house is not None and ((venus_house - 1) % 12) + 1 == 5:
-        detected_rins.append({
-            "rin": "SWA_RIN",
-            **RIN_DEFINITIONS["SWA_RIN"],
-            "triggered_by": {"venus_in_5th": True},
-            "remedy": "Charitable acts for women/children, donate sweets on Fridays",
-        })
+        detected_rins.append(
+            {
+                "rin": "SWA_RIN",
+                **RIN_DEFINITIONS["SWA_RIN"],
+                "triggered_by": {"venus_in_5th": True},
+                "remedy": "Charitable acts for women/children, donate sweets on Fridays",
+            }
+        )
 
     # 3. Matru Rin: Ketu in 4th
     ketu_house = planet_houses.get("KETU", planet_houses.get("KE", None))
     if ketu_house is not None and ((ketu_house - 1) % 12) + 1 == 4:
-        detected_rins.append({
-            "rin": "MATRU_RIN",
-            **RIN_DEFINITIONS["MATRU_RIN"],
-            "triggered_by": {"ketu_in_4th": True},
-            "remedy": "Serve mother, donate milk/white items on Mondays",
-        })
+        detected_rins.append(
+            {
+                "rin": "MATRU_RIN",
+                **RIN_DEFINITIONS["MATRU_RIN"],
+                "triggered_by": {"ketu_in_4th": True},
+                "remedy": "Serve mother, donate milk/white items on Mondays",
+            }
+        )
 
     # 4. Stree Rin: Sun/Rahu/Ketu in 2nd
     stree_triggers = {}
@@ -188,12 +199,14 @@ def detect_karmic_debts(
             stree_triggers[f"{canonical.lower()}_in_2nd"] = True
 
     if stree_triggers:
-        detected_rins.append({
-            "rin": "STREE_RIN",
-            **RIN_DEFINITIONS["STREE_RIN"],
-            "triggered_by": stree_triggers,
-            "remedy": "Respect wife/women, donate to women's charities, avoid harshness",
-        })
+        detected_rins.append(
+            {
+                "rin": "STREE_RIN",
+                **RIN_DEFINITIONS["STREE_RIN"],
+                "triggered_by": stree_triggers,
+                "remedy": "Respect wife/women, donate to women's charities, avoid harshness",
+            }
+        )
 
     return {
         "detected_rins": detected_rins,
@@ -272,8 +285,6 @@ def compute_all_lalkitab(
             "sleeping_count": sleeping["sleeping_count"],
             "rin_count": debts["rin_count"],
             "has_debt": debts["has_karmic_debt"],
-            "notable": (
-                sleeping["sleeping_count"] >= 3 or debts["rin_count"] >= 2
-            ),
+            "notable": (sleeping["sleeping_count"] >= 3 or debts["rin_count"] >= 2),
         },
     }

@@ -25,31 +25,33 @@ Research Brief (Jyotish Logic Architecture):
     Quadruped (Aries/Taurus/Leo/2nd half of Sagittarius/1st half of Capricorn): max in H10
     Insect/Keeta (Scorpio): max in H7
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional
 
-from vedic_engine.config import BHAVA_DIG_BALA, SIGN_LORDS, Sign, ASPECT_STRENGTHS, NATURAL_BENEFICS
-from vedic_engine.core.aspects import houses_aspected, _get_planet_enum, _is_benefic
+from vedic_engine.config import ASPECT_STRENGTHS, BHAVA_DIG_BALA, NATURAL_BENEFICS, SIGN_LORDS, Sign
+from vedic_engine.core.aspects import _get_planet_enum, _is_benefic, houses_aspected
 
 # ─── Minimum Shadbala thresholds (Virupas) from BPHS ─────────────────────
 # 1 Rupa = 60 Virupas
 MIN_SHADBALA_VIRUPAS: Dict[str, int] = {
-    "MERCURY": 420,   # 7.0 Rupas
-    "SUN":     390,   # 6.5 Rupas
-    "JUPITER": 390,   # 6.5 Rupas
-    "MOON":    360,   # 6.0 Rupas
-    "VENUS":   330,   # 5.5 Rupas
-    "MARS":    300,   # 5.0 Rupas
-    "SATURN":  300,   # 5.0 Rupas
+    "MERCURY": 420,  # 7.0 Rupas
+    "SUN": 390,  # 6.5 Rupas
+    "JUPITER": 390,  # 6.5 Rupas
+    "MOON": 360,  # 6.0 Rupas
+    "VENUS": 330,  # 5.5 Rupas
+    "MARS": 300,  # 5.0 Rupas
+    "SATURN": 300,  # 5.0 Rupas
 }
 
 # ─── Bhavabala strength tiers (Research Brief) ───────────────────────────
-_BHAVABALA_HIGH    = 8.0   # > 8.0 Rupas: forceful delivery
-_BHAVABALA_AVERAGE = 6.5   # 6.5–7.5 Rupas: standard
-_BHAVABALA_WEAK    = 6.0   # < 6.0 Rupas: structural weakness
+_BHAVABALA_HIGH = 8.0  # > 8.0 Rupas: forceful delivery
+_BHAVABALA_AVERAGE = 6.5  # 6.5–7.5 Rupas: standard
+_BHAVABALA_WEAK = 6.0  # < 6.0 Rupas: structural weakness
 
 # ─── Occupant modifiers (±1 Rupa based on planet in house) ──────────────
-_OCCUPANT_BONUS   = {"JUPITER", "MERCURY"}   # +1 Rupa
+_OCCUPANT_BONUS = {"JUPITER", "MERCURY"}  # +1 Rupa
 _OCCUPANT_PENALTY = {"SATURN", "MARS", "SUN"}  # -1 Rupa
 
 # ─── Sign-type → peak Digbala house (approximate) ────────────────────────
@@ -58,24 +60,24 @@ _OCCUPANT_PENALTY = {"SATURN", "MARS", "SUN"}  # -1 Rupa
 # Quadruped: Aries(0), Taurus(1), Leo(4), 2nd half Sagittarius, 1st half Capricorn → peak H10
 # Insect/Keeta: Scorpio(7) → peak H7
 _SIGN_TYPE: Dict[int, str] = {
-    0: "quadruped",   # Aries
-    1: "quadruped",   # Taurus
-    2: "human",       # Gemini
-    3: "aquatic",     # Cancer
-    4: "quadruped",   # Leo
-    5: "human",       # Virgo
-    6: "human",       # Libra
-    7: "keeta",       # Scorpio
-    8: "quadruped",   # Sagittarius (dual; simplified as quadruped)
-    9: "quadruped",   # Capricorn (dual; simplified)
-    10: "human",      # Aquarius
-    11: "aquatic",    # Pisces
+    0: "quadruped",  # Aries
+    1: "quadruped",  # Taurus
+    2: "human",  # Gemini
+    3: "aquatic",  # Cancer
+    4: "quadruped",  # Leo
+    5: "human",  # Virgo
+    6: "human",  # Libra
+    7: "keeta",  # Scorpio
+    8: "quadruped",  # Sagittarius (dual; simplified as quadruped)
+    9: "quadruped",  # Capricorn (dual; simplified)
+    10: "human",  # Aquarius
+    11: "aquatic",  # Pisces
 }
 _SIGN_TYPE_PEAK_HOUSE: Dict[str, int] = {
-    "human":     1,
-    "aquatic":   4,
+    "human": 1,
+    "aquatic": 4,
     "quadruped": 10,
-    "keeta":     7,
+    "keeta": 7,
 }
 
 
@@ -101,38 +103,46 @@ def classify_bhavabala(total_rupas: float) -> Dict:
         return {
             "tier": "HIGH",
             "confidence_modifier": +0.20,
-            "detail": (f"Bhavabala {total_rupas:.2f} Rupas → Exceptional. "
-                       "House forcefully delivers its domain; compensates weak Karaka."),
+            "detail": (
+                f"Bhavabala {total_rupas:.2f} Rupas → Exceptional. "
+                "House forcefully delivers its domain; compensates weak Karaka."
+            ),
         }
     elif total_rupas >= _BHAVABALA_AVERAGE:
         delta = (total_rupas - _BHAVABALA_AVERAGE) / (_BHAVABALA_HIGH - _BHAVABALA_AVERAGE)
         return {
             "tier": "AVERAGE",
-            "confidence_modifier": round(delta * 0.10, 3),   # 0 to +0.10 linearly
-            "detail": (f"Bhavabala {total_rupas:.2f} Rupas → Standard. "
-                       "Needs Dasha+transit support to fully manifest domain."),
+            "confidence_modifier": round(delta * 0.10, 3),  # 0 to +0.10 linearly
+            "detail": (
+                f"Bhavabala {total_rupas:.2f} Rupas → Standard. "
+                "Needs Dasha+transit support to fully manifest domain."
+            ),
         }
     elif total_rupas >= _BHAVABALA_WEAK:
         return {
             "tier": "BELOW_AVERAGE",
             "confidence_modifier": -0.10,
-            "detail": (f"Bhavabala {total_rupas:.2f} Rupas → Below threshold. "
-                       "Results require strong Dasha lord to compensate."),
+            "detail": (
+                f"Bhavabala {total_rupas:.2f} Rupas → Below threshold. "
+                "Results require strong Dasha lord to compensate."
+            ),
         }
     else:
         return {
             "tier": "WEAK",
             "confidence_modifier": -0.30,
-            "detail": (f"Bhavabala {total_rupas:.2f} Rupas → Structurally weak. "
-                       "Domain lacks sufficient delivery capacity. External circumstances "
-                       "obstruct manifestation regardless of planetary strength."),
+            "detail": (
+                f"Bhavabala {total_rupas:.2f} Rupas → Structurally weak. "
+                "Domain lacks sufficient delivery capacity. External circumstances "
+                "obstruct manifestation regardless of planetary strength."
+            ),
         }
 
 
 def bhava_drishti_bala(
-        house_num: int,
-        planet_houses: Dict[str, int],
-        moon_waxing: bool = True,
+    house_num: int,
+    planet_houses: Dict[str, int],
+    moon_waxing: bool = True,
 ) -> float:
     """
     Net aspect strength received by a house from all planets.
@@ -174,12 +184,12 @@ def _occupant_modifier(house_num: int, planet_houses: Dict[str, int]) -> float:
 
 
 def compute_bhavabala(
-        house_num: int,
-        house_lord: str,
-        shadbala_rupas: Dict[str, float],    # {planet_name: rupas}
-        planet_houses: Dict[str, int],
-        moon_waxing: bool = True,
-        lagna_sign: int = 0,
+    house_num: int,
+    house_lord: str,
+    shadbala_rupas: Dict[str, float],  # {planet_name: rupas}
+    planet_houses: Dict[str, int],
+    moon_waxing: bool = True,
+    lagna_sign: int = 0,
 ) -> Dict:
     """
     Compute Bhavabala for one house.
@@ -195,7 +205,7 @@ def compute_bhavabala(
     sign_type = _SIGN_TYPE.get(bhava_sign, "human")
     peak_house = _SIGN_TYPE_PEAK_HOUSE.get(sign_type, 1)
 
-    total = lord_rupas + (dig_bala / 60.0) + drishti + occupant_mod   # Convert dig_bala to Rupas
+    total = lord_rupas + (dig_bala / 60.0) + drishti + occupant_mod  # Convert dig_bala to Rupas
 
     tier_data = classify_bhavabala(total)
 
@@ -216,30 +226,32 @@ def compute_bhavabala(
 
 
 def compute_all_bhavabala(
-        lagna_sign: int,
-        shadbala_rupas: Dict[str, float],
-        planet_houses: Dict[str, int],
-        moon_waxing: bool = True,
+    lagna_sign: int,
+    shadbala_rupas: Dict[str, float],
+    planet_houses: Dict[str, int],
+    moon_waxing: bool = True,
 ) -> List[Dict]:
     """Compute Bhavabala for all 12 houses."""
     results = []
     for h in range(1, 13):
         lord_sign = (lagna_sign + h - 1) % 12
         lord = SIGN_LORDS[Sign(lord_sign)].name
-        results.append(compute_bhavabala(
-            house_num=h,
-            house_lord=lord,
-            shadbala_rupas=shadbala_rupas,
-            planet_houses=planet_houses,
-            moon_waxing=moon_waxing,
-            lagna_sign=lagna_sign,
-        ))
+        results.append(
+            compute_bhavabala(
+                house_num=h,
+                house_lord=lord,
+                shadbala_rupas=shadbala_rupas,
+                planet_houses=planet_houses,
+                moon_waxing=moon_waxing,
+                lagna_sign=lagna_sign,
+            )
+        )
     return results
 
 
 def get_bhavabala_modifier_for_domain(
-        bhavabala_list: List[Dict],
-        domain_houses: List[int],
+    bhavabala_list: List[Dict],
+    domain_houses: List[int],
 ) -> Dict:
     """
     Compute net Bhavabala confidence modifier for a set of domain houses.

@@ -42,7 +42,9 @@ Nakshatra → Dasha-lord mapping (0-indexed nakshatras 0–26):
 
 Fixed sequence: Sun → Moon → Mars → Mercury → Saturn → Jupiter → Rahu → Venus
 """
+
 from __future__ import annotations
+
 from datetime import datetime, timedelta
 from typing import List, Optional, Tuple
 
@@ -57,43 +59,56 @@ ASHTOTTARI_TOTAL: int = 108  # total cycle in years
 
 # Fixed sequence of 8 planets (Ketu excluded)
 ASHTOTTARI_SEQUENCE: List[str] = [
-    "SUN", "MOON", "MARS", "MERCURY", "SATURN", "JUPITER", "RAHU", "VENUS"
+    "SUN",
+    "MOON",
+    "MARS",
+    "MERCURY",
+    "SATURN",
+    "JUPITER",
+    "RAHU",
+    "VENUS",
 ]
 
 ASHTOTTARI_YEARS: dict = {
-    "SUN": 6, "MOON": 15, "MARS": 8, "MERCURY": 17,
-    "SATURN": 10, "JUPITER": 19, "RAHU": 12, "VENUS": 21,
+    "SUN": 6,
+    "MOON": 15,
+    "MARS": 8,
+    "MERCURY": 17,
+    "SATURN": 10,
+    "JUPITER": 19,
+    "RAHU": 12,
+    "VENUS": 21,
 }
 
 # Nakshatra index (0=Ashwini) → Ashtottari dasha lord name
 _NAK_TO_LORD: List[str] = [
-    "RAHU",     # 0 Ashwini
-    "RAHU",     # 1 Bharani
-    "VENUS",    # 2 Krittika
-    "VENUS",    # 3 Rohini
-    "VENUS",    # 4 Mrigashira
-    "SUN",      # 5 Ardra
-    "SUN",      # 6 Punarvasu
-    "SUN",      # 7 Pushya
-    "SUN",      # 8 Ashlesha
-    "MOON",     # 9 Magha
-    "MOON",     # 10 Purva Phalguni
-    "MOON",     # 11 Uttara Phalguni
-    "MARS",     # 12 Hasta
-    "MARS",     # 13 Chitra
-    "MARS",     # 14 Swati
-    "MARS",     # 15 Vishakha
+    "RAHU",  # 0 Ashwini
+    "RAHU",  # 1 Bharani
+    "VENUS",  # 2 Krittika
+    "VENUS",  # 3 Rohini
+    "VENUS",  # 4 Mrigashira
+    "SUN",  # 5 Ardra
+    "SUN",  # 6 Punarvasu
+    "SUN",  # 7 Pushya
+    "SUN",  # 8 Ashlesha
+    "MOON",  # 9 Magha
+    "MOON",  # 10 Purva Phalguni
+    "MOON",  # 11 Uttara Phalguni
+    "MARS",  # 12 Hasta
+    "MARS",  # 13 Chitra
+    "MARS",  # 14 Swati
+    "MARS",  # 15 Vishakha
     "MERCURY",  # 16 Anuradha
     "MERCURY",  # 17 Jyeshtha
     "MERCURY",  # 18 Moola
-    "SATURN",   # 19 Purvashadha
-    "SATURN",   # 20 Uttarashadha
-    "SATURN",   # 21 Shravana
+    "SATURN",  # 19 Purvashadha
+    "SATURN",  # 20 Uttarashadha
+    "SATURN",  # 21 Shravana
     "JUPITER",  # 22 Dhanishta
     "JUPITER",  # 23 Shatabhisha
     "JUPITER",  # 24 Purva Bhadra
-    "RAHU",     # 25 Uttara Bhadra
-    "RAHU",     # 26 Revati
+    "RAHU",  # 25 Uttara Bhadra
+    "RAHU",  # 26 Revati
 ]
 
 NAKSHATRA_SPAN: float = 360.0 / 27.0  # ≈ 13.333°
@@ -103,12 +118,13 @@ NAKSHATRA_SPAN: float = 360.0 / 27.0  # ≈ 13.333°
 # Eligibility check
 # ---------------------------------------------------------------------------
 
+
 def is_ashtottari_eligible(
-    lagna_sign: int,           # 0-11 (0=Aries)
-    lagna_lord_sign: int,      # sign where lagna lord is placed (Paka Lagna) (0-11)
-    rahu_sign: int,            # sign where Rahu is placed (0-11)
-    moon_longitude: float = -1.0,   # if provided, adds lunar phase check
-    sun_longitude: float = -1.0,    # if provided, adds lunar phase check
+    lagna_sign: int,  # 0-11 (0=Aries)
+    lagna_lord_sign: int,  # sign where lagna lord is placed (Paka Lagna) (0-11)
+    rahu_sign: int,  # sign where Rahu is placed (0-11)
+    moon_longitude: float = -1.0,  # if provided, adds lunar phase check
+    sun_longitude: float = -1.0,  # if provided, adds lunar phase check
     birth_is_daytime: bool = True,  # True if birth was during daytime
 ) -> dict:
     """
@@ -136,29 +152,26 @@ def is_ashtottari_eligible(
         }
 
     house_from_lord = ((rahu_sign - lagna_lord_sign) % 12) + 1  # 1-based
-    kendra_trikona  = {1, 4, 5, 7, 9, 10}
-    paka_lagna_ok   = house_from_lord in kendra_trikona
+    kendra_trikona = {1, 4, 5, 7, 9, 10}
+    paka_lagna_ok = house_from_lord in kendra_trikona
 
     # ── Lunar phase check (BPHS condition) ──────────────────────────────
     # Moon-Sun elongation 0-180 = Shukla Paksha (waxing); 180-360 = Krishna Paksha (waning)
-    lunar_phase_ok = True   # default: skip if longitude data not provided
+    lunar_phase_ok = True  # default: skip if longitude data not provided
     paksha = "unknown"
     if moon_longitude >= 0 and sun_longitude >= 0:
         elongation = (moon_longitude - sun_longitude) % 360.0
         is_krishna_paksha = elongation >= 180.0
         paksha = "Krishna (waning)" if is_krishna_paksha else "Shukla (waxing)"
         # BPHS: eligible if (daytime AND Krishna) OR (nighttime AND Shukla)
-        lunar_phase_ok = (
-            (birth_is_daytime and is_krishna_paksha) or
-            (not birth_is_daytime and not is_krishna_paksha)
+        lunar_phase_ok = (birth_is_daytime and is_krishna_paksha) or (
+            not birth_is_daytime and not is_krishna_paksha
         )
 
     eligible = paka_lagna_ok and lunar_phase_ok
     reason_parts = []
     if not paka_lagna_ok:
-        reason_parts.append(
-            f"Rahu in H{house_from_lord} from Paka Lagna — not a kendra/trikona"
-        )
+        reason_parts.append(f"Rahu in H{house_from_lord} from Paka Lagna — not a kendra/trikona")
     if not lunar_phase_ok:
         day_night = "daytime" if birth_is_daytime else "nighttime"
         reason_parts.append(f"Lunar phase mismatch: {paksha} birth, {day_night}")
@@ -180,6 +193,7 @@ def is_ashtottari_eligible(
 # ---------------------------------------------------------------------------
 # Birth dasha balance
 # ---------------------------------------------------------------------------
+
 
 def _birth_dasha_balance(moon_longitude: float) -> Tuple[str, float]:
     """Return (starting_lord_name, remaining_years_at_birth)."""
@@ -203,6 +217,7 @@ def _sequence_from(start_lord: str) -> List[str]:
 # ---------------------------------------------------------------------------
 # Sub-period computation
 # ---------------------------------------------------------------------------
+
 
 def _compute_sub_periods(
     maha_lord: str,
@@ -251,6 +266,7 @@ def _compute_sub_periods(
 # Main compute function
 # ---------------------------------------------------------------------------
 
+
 def compute_ashtottari_periods(
     moon_longitude: float,
     birth_date: datetime,
@@ -281,9 +297,7 @@ def compute_ashtottari_periods(
             "sub_periods": [],
         }
         if levels >= 2:
-            maha["sub_periods"] = _compute_sub_periods(
-                lord, duration, current_date, levels
-            )
+            maha["sub_periods"] = _compute_sub_periods(lord, duration, current_date, levels)
 
         periods.append(maha)
         total_days += int(duration * DAYS_PER_YEAR)
@@ -303,9 +317,7 @@ def compute_ashtottari_periods(
                 "sub_periods": [],
             }
             if levels >= 2:
-                maha["sub_periods"] = _compute_sub_periods(
-                    lord, duration, current_date, levels
-                )
+                maha["sub_periods"] = _compute_sub_periods(lord, duration, current_date, levels)
             periods.append(maha)
             total_days += int(duration * DAYS_PER_YEAR)
             current_date = end_date
@@ -363,7 +375,9 @@ def ashtottari_details_on_date(
     Returns {eligible, eligibility_detail, active, all_periods, dual_verified}
     """
     eligibility = is_ashtottari_eligible(
-        lagna_sign, lagna_lord_sign, rahu_sign,
+        lagna_sign,
+        lagna_lord_sign,
+        rahu_sign,
         moon_longitude=moon_longitude,
         sun_longitude=sun_longitude,
         birth_is_daytime=birth_is_daytime,
@@ -381,13 +395,15 @@ def ashtottari_details_on_date(
         on_date = datetime.now()
 
     periods = compute_ashtottari_periods(moon_longitude, birth_date, levels)
-    active  = get_active_ashtottari(periods, on_date)
+    active = get_active_ashtottari(periods, on_date)
     return {
         "eligible": True,
         "eligibility_detail": eligibility,
         "active": active,
         "all_periods": periods,
-        "dual_verified": False,   # set True in engine.py when Vimshottari agrees
-        "note": ("Research Brief: Run Ashtottari alongside Vimshottari. "
-                 "If both confirm same domain/event → near-absolute certainty."),
+        "dual_verified": False,  # set True in engine.py when Vimshottari agrees
+        "note": (
+            "Research Brief: Run Ashtottari alongside Vimshottari. "
+            "If both confirm same domain/event → near-absolute certainty."
+        ),
     }

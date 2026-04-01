@@ -13,51 +13,126 @@ Methodology:
 
 This gives the "best month" / "best window" output that users want.
 """
+
 from __future__ import annotations
-from datetime import datetime, timedelta
-from typing import List, Dict, Optional, Tuple
+
 import math
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional, Tuple
 
 # ─── Domain relevance weights (which planets matter per domain) ───────────────
 _DOMAIN_PLANETS: Dict[str, List[str]] = {
-    "career":       ["JUPITER", "SUN", "SATURN", "MARS"],
-    "finance":      ["JUPITER", "VENUS", "MOON", "MERCURY"],
-    "health":       ["SUN", "MARS", "SATURN", "MOON"],
-    "relationships":["VENUS", "MOON", "JUPITER", "MARS"],
-    "spiritual":    ["KETU", "JUPITER", "SATURN", "MOON"],
-    "education":    ["JUPITER", "MERCURY", "SUN", "VENUS"],
-    "travel":       ["JUPITER", "RAHU", "MARS", "SUN"],
-    "property":     ["MARS", "SATURN", "VENUS", "MOON"],
-    "marriage":     ["VENUS", "JUPITER", "MOON", "MARS"],
+    "career": ["JUPITER", "SUN", "SATURN", "MARS"],
+    "finance": ["JUPITER", "VENUS", "MOON", "MERCURY"],
+    "health": ["SUN", "MARS", "SATURN", "MOON"],
+    "relationships": ["VENUS", "MOON", "JUPITER", "MARS"],
+    "spiritual": ["KETU", "JUPITER", "SATURN", "MOON"],
+    "education": ["JUPITER", "MERCURY", "SUN", "VENUS"],
+    "travel": ["JUPITER", "RAHU", "MARS", "SUN"],
+    "property": ["MARS", "SATURN", "VENUS", "MOON"],
+    "marriage": ["VENUS", "JUPITER", "MOON", "MARS"],
 }
 
 # ─── Transit house favorability by domain ─────────────────────────────────────
 # house_from_moon → raw score for that domain
 _TRANSIT_HOUSE_SCORE: Dict[str, Dict[int, float]] = {
-    "career": {1: 0.3, 2: 0.4, 3: 0.5, 4: 0.2, 5: 0.4, 6: 0.1,
-               7: 0.5, 8: 0.0, 9: 0.7, 10: 0.9, 11: 0.8, 12: 0.1},
-    "finance":{1: 0.4, 2: 0.9, 3: 0.3, 4: 0.3, 5: 0.5, 6: 0.2,
-               7: 0.4, 8: 0.1, 9: 0.6, 10: 0.5, 11: 0.9, 12: 0.0},
-    "health": {1: 0.5, 2: 0.4, 3: 0.6, 4: 0.4, 5: 0.5, 6: 0.0,
-               7: 0.3, 8: 0.0, 9: 0.5, 10: 0.4, 11: 0.7, 12: 0.1},
-    "relationships":{1:0.4,2:0.5,3:0.4,4:0.5,5:0.7,6:0.1,
-                     7:0.9,8:0.1,9:0.6,10:0.4,11:0.7,12:0.2},
-    "spiritual":{1:0.3,2:0.3,3:0.3,4:0.5,5:0.5,6:0.2,
-                 7:0.4,8:0.7,9:0.9,10:0.3,11:0.4,12:0.8},
-    "education":{1:0.4,2:0.4,3:0.5,4:0.6,5:0.8,6:0.2,
-                 7:0.4,8:0.1,9:0.9,10:0.5,11:0.6,12:0.2},
+    "career": {
+        1: 0.3,
+        2: 0.4,
+        3: 0.5,
+        4: 0.2,
+        5: 0.4,
+        6: 0.1,
+        7: 0.5,
+        8: 0.0,
+        9: 0.7,
+        10: 0.9,
+        11: 0.8,
+        12: 0.1,
+    },
+    "finance": {
+        1: 0.4,
+        2: 0.9,
+        3: 0.3,
+        4: 0.3,
+        5: 0.5,
+        6: 0.2,
+        7: 0.4,
+        8: 0.1,
+        9: 0.6,
+        10: 0.5,
+        11: 0.9,
+        12: 0.0,
+    },
+    "health": {
+        1: 0.5,
+        2: 0.4,
+        3: 0.6,
+        4: 0.4,
+        5: 0.5,
+        6: 0.0,
+        7: 0.3,
+        8: 0.0,
+        9: 0.5,
+        10: 0.4,
+        11: 0.7,
+        12: 0.1,
+    },
+    "relationships": {
+        1: 0.4,
+        2: 0.5,
+        3: 0.4,
+        4: 0.5,
+        5: 0.7,
+        6: 0.1,
+        7: 0.9,
+        8: 0.1,
+        9: 0.6,
+        10: 0.4,
+        11: 0.7,
+        12: 0.2,
+    },
+    "spiritual": {
+        1: 0.3,
+        2: 0.3,
+        3: 0.3,
+        4: 0.5,
+        5: 0.5,
+        6: 0.2,
+        7: 0.4,
+        8: 0.7,
+        9: 0.9,
+        10: 0.3,
+        11: 0.4,
+        12: 0.8,
+    },
+    "education": {
+        1: 0.4,
+        2: 0.4,
+        3: 0.5,
+        4: 0.6,
+        5: 0.8,
+        6: 0.2,
+        7: 0.4,
+        8: 0.1,
+        9: 0.9,
+        10: 0.5,
+        11: 0.6,
+        12: 0.2,
+    },
 }
 _DEFAULT_HOUSE_SCORE = {h: 0.5 for h in range(1, 13)}
 
 
 # ─── Daily score computation ──────────────────────────────────────────────────
 
+
 def _daily_transit_score(
-        transit_lons: Dict[str, float],   # planet → current sidereal lon
-        natal_moon_sign: int,             # 0-11
-        domain: str,
-        sarva_av: Optional[List[int]],    # Sarvashtakvarga (12 sign scores)
-        dasha_alignment: float = 0.5,     # 0-1 from active dasha
+    transit_lons: Dict[str, float],  # planet → current sidereal lon
+    natal_moon_sign: int,  # 0-11
+    domain: str,
+    sarva_av: Optional[List[int]],  # Sarvashtakvarga (12 sign scores)
+    dasha_alignment: float = 0.5,  # 0-1 from active dasha
 ) -> float:
     """
     Quick daily transit score for a domain.
@@ -78,7 +153,7 @@ def _daily_transit_score(
 
         # Ashtakvarga boost: sarva_av[sign] / expected_avg(28)
         if sarva_av and len(sarva_av) == 12:
-            av_score = sarva_av[sign] / 28.0   # normalize; >1 = above average
+            av_score = sarva_av[sign] / 28.0  # normalize; >1 = above average
             h_score = h_score * (0.6 + 0.4 * min(av_score, 1.5))
 
         total += h_score
@@ -92,9 +167,9 @@ def _daily_transit_score(
 
 
 def _compute_approximate_transit_lons(
-        base_lons: Dict[str, float],
-        reference_date: datetime,
-        target_date: datetime,
+    base_lons: Dict[str, float],
+    reference_date: datetime,
+    target_date: datetime,
 ) -> Dict[str, float]:
     """
     Approximate planet positions on target_date from known base_lons.
@@ -102,15 +177,15 @@ def _compute_approximate_transit_lons(
     Accurate enough for monthly window finding.
     """
     _MEAN_MOTION: Dict[str, float] = {
-        "SUN":     0.9856,
-        "MOON":    13.1764,
-        "MARS":    0.5240,
+        "SUN": 0.9856,
+        "MOON": 13.1764,
+        "MARS": 0.5240,
         "MERCURY": 1.3830,
         "JUPITER": 0.0831,
-        "VENUS":   1.2000,
-        "SATURN":  0.0335,
-        "RAHU":   -0.0529,
-        "KETU":   -0.0529,
+        "VENUS": 1.2000,
+        "SATURN": 0.0335,
+        "RAHU": -0.0529,
+        "KETU": -0.0529,
     }
     days = (target_date - reference_date).total_seconds() / 86400.0
     result = {}
@@ -122,16 +197,17 @@ def _compute_approximate_transit_lons(
 
 # ─── Peak finder using scipy ──────────────────────────────────────────────────
 
+
 def find_best_windows(
-        base_transit_lons: Dict[str, float],   # transit lons on reference_date
-        reference_date: datetime,
-        natal_moon_sign: int,
-        domain: str = "career",
-        months_ahead: int = 12,
-        sarva_av: Optional[List[int]] = None,
-        dasha_alignment_map: Optional[Dict[str, float]] = None,
-        resolution_days: int = 3,
-        top_k: int = 5,
+    base_transit_lons: Dict[str, float],  # transit lons on reference_date
+    reference_date: datetime,
+    natal_moon_sign: int,
+    domain: str = "career",
+    months_ahead: int = 12,
+    sarva_av: Optional[List[int]] = None,
+    dasha_alignment_map: Optional[Dict[str, float]] = None,
+    resolution_days: int = 3,
+    top_k: int = 5,
 ) -> List[Dict]:
     """
     Find the top K best prediction windows over the next N months.
@@ -148,6 +224,7 @@ def find_best_windows(
     """
     try:
         from scipy.signal import find_peaks
+
         use_scipy = True
     except ImportError:
         use_scipy = False
@@ -167,8 +244,7 @@ def find_best_windows(
 
     for day in range(0, total_days, resolution_days):
         target = reference_date + timedelta(days=day)
-        lons = _compute_approximate_transit_lons(
-            base_transit_lons, reference_date, target)
+        lons = _compute_approximate_transit_lons(base_transit_lons, reference_date, target)
         da = _da(day)
         s = _daily_transit_score(lons, natal_moon_sign, domain, sarva_av, da)
         dates.append(target)
@@ -182,11 +258,11 @@ def find_best_windows(
 
     if use_scipy and len(scores) >= 5:
         import numpy as np
+
         arr = np.array(scores)
         prominence = 0.05
         min_distance = max(3, 30 // resolution_days)  # ≥30 days between peaks
-        peaks, props = find_peaks(arr, prominence=prominence,
-                                  distance=min_distance)
+        peaks, props = find_peaks(arr, prominence=prominence, distance=min_distance)
         # Sort by score
         peak_list = sorted(peaks, key=lambda i: -scores[i])
         for peak_idx in peak_list[:top_k]:
@@ -195,35 +271,39 @@ def find_best_windows(
 
             # Window = ±15 days around peak
             w_start = date_at_peak - timedelta(days=15)
-            w_end   = date_at_peak + timedelta(days=15)
+            w_end = date_at_peak + timedelta(days=15)
             # Clamp to look-ahead range
             w_start = max(w_start, reference_date)
-            w_end   = min(w_end, reference_date + timedelta(days=total_days))
+            w_end = min(w_end, reference_date + timedelta(days=total_days))
 
             desc = _describe_window(score_at_peak, domain)
-            windows.append({
-                "window_start": w_start.strftime("%Y-%m-%d"),
-                "window_end": w_end.strftime("%Y-%m-%d"),
-                "peak_date": date_at_peak.strftime("%Y-%m-%d"),
-                "score": round(score_at_peak, 3),
-                "domain": domain,
-                "description": desc,
-            })
+            windows.append(
+                {
+                    "window_start": w_start.strftime("%Y-%m-%d"),
+                    "window_end": w_end.strftime("%Y-%m-%d"),
+                    "peak_date": date_at_peak.strftime("%Y-%m-%d"),
+                    "score": round(score_at_peak, 3),
+                    "domain": domain,
+                    "description": desc,
+                }
+            )
     else:
         # Fallback: sliding window max, no scipy
         chunk_size = 30 // resolution_days  # ~30-day window
         for i in range(0, len(scores) - chunk_size, chunk_size // 2):
-            chunk_scores = scores[i:i + chunk_size]
+            chunk_scores = scores[i : i + chunk_size]
             max_s = max(chunk_scores)
             max_i = i + chunk_scores.index(max_s)
-            windows.append({
-                "window_start": dates[i].strftime("%Y-%m-%d"),
-                "window_end": dates[min(i + chunk_size, len(dates) - 1)].strftime("%Y-%m-%d"),
-                "peak_date": dates[max_i].strftime("%Y-%m-%d"),
-                "score": round(max_s, 3),
-                "domain": domain,
-                "description": _describe_window(max_s, domain),
-            })
+            windows.append(
+                {
+                    "window_start": dates[i].strftime("%Y-%m-%d"),
+                    "window_end": dates[min(i + chunk_size, len(dates) - 1)].strftime("%Y-%m-%d"),
+                    "peak_date": dates[max_i].strftime("%Y-%m-%d"),
+                    "score": round(max_s, 3),
+                    "domain": domain,
+                    "description": _describe_window(max_s, domain),
+                }
+            )
         windows = sorted(windows, key=lambda w: -w["score"])[:top_k]
 
     # Remove duplicates (overlapping windows)
@@ -253,21 +333,22 @@ def _describe_window(score: float, domain: str) -> str:
 
 # ─── Worst windows ────────────────────────────────────────────────────────────
 
+
 def find_worst_windows(
-        base_transit_lons: Dict[str, float],
-        reference_date: datetime,
-        natal_moon_sign: int,
-        domain: str = "career",
-        months_ahead: int = 12,
-        sarva_av: Optional[List[int]] = None,
-        dasha_alignment_map: Optional[Dict[str, float]] = None,
-        resolution_days: int = 3,
-        top_k: int = 3,
+    base_transit_lons: Dict[str, float],
+    reference_date: datetime,
+    natal_moon_sign: int,
+    domain: str = "career",
+    months_ahead: int = 12,
+    sarva_av: Optional[List[int]] = None,
+    dasha_alignment_map: Optional[Dict[str, float]] = None,
+    resolution_days: int = 3,
+    top_k: int = 3,
 ) -> List[Dict]:
     """Return the worst windows (lowest scores) — periods to avoid."""
     try:
-        from scipy.signal import find_peaks
         import numpy as np
+        from scipy.signal import find_peaks
     except ImportError:
         return []
 
@@ -283,8 +364,7 @@ def find_worst_windows(
 
     for day in range(0, total_days, resolution_days):
         target = reference_date + timedelta(days=day)
-        lons = _compute_approximate_transit_lons(
-            base_transit_lons, reference_date, target)
+        lons = _compute_approximate_transit_lons(base_transit_lons, reference_date, target)
         scores.append(_daily_transit_score(lons, natal_moon_sign, domain, sarva_av, _da(day)))
         dates.append(target)
 
@@ -292,21 +372,22 @@ def find_worst_windows(
         return []
 
     arr = np.array(scores)
-    troughs, _ = find_peaks(-arr, prominence=0.04,
-                             distance=max(3, 20 // resolution_days))
+    troughs, _ = find_peaks(-arr, prominence=0.04, distance=max(3, 20 // resolution_days))
     troughs_sorted = sorted(troughs, key=lambda i: scores[i])
 
     windows = []
     for t_idx in troughs_sorted[:top_k]:
         dt = dates[t_idx]
         w_start = max(dt - timedelta(days=10), reference_date)
-        w_end   = min(dt + timedelta(days=10), reference_date + timedelta(days=total_days))
-        windows.append({
-            "window_start": w_start.strftime("%Y-%m-%d"),
-            "window_end": w_end.strftime("%Y-%m-%d"),
-            "trough_date": dt.strftime("%Y-%m-%d"),
-            "score": round(scores[t_idx], 3),
-            "domain": domain,
-            "description": _describe_window(scores[t_idx], domain),
-        })
+        w_end = min(dt + timedelta(days=10), reference_date + timedelta(days=total_days))
+        windows.append(
+            {
+                "window_start": w_start.strftime("%Y-%m-%d"),
+                "window_end": w_end.strftime("%Y-%m-%d"),
+                "trough_date": dt.strftime("%Y-%m-%d"),
+                "score": round(scores[t_idx], 3),
+                "domain": domain,
+                "description": _describe_window(scores[t_idx], domain),
+            }
+        )
     return sorted(windows, key=lambda x: x["window_start"])

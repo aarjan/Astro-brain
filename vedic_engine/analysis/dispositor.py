@@ -13,7 +13,7 @@ Core concepts
                   terminates here ("Atmakaraka of the chain").
 • Strong chain  : Every link is well-placed (kendra/trikona, dignified).
 • Weak chain    : One or more links in trik houses (6/8/12) or debilitated.
-• Mutual disp.  : Two planets each rule the other's sign (Parivartana) — 
+• Mutual disp.  : Two planets each rule the other's sign (Parivartana) —
                   usually resolved as co-lords; both are strong.
 
 API
@@ -22,12 +22,19 @@ API
         compute_dispositor_chain, analyze_dasha_lord_dispositor, compute_all_chains
     )
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 from vedic_engine.config import (
-    Planet, Sign, SIGN_LORDS, OWN_SIGNS, MOOLATRIKONA,
-    EXALTATION_DEGREES, DEBILITATION_DEGREES,
+    DEBILITATION_DEGREES,
+    EXALTATION_DEGREES,
+    MOOLATRIKONA,
+    OWN_SIGNS,
+    SIGN_LORDS,
+    Planet,
+    Sign,
 )
 from vedic_engine.core.coordinates import sign_of
 
@@ -46,6 +53,7 @@ _PLANET_TO_STR = {p: p.name for p in Planet}
 
 
 # ─── Dignity helpers ──────────────────────────────────────────────────────────
+
 
 def _is_own_or_moola(planet_name: str, sign_idx: int) -> bool:
     """True if the planet is in its own sign or Moolatrikona sign."""
@@ -90,6 +98,7 @@ def _planet_sign(planet_name: str, planet_signs: Dict[str, int]) -> Optional[int
 
 # ─── Dignity level for scoring ───────────────────────────────────────────────
 
+
 def _dignity_score(planet_name: str, sign_idx: int) -> float:
     """
     Returns a dignity score in 0-1 range.
@@ -101,7 +110,7 @@ def _dignity_score(planet_name: str, sign_idx: int) -> float:
         return 0.85
     if _is_debilitated(planet_name, sign_idx):
         return 0.1
-    return 0.5   # neutral
+    return 0.5  # neutral
 
 
 def _placement_score(house_num: int) -> float:
@@ -120,17 +129,18 @@ def _placement_score(house_num: int) -> float:
         return 0.25
     if house_num == 12:
         return 0.30
-    return 0.5   # 4, 5 already covered above; fallback
+    return 0.5  # 4, 5 already covered above; fallback
 
 
 # ─── Chain builder ────────────────────────────────────────────────────────────
 
+
 def compute_dispositor_chain(
-        planet_name: str,
-        planet_signs: Dict[str, int],
-        planet_houses: Dict[str, int],
-        shadbala_ratios: Optional[Dict[str, float]] = None,
-        max_depth: int = 6,
+    planet_name: str,
+    planet_signs: Dict[str, int],
+    planet_houses: Dict[str, int],
+    shadbala_ratios: Optional[Dict[str, float]] = None,
+    max_depth: int = 6,
 ) -> List[Dict]:
     """
     Trace the dispositor chain starting from `planet_name`.
@@ -161,8 +171,18 @@ def compute_dispositor_chain(
         shadbala_ratios = {}
 
     sign_names = [
-        "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-        "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+        "Aries",
+        "Taurus",
+        "Gemini",
+        "Cancer",
+        "Leo",
+        "Virgo",
+        "Libra",
+        "Scorpio",
+        "Sagittarius",
+        "Capricorn",
+        "Aquarius",
+        "Pisces",
     ]
 
     chain: List[Dict] = []
@@ -182,34 +202,34 @@ def compute_dispositor_chain(
         if sign_idx is None:
             break
         house_num = planet_houses.get(current, 0)
-        own   = _is_own_or_moola(current, sign_idx)
+        own = _is_own_or_moola(current, sign_idx)
         exalt = _is_exalted(current, sign_idx)
-        debi  = _is_debilitated(current, sign_idx)
+        debi = _is_debilitated(current, sign_idx)
         d_score = _dignity_score(current, sign_idx)
         p_score = _placement_score(house_num)
-        sb  = shadbala_ratios.get(current, 0.5)
-        sb_norm = min(1.0, sb / 1.5)           # 1.5× minimum = strong
+        sb = shadbala_ratios.get(current, 0.5)
+        sb_norm = min(1.0, sb / 1.5)  # 1.5× minimum = strong
         link_score = round((d_score * 0.35 + p_score * 0.35 + sb_norm * 0.30), 3)
 
         node = {
-            "planet":           current,
-            "sign":             sign_idx,
-            "sign_name":        sign_names[sign_idx] if 0 <= sign_idx < 12 else "?",
-            "house":            house_num,
-            "is_own_sign":      own,
-            "is_exalted":       exalt,
-            "is_debilitated":   debi,
+            "planet": current,
+            "sign": sign_idx,
+            "sign_name": sign_names[sign_idx] if 0 <= sign_idx < 12 else "?",
+            "house": house_num,
+            "is_own_sign": own,
+            "is_exalted": exalt,
+            "is_debilitated": debi,
             "is_mutual_dispositor": False,
-            "is_final_disp":    own or exalt,   # terminates here
-            "dignity_score":    round(d_score, 3),
-            "placement_score":  round(p_score, 3),
-            "link_score":       link_score,
-            "shadbala_ratio":   round(sb, 3),
+            "is_final_disp": own or exalt,  # terminates here
+            "dignity_score": round(d_score, 3),
+            "placement_score": round(p_score, 3),
+            "link_score": link_score,
+            "shadbala_ratio": round(sb, 3),
         }
         chain.append(node)
 
         if own or exalt:
-            break   # chain resolved at this planet
+            break  # chain resolved at this planet
 
         # Follow to dispositor
         disp = _get_sign_lord(sign_idx)
@@ -221,9 +241,9 @@ def compute_dispositor_chain(
 
 
 def compute_all_chains(
-        planet_signs: Dict[str, int],
-        planet_houses: Dict[str, int],
-        shadbala_ratios: Optional[Dict[str, float]] = None,
+    planet_signs: Dict[str, int],
+    planet_houses: Dict[str, int],
+    shadbala_ratios: Optional[Dict[str, float]] = None,
 ) -> Dict[str, List[Dict]]:
     """Compute dispositor chain for every planet (7 + Rahu/Ketu)."""
     all_planets = list(planet_signs.keys())
@@ -235,12 +255,13 @@ def compute_all_chains(
 
 # ─── Dasha lord dispositor analysis ─────────────────────────────────────────
 
+
 def analyze_dasha_lord_dispositor(
-        dasha_planet: str,
-        antardasha_planet: str,
-        planet_signs: Dict[str, int],
-        planet_houses: Dict[str, int],
-        shadbala_ratios: Optional[Dict[str, float]] = None,
+    dasha_planet: str,
+    antardasha_planet: str,
+    planet_signs: Dict[str, int],
+    planet_houses: Dict[str, int],
+    shadbala_ratios: Optional[Dict[str, float]] = None,
 ) -> Dict:
     """
     High-level analysis of the dispositor chains for the active dasha lords.
@@ -261,10 +282,10 @@ def analyze_dasha_lord_dispositor(
     if shadbala_ratios is None:
         shadbala_ratios = {}
 
-    md_chain = compute_dispositor_chain(
-        dasha_planet, planet_signs, planet_houses, shadbala_ratios)
+    md_chain = compute_dispositor_chain(dasha_planet, planet_signs, planet_houses, shadbala_ratios)
     ad_chain = compute_dispositor_chain(
-        antardasha_planet, planet_signs, planet_houses, shadbala_ratios)
+        antardasha_planet, planet_signs, planet_houses, shadbala_ratios
+    )
 
     def _chain_strength(chain: List[Dict]) -> float:
         if not chain:
@@ -286,17 +307,20 @@ def analyze_dasha_lord_dispositor(
         return chain[-1]["planet"]
 
     def _has_trik_link(chain: List[Dict]) -> bool:
-        return any(c["house"] in TRIK_HOUSES for c in chain[1:])   # skip root planet itself
+        return any(c["house"] in TRIK_HOUSES for c in chain[1:])  # skip root planet itself
 
-    md_strength  = _chain_strength(md_chain)
-    ad_strength  = _chain_strength(ad_chain)
-    combined     = round(0.65 * md_strength + 0.35 * ad_strength, 3)
+    md_strength = _chain_strength(md_chain)
+    ad_strength = _chain_strength(ad_chain)
+    combined = round(0.65 * md_strength + 0.35 * ad_strength, 3)
 
     verdict = (
-        "STRONG"   if combined >= 0.70 else
-        "MODERATE" if combined >= 0.50 else
-        "WEAK"     if combined >= 0.30 else
-        "BROKEN"
+        "STRONG"
+        if combined >= 0.70
+        else "MODERATE"
+        if combined >= 0.50
+        else "WEAK"
+        if combined >= 0.30
+        else "BROKEN"
     )
 
     # Interpretation text
@@ -313,28 +337,28 @@ def analyze_dasha_lord_dispositor(
         f"(chain strength {md_strength:.0%}). "
         f"Antardasha {antardasha_planet} resolves to {ad_final} "
         f"(chain strength {ad_strength:.0%}). "
-        f"Combined dispositor strength: {combined:.0%} -> {verdict}."
-        + trik_warn
+        f"Combined dispositor strength: {combined:.0%} -> {verdict}." + trik_warn
     )
 
     return {
-        "mahadasha_chain":              md_chain,
-        "antardasha_chain":             ad_chain,
-        "mahadasha_final_dispositor":   md_final,
-        "antardasha_final_dispositor":  ad_final,
-        "mahadasha_chain_strength":     md_strength,
-        "antardasha_chain_strength":    ad_strength,
-        "combined_strength":            combined,
-        "chain_verdict":                verdict,
-        "interpretation":               interp,
+        "mahadasha_chain": md_chain,
+        "antardasha_chain": ad_chain,
+        "mahadasha_final_dispositor": md_final,
+        "antardasha_final_dispositor": ad_final,
+        "mahadasha_chain_strength": md_strength,
+        "antardasha_chain_strength": ad_strength,
+        "combined_strength": combined,
+        "chain_verdict": verdict,
+        "interpretation": interp,
     }
 
 
 # ─── NetworkX graph analysis ─────────────────────────────────────────────────
 
+
 def compute_dispositor_graph(
-        planet_signs: Dict[str, int],
-        shadbala_ratios: Optional[Dict[str, float]] = None,
+    planet_signs: Dict[str, int],
+    shadbala_ratios: Optional[Dict[str, float]] = None,
 ) -> Dict:
     """
     Build a directed dispositor graph using NetworkX and derive:
@@ -396,8 +420,7 @@ def compute_dispositor_graph(
     # ── Final dispositors (self-disposited: out-degree=0 in G, meaning no lord exists
     #    in the chart, OR planet is in its own sign) ───────────────────────────
     final_dispositors = [
-        p for p in planets
-        if G.out_degree(p) == 0 or _is_own_or_moola(p, planet_signs.get(p, -1))
+        p for p in planets if G.out_degree(p) == 0 or _is_own_or_moola(p, planet_signs.get(p, -1))
     ]
 
     # ── Most-disposited (highest in-degree: most other planets feed into this one) ──
@@ -407,19 +430,25 @@ def compute_dispositor_graph(
     # ── Summary text ────────────────────────────────────────────────────────────
     lines = []
     if final_dispositors:
-        lines.append(f"Final dispositor(s): {', '.join(final_dispositors)} "
-                     f"(self-ruled — highest independent authority in chart).")
+        lines.append(
+            f"Final dispositor(s): {', '.join(final_dispositors)} "
+            f"(self-ruled — highest independent authority in chart)."
+        )
     if mutual:
         pairs = [f"{a}↔{b}" for a, b in mutual]
-        lines.append(f"Mutual receptions: {', '.join(pairs)} "
-                     f"(these planets exchange power freely).")
+        lines.append(
+            f"Mutual receptions: {', '.join(pairs)} (these planets exchange power freely)."
+        )
     if cycles and any(len(c) > 2 for c in cycles):
         long_cycles = [c for c in cycles if len(c) > 2]
-        lines.append(f"Dispositor cycles (length>2): "
-                     f"{'; '.join(['→'.join(c) for c in long_cycles[:3]])}")
+        lines.append(
+            f"Dispositor cycles (length>2): {'; '.join(['→'.join(c) for c in long_cycles[:3]])}"
+        )
     if most_controlled_by and in_degrees.get(most_controlled_by, 0) > 1:
-        lines.append(f"Most controlling planet: {most_controlled_by} "
-                     f"(disposits {in_degrees[most_controlled_by]} others).")
+        lines.append(
+            f"Most controlling planet: {most_controlled_by} "
+            f"(disposits {in_degrees[most_controlled_by]} others)."
+        )
 
     return {
         "mutual_receptions": mutual,

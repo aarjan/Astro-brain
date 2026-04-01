@@ -21,17 +21,18 @@ Nodes (Rahu, Ketu) are excluded — no physical body → no physical death marke
 
 Source: Jaimini Upadesa Sutras; K.N. Rao commentary on Sthira Karakas.
 """
-from __future__ import annotations
-from typing import Dict, Optional
 
+from __future__ import annotations
+
+from typing import Dict, Optional
 
 # ─── Sthira Karaka roles ──────────────────────────────────────────────────────
 
 STHIRA_KARAKA_ROLES = {
-    "father":              "stronger_of(SUN, VENUS)",
-    "mother":              "stronger_of(MOON, MARS)",
-    "younger_sibling":     "MARS",
-    "maternal_uncle":      "MERCURY",
+    "father": "stronger_of(SUN, VENUS)",
+    "mother": "stronger_of(MOON, MARS)",
+    "younger_sibling": "MARS",
+    "maternal_uncle": "MERCURY",
     "paternal_grandfather_husband_sons": "JUPITER",
     "wife_parents_in_law": "VENUS",
     "elder_sibling_longevity": "SATURN",
@@ -39,10 +40,10 @@ STHIRA_KARAKA_ROLES = {
 
 # Human-readable descriptions
 STHIRA_KARAKA_DESCRIPTIONS = {
-    "father":              "Father, paternal figures",
-    "mother":              "Mother, maternal nourishment",
-    "younger_sibling":     "Younger siblings, brother-in-law",
-    "maternal_uncle":      "Maternal relatives, uncles",
+    "father": "Father, paternal figures",
+    "mother": "Mother, maternal nourishment",
+    "younger_sibling": "Younger siblings, brother-in-law",
+    "maternal_uncle": "Maternal relatives, uncles",
     "paternal_grandfather_husband_sons": "Paternal grandfather, husband, sons",
     "wife_parents_in_law": "Wife/husband, parents-in-law, maternal grandfather",
     "elder_sibling_longevity": "Elder siblings, native's own longevity/health",
@@ -57,6 +58,7 @@ STHIRA_KARAKA_USAGE = (
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
+
 
 def _pick_stronger(
     planet_a: str,
@@ -89,6 +91,7 @@ def _pick_stronger(
 
 # ─── Main computation ─────────────────────────────────────────────────────────
 
+
 def compute_sthira_karakas(
     shadbala_ratios: Optional[Dict[str, float]] = None,
     planet_lons: Optional[Dict[str, float]] = None,
@@ -116,8 +119,8 @@ def compute_sthira_karakas(
     karakas["mother"] = _pick_stronger("MOON", "MARS", shadbala_ratios, planet_lons)
 
     # Fixed Karakas
-    karakas["younger_sibling"]     = "MARS"
-    karakas["maternal_uncle"]      = "MERCURY"
+    karakas["younger_sibling"] = "MARS"
+    karakas["maternal_uncle"] = "MERCURY"
     karakas["paternal_grandfather_husband_sons"] = "JUPITER"
     karakas["wife_parents_in_law"] = "VENUS"
     karakas["elder_sibling_longevity"] = "SATURN"
@@ -125,12 +128,14 @@ def compute_sthira_karakas(
     details = []
     for role, planet in karakas.items():
         is_variable = role in ("father", "mother")
-        details.append({
-            "role":        role,
-            "planet":      planet,
-            "description": STHIRA_KARAKA_DESCRIPTIONS[role],
-            "type":        "variable (Shadbala-based)" if is_variable else "fixed constant",
-        })
+        details.append(
+            {
+                "role": role,
+                "planet": planet,
+                "description": STHIRA_KARAKA_DESCRIPTIONS[role],
+                "type": "variable (Shadbala-based)" if is_variable else "fixed constant",
+            }
+        )
 
     # Rudra candidates (8th-house significators for death timing in Shoola)
     # Sthira Karaka for longevity = Saturn; for native's death = 8th lord context
@@ -141,12 +146,12 @@ def compute_sthira_karakas(
     )
 
     return {
-        "karakas":         karakas,
-        "details":         details,
-        "usage_note":      STHIRA_KARAKA_USAGE,
-        "rudra_note":      rudra_candidates_note,
-        "father_planet":   karakas["father"],
-        "mother_planet":   karakas["mother"],
+        "karakas": karakas,
+        "details": details,
+        "usage_note": STHIRA_KARAKA_USAGE,
+        "rudra_note": rudra_candidates_note,
+        "father_planet": karakas["father"],
+        "mother_planet": karakas["mother"],
         "longevity_planet": "SATURN",
     }
 

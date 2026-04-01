@@ -8,23 +8,25 @@ Rules from BPHS Ch.84–86 (Parāśara) and classical commentaries:
     enemy sign, malefic aspects, war defeat
   - Affliction severity score → recommended remedies ranked by urgency
 """
+
 from __future__ import annotations
+
 from typing import Dict, List, Optional, Tuple
 
 # ─── Planet Remedy Data (BPHS canonical) ─────────────────────────────────────
 
 REMEDIES: Dict[str, Dict] = {
     "SUN": {
-        "gem":        "Ruby (Manikya) or Red Coral",
-        "mantra":     "Om Ādityāya Namah",
+        "gem": "Ruby (Manikya) or Red Coral",
+        "mantra": "Om Ādityāya Namah",
         "mantra_count": 7000,
-        "weekday":    "Sunday",
-        "donation":   "Wheat, jaggery, red cloth, copper (to Brahmins/public workers on Sunday)",
-        "yantra":     "Surya Yantra (copper)",
-        "deity":      "Aditya (Sun god) / Lord Rāma",
-        "color":      "Red / orange",
-        "metal":      "Copper",                  # Parāśara idol material
-        "fast":       "Sunday fast (Ravivar Vrat)",
+        "weekday": "Sunday",
+        "donation": "Wheat, jaggery, red cloth, copper (to Brahmins/public workers on Sunday)",
+        "yantra": "Surya Yantra (copper)",
+        "deity": "Aditya (Sun god) / Lord Rāma",
+        "color": "Red / orange",
+        "metal": "Copper",  # Parāśara idol material
+        "fast": "Sunday fast (Ravivar Vrat)",
         "contra": [
             "Do not weaken if Surya rules benefic houses (5th/9th from lagna) and is strong",
             "Avoid if Surya is combust (within 6° of itself — not applicable)",
@@ -32,16 +34,16 @@ REMEDIES: Dict[str, Dict] = {
         ],
     },
     "MOON": {
-        "gem":        "Pearl (Moti) or White Sapphire",
-        "mantra":     "Om Somāya Namah",
+        "gem": "Pearl (Moti) or White Sapphire",
+        "mantra": "Om Somāya Namah",
         "mantra_count": 11000,
-        "weekday":    "Monday",
-        "donation":   "Rice, milk, white foods, silver, white cloth (to women/Brahmins on Monday)",
-        "yantra":     "Chandra Yantra (silver or quartz crystal)",
-        "deity":      "Śiva / Pārvatī / Shiva as Chandraśekhara",
-        "color":      "White / silver",
-        "metal":      "Rock crystal (sphaṭika)",
-        "fast":       "Monday fast (Somavar Vrat)",
+        "weekday": "Monday",
+        "donation": "Rice, milk, white foods, silver, white cloth (to women/Brahmins on Monday)",
+        "yantra": "Chandra Yantra (silver or quartz crystal)",
+        "deity": "Śiva / Pārvatī / Shiva as Chandraśekhara",
+        "color": "White / silver",
+        "metal": "Rock crystal (sphaṭika)",
+        "fast": "Monday fast (Somavar Vrat)",
         "contra": [
             "Avoid Pearl if Moon is debilitated in Scorpio",
             "Avoid if Moon is lord of benefic Kendra houses (e.g. Cancer/Taurus lagna — Moon is lagnesh)",
@@ -49,16 +51,16 @@ REMEDIES: Dict[str, Dict] = {
         ],
     },
     "MARS": {
-        "gem":        "Red Coral (Moonga)",
-        "mantra":     "Om Aṅgārakāya Namah",
+        "gem": "Red Coral (Moonga)",
+        "mantra": "Om Aṅgārakāya Namah",
         "mantra_count": 11000,
-        "weekday":    "Tuesday",
-        "donation":   "Red lentils (masoor dal), red cloth, copper items (Tuesday)",
-        "yantra":     "Maṅgala Yantra or Hanuman Yantra (copper)",
-        "deity":      "Hanumān / Kārttikeya (Skanda)",
-        "color":      "Red",
-        "metal":      "Red sandalwood / copper",
-        "fast":       "Tuesday fast (Mangalvar Vrat)",
+        "weekday": "Tuesday",
+        "donation": "Red lentils (masoor dal), red cloth, copper items (Tuesday)",
+        "yantra": "Maṅgala Yantra or Hanuman Yantra (copper)",
+        "deity": "Hanumān / Kārttikeya (Skanda)",
+        "color": "Red",
+        "metal": "Red sandalwood / copper",
+        "fast": "Tuesday fast (Mangalvar Vrat)",
         "contra": [
             "Avoid Coral if Mars is lord of 8th or 12th from lagna",
             "Do not weaken Mars if it is lagnesh (Aries/Scorpio lagna) and strong",
@@ -66,16 +68,16 @@ REMEDIES: Dict[str, Dict] = {
         ],
     },
     "MERCURY": {
-        "gem":        "Emerald (Panna)",
-        "mantra":     "Om Budhāya Namah",
+        "gem": "Emerald (Panna)",
+        "mantra": "Om Budhāya Namah",
         "mantra_count": 9000,
-        "weekday":    "Wednesday",
-        "donation":   "Green foods, green cloth, books, moong dal (Wednesday)",
-        "yantra":     "Budha Yantra (gold)",
-        "deity":      "Kṛṣṇa / Viṣṇu",
-        "color":      "Green",
-        "metal":      "Gold",
-        "fast":       "Wednesday fast (Budhavar Vrat)",
+        "weekday": "Wednesday",
+        "donation": "Green foods, green cloth, books, moong dal (Wednesday)",
+        "yantra": "Budha Yantra (gold)",
+        "deity": "Kṛṣṇa / Viṣṇu",
+        "color": "Green",
+        "metal": "Gold",
+        "fast": "Wednesday fast (Budhavar Vrat)",
         "contra": [
             "Avoid Emerald if Mercury is lord of 2nd/11th (wealth houses) in strong position",
             "Do not use if Mercury is debilitated in Pisces without dignity",
@@ -83,16 +85,16 @@ REMEDIES: Dict[str, Dict] = {
         ],
     },
     "JUPITER": {
-        "gem":        "Yellow Sapphire (Pukhraj)",
-        "mantra":     "Om Bṛhaspataye Namah",
+        "gem": "Yellow Sapphire (Pukhraj)",
+        "mantra": "Om Bṛhaspataye Namah",
         "mantra_count": 9000,
-        "weekday":    "Thursday",
-        "donation":   "Yellow cloth, books, cow's milk, gold, turmeric (to Brahmins on Thursday)",
-        "yantra":     "Guru Yantra (golden / brass)",
-        "deity":      "Viṣṇu / Brihaspati",
-        "color":      "Yellow / gold",
-        "metal":      "Gold",
-        "fast":       "Thursday fast (Guruvar Vrat)",
+        "weekday": "Thursday",
+        "donation": "Yellow cloth, books, cow's milk, gold, turmeric (to Brahmins on Thursday)",
+        "yantra": "Guru Yantra (golden / brass)",
+        "deity": "Viṣṇu / Brihaspati",
+        "color": "Yellow / gold",
+        "metal": "Gold",
+        "fast": "Thursday fast (Guruvar Vrat)",
         "contra": [
             "Avoid if Jupiter is exalted in Cancer and already rules benefic houses",
             "Use mantras instead of stone if Jupiter is combust or very debilitated",
@@ -100,32 +102,32 @@ REMEDIES: Dict[str, Dict] = {
         ],
     },
     "VENUS": {
-        "gem":        "Diamond (Heera) or White Sapphire (Safed Pukhraj)",
-        "mantra":     "Om Śukrāya Namah",
+        "gem": "Diamond (Heera) or White Sapphire (Safed Pukhraj)",
+        "mantra": "Om Śukrāya Namah",
         "mantra_count": 16000,
-        "weekday":    "Friday",
-        "donation":   "White garments, sweets, white flowers, silver, curd (Friday)",
-        "yantra":     "Śukra Yantra (silver)",
-        "deity":      "Lakṣmī / Śukrāchārya",
-        "color":      "White / cream",
-        "metal":      "Silver",
-        "fast":       "Friday fast (Shukravar Vrat)",
+        "weekday": "Friday",
+        "donation": "White garments, sweets, white flowers, silver, curd (Friday)",
+        "yantra": "Śukra Yantra (silver)",
+        "deity": "Lakṣmī / Śukrāchārya",
+        "color": "White / cream",
+        "metal": "Silver",
+        "fast": "Friday fast (Shukravar Vrat)",
         "contra": [
             "Avoid if Venus is extremely strong or lagnesh (Taurus/Libra lagna)",
             "Do not prescribe if Venus rules an auspicious Kendra and is already exalted",
         ],
     },
     "SATURN": {
-        "gem":        "Blue Sapphire (Neelam)",
-        "mantra":     "Om Śanaiścarāya Namah",
+        "gem": "Blue Sapphire (Neelam)",
+        "mantra": "Om Śanaiścarāya Namah",
         "mantra_count": 23000,
-        "weekday":    "Saturday",
-        "donation":   "Black sesame seeds, black cloth, iron, mustard oil, feed poor/cows (Saturday)",
-        "yantra":     "Śani Yantra (iron / lead)",
-        "deity":      "Śani Dev / Hanumān",
-        "color":      "Black / dark blue",
-        "metal":      "Iron",
-        "fast":       "Saturday fast (Shanivar Vrat)",
+        "weekday": "Saturday",
+        "donation": "Black sesame seeds, black cloth, iron, mustard oil, feed poor/cows (Saturday)",
+        "yantra": "Śani Yantra (iron / lead)",
+        "deity": "Śani Dev / Hanumān",
+        "color": "Black / dark blue",
+        "metal": "Iron",
+        "fast": "Saturday fast (Shanivar Vrat)",
         "contra": [
             "EXTREME CAUTION: Never wear Neelam without expert advice — can intensify malefic periods",
             "Avoid if Saturn rules benefic 9th/10th houses and is strong (e.g. Aries lagna)",
@@ -134,32 +136,32 @@ REMEDIES: Dict[str, Dict] = {
         ],
     },
     "RAHU": {
-        "gem":        "Hessonite Garnet (Gomed)",
-        "mantra":     "Om Rāṁ Rāhave Namah",
+        "gem": "Hessonite Garnet (Gomed)",
+        "mantra": "Om Rāṁ Rāhave Namah",
         "mantra_count": 8000,
-        "weekday":    "Wednesday (or Thursday evening — Rahu Kalam)",
-        "donation":   "Dark items — black blankets, blue flowers, coconut, black sesame (Wednesday)",
-        "yantra":     "Rahu Yantra (black glass / silver)",
-        "deity":      "Gaṇeśa / Śiva / Durgā",
-        "color":      "Smoky / dark blue",
-        "metal":      "Glass (dark)",
-        "fast":       "Rahu Kala worship each day; Saturday or Wednesday Rahu upaya",
+        "weekday": "Wednesday (or Thursday evening — Rahu Kalam)",
+        "donation": "Dark items — black blankets, blue flowers, coconut, black sesame (Wednesday)",
+        "yantra": "Rahu Yantra (black glass / silver)",
+        "deity": "Gaṇeśa / Śiva / Durgā",
+        "color": "Smoky / dark blue",
+        "metal": "Glass (dark)",
+        "fast": "Rahu Kala worship each day; Saturday or Wednesday Rahu upaya",
         "contra": [
             "Avoid Gomed if Rahu is in an exalted position or in 5th/9th houses benefically",
             "Do not use if Rahu is already strong through good nakshatra (Swati, Ardra)",
         ],
     },
     "KETU": {
-        "gem":        "Cat's Eye (Lehsunia / Vaidurya)",
-        "mantra":     "Om Keṁ Ketave Namah",
+        "gem": "Cat's Eye (Lehsunia / Vaidurya)",
+        "mantra": "Om Keṁ Ketave Namah",
         "mantra_count": 7000,
-        "weekday":    "Thursday",
-        "donation":   "Mustard seeds, blankets, camphor, sesame, offer in Ketu-ruled temples (Thursday)",
-        "yantra":     "Ketu Yantra (bell-metal / iron)",
-        "deity":      "Bhairava / Navagraha form / Gaṇapati",
-        "color":      "Smoky / grey / multi-color",
-        "metal":      "Bell-metal (kansa)",
-        "fast":       "Thursday Ketu worship; Navagraha puja",
+        "weekday": "Thursday",
+        "donation": "Mustard seeds, blankets, camphor, sesame, offer in Ketu-ruled temples (Thursday)",
+        "yantra": "Ketu Yantra (bell-metal / iron)",
+        "deity": "Bhairava / Navagraha form / Gaṇapati",
+        "color": "Smoky / grey / multi-color",
+        "metal": "Bell-metal (kansa)",
+        "fast": "Thursday Ketu worship; Navagraha puja",
         "contra": [
             "Do not wear Cat's Eye if Ketu is in own nakshatra and functioning as natural benefic",
             "Avoid if Ketu occupies 9th/5th house without malefic aspects",
@@ -171,14 +173,28 @@ REMEDIES: Dict[str, Dict] = {
 
 # Classical debilitation signs (0-indexed)
 DEBILITATION_SIGNS = {
-    "SUN": 6, "MOON": 7, "MARS": 3, "MERCURY": 11, "JUPITER": 9,
-    "VENUS": 5, "SATURN": 0, "RAHU": 5, "KETU": 11,
+    "SUN": 6,
+    "MOON": 7,
+    "MARS": 3,
+    "MERCURY": 11,
+    "JUPITER": 9,
+    "VENUS": 5,
+    "SATURN": 0,
+    "RAHU": 5,
+    "KETU": 11,
 }
 
 # Exaltation signs
 EXALTATION_SIGNS = {
-    "SUN": 0, "MOON": 1, "MARS": 9, "MERCURY": 5, "JUPITER": 3,
-    "VENUS": 11, "SATURN": 6, "RAHU": 2, "KETU": 8,
+    "SUN": 0,
+    "MOON": 1,
+    "MARS": 9,
+    "MERCURY": 5,
+    "JUPITER": 3,
+    "VENUS": 11,
+    "SATURN": 6,
+    "RAHU": 2,
+    "KETU": 8,
 }
 
 
@@ -193,11 +209,11 @@ def _is_exalted(planet: str, sign_idx: int) -> bool:
 def compute_affliction_score(
     planet: str,
     sign_idx: int,
-    house: int,                   # 1-12
-    shadbala_ratio: float,        # 0-2+
+    house: int,  # 1-12
+    shadbala_ratio: float,  # 0-2+
     is_combust: bool = False,
     is_retrograde: bool = False,
-    malefic_aspects: int = 0,     # number of malefic aspects received
+    malefic_aspects: int = 0,  # number of malefic aspects received
     war_defeated: bool = False,
 ) -> float:
     """
@@ -242,6 +258,7 @@ def compute_affliction_score(
 
 # ─── Remedy Recommendation ────────────────────────────────────────────────────
 
+
 def get_remedies(
     planet_states: Dict[str, Dict],
     lagna: int = None,
@@ -271,14 +288,14 @@ def get_remedies(
             continue
 
         score = compute_affliction_score(
-            planet       = planet,
-            sign_idx     = state.get("sign_idx", 0),
-            house        = state.get("house", 1),
-            shadbala_ratio = state.get("shadbala_ratio", 1.0),
-            is_combust   = state.get("combust", False),
-            is_retrograde = state.get("retrograde", False),
-            malefic_aspects = state.get("malefic_aspects", 0),
-            war_defeated = state.get("war_defeated", False),
+            planet=planet,
+            sign_idx=state.get("sign_idx", 0),
+            house=state.get("house", 1),
+            shadbala_ratio=state.get("shadbala_ratio", 1.0),
+            is_combust=state.get("combust", False),
+            is_retrograde=state.get("retrograde", False),
+            malefic_aspects=state.get("malefic_aspects", 0),
+            war_defeated=state.get("war_defeated", False),
         )
 
         if score < threshold:
@@ -302,23 +319,25 @@ def get_remedies(
         if state.get("war_defeated"):
             rationale_parts.append("defeated in Graha Yuddha")
 
-        results.append({
-            "planet":           planet,
-            "affliction_score": round(score, 3),
-            "urgency":          urgency,
-            "gem":              remedy["gem"],
-            "mantra":           remedy["mantra"],
-            "mantra_count":     remedy["mantra_count"],
-            "weekday":          remedy["weekday"],
-            "donation":         remedy["donation"],
-            "yantra":           remedy["yantra"],
-            "deity":            remedy["deity"],
-            "color":            remedy["color"],
-            "metal":            remedy["metal"],
-            "fast":             remedy["fast"],
-            "contra":           remedy["contra"],
-            "rationale":        "; ".join(rationale_parts) if rationale_parts else "general weakness",
-        })
+        results.append(
+            {
+                "planet": planet,
+                "affliction_score": round(score, 3),
+                "urgency": urgency,
+                "gem": remedy["gem"],
+                "mantra": remedy["mantra"],
+                "mantra_count": remedy["mantra_count"],
+                "weekday": remedy["weekday"],
+                "donation": remedy["donation"],
+                "yantra": remedy["yantra"],
+                "deity": remedy["deity"],
+                "color": remedy["color"],
+                "metal": remedy["metal"],
+                "fast": remedy["fast"],
+                "contra": remedy["contra"],
+                "rationale": "; ".join(rationale_parts) if rationale_parts else "general weakness",
+            }
+        )
 
     results.sort(key=lambda x: x["affliction_score"], reverse=True)
     return results
@@ -338,6 +357,6 @@ def format_remedies_text(remedies: List[Dict]) -> str:
         lines.append(f"    Mantra  : {r['mantra']}  (×{r['mantra_count']:,})")
         lines.append(f"    Donate  : {r['donation']}")
         lines.append(f"    Deity   : {r['deity']}")
-        if r['contra']:
+        if r["contra"]:
             lines.append(f"    ⚠ Caution: {r['contra'][0]}")
     return "\n".join(lines)

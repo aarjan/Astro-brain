@@ -29,7 +29,9 @@ manifest, as opposed to WHETHER it will (which is done by Promise gates):
 Sources: BPHS Ch.35 (Ishta/Kashta), Phaladeepika, Jataka Parijata,
          Uttara Kalamrita (maturity ages), Devakeralam.
 """
+
 from __future__ import annotations
+
 import math
 from typing import Dict, Optional
 
@@ -39,31 +41,32 @@ from typing import Dict, Optional
 # the Shadbala ratio to an approximate Uccha/Chesta pair when raw Bala values
 # are not available.
 _SHADBALA_MIN_RUPAS: Dict[str, float] = {
-    "SUN":     6.5,
-    "MOON":    6.0,
-    "MARS":    5.0,
+    "SUN": 6.5,
+    "MOON": 6.0,
+    "MARS": 5.0,
     "MERCURY": 7.0,
     "JUPITER": 6.5,
-    "VENUS":   5.5,
-    "SATURN":  5.0,
+    "VENUS": 5.5,
+    "SATURN": 5.0,
 }
 
 # ─── Planet Maturity Ages ─────────────────────────────────────────────────────
 
 PLANET_MATURITY_AGE: Dict[str, int] = {
     "JUPITER": 16,
-    "SUN":     22,
-    "MOON":    24,
-    "VENUS":   25,
-    "MARS":    28,
+    "SUN": 22,
+    "MOON": 24,
+    "VENUS": 25,
+    "MARS": 28,
     "MERCURY": 32,
-    "SATURN":  36,
-    "RAHU":    42,
-    "KETU":    48,
+    "SATURN": 36,
+    "RAHU": 42,
+    "KETU": 48,
 }
 
 
 # ─── Ishta / Kashta Phala ─────────────────────────────────────────────────────
+
 
 def compute_ishta_kashta(
     planet: str,
@@ -103,14 +106,14 @@ def compute_ishta_kashta(
         min_r = _SHADBALA_MIN_RUPAS.get(p, 6.0)
         # Approximate: treat half shadbala as uccha-type, half as chesta-type
         estimated_bala = ratio * min_r * 60.0 / 2.0  # in Virupas proxy
-        uccha  = max(0.0, min(60.0, estimated_bala * 0.55))  # slight positional bias
+        uccha = max(0.0, min(60.0, estimated_bala * 0.55))  # slight positional bias
         chesta = max(0.0, min(60.0, estimated_bala * 0.45))  # motional component
     else:
-        uccha  = max(0.0, min(60.0, float(uccha_bala_virupas)))
+        uccha = max(0.0, min(60.0, float(uccha_bala_virupas)))
         chesta = max(0.0, min(60.0, float(chesta_bala_virupas)))
 
     # ── Ishta and Kashta formulas ─────────────────────────────────────────
-    ishta  = math.sqrt(uccha * chesta)
+    ishta = math.sqrt(uccha * chesta)
     kashta = math.sqrt((60.0 - uccha) * (60.0 - chesta))
 
     # ── Quality ratio: Ishta/(Ishta+Kashta) → 0.0 to 1.0 ────────────────
@@ -132,21 +135,24 @@ def compute_ishta_kashta(
         note = "Kashta dominates. Results arrive only through sustained effort and delay."
     else:
         quality_label = "ARDUOUS"
-        note = "Strongly Kashta-dominant. This dasha requires significant sacrifice to yield results."
+        note = (
+            "Strongly Kashta-dominant. This dasha requires significant sacrifice to yield results."
+        )
 
     return {
-        "planet":         p,
-        "uccha_bala":     round(uccha, 2),
-        "chesta_bala":    round(chesta, 2),
-        "ishta_phala":    round(ishta, 2),
-        "kashta_phala":   round(kashta, 2),
-        "quality_ratio":  round(quality_ratio, 3),
-        "quality_label":  quality_label,
-        "notes":          note,
+        "planet": p,
+        "uccha_bala": round(uccha, 2),
+        "chesta_bala": round(chesta, 2),
+        "ishta_phala": round(ishta, 2),
+        "kashta_phala": round(kashta, 2),
+        "quality_ratio": round(quality_ratio, 3),
+        "quality_label": quality_label,
+        "notes": note,
     }
 
 
 # ─── Planet Maturity Age Modifier ─────────────────────────────────────────────
+
 
 def maturity_modifier(planet: str, native_age: float) -> Dict:
     """
@@ -169,11 +175,11 @@ def maturity_modifier(planet: str, native_age: float) -> Dict:
     maturity_age = PLANET_MATURITY_AGE.get(p)
     if maturity_age is None:
         return {
-            "planet":       p,
+            "planet": p,
             "maturity_age": None,
-            "modifier":     1.0,
-            "tier":         "N/A",
-            "notes":        f"{p} has no classical maturity age defined.",
+            "modifier": 1.0,
+            "tier": "N/A",
+            "notes": f"{p} has no classical maturity age defined.",
         }
 
     years_short = maturity_age - native_age
@@ -198,17 +204,18 @@ def maturity_modifier(planet: str, native_age: float) -> Dict:
         )
 
     return {
-        "planet":       p,
+        "planet": p,
         "maturity_age": maturity_age,
-        "native_age":   round(native_age, 1),
-        "years_short":  round(max(years_short, 0), 1),
-        "modifier":     modifier,
-        "tier":         tier,
-        "notes":        note,
+        "native_age": round(native_age, 1),
+        "years_short": round(max(years_short, 0), 1),
+        "modifier": modifier,
+        "tier": tier,
+        "notes": note,
     }
 
 
 # ─── Composite Dasha Quality Score ────────────────────────────────────────────
+
 
 def dasha_quality_score(
     planet: str,
@@ -245,7 +252,7 @@ def dasha_quality_score(
     c_ishta = ik["quality_ratio"]
 
     # ── Shadbala sufficiency (25%) ─────────────────────────────────────────
-    c_shadbala = min(shadbala_ratio, 2.0) / 2.0   # normalise to 0–1 (2.0 = max practical)
+    c_shadbala = min(shadbala_ratio, 2.0) / 2.0  # normalise to 0–1 (2.0 = max practical)
 
     # ── Functional role for Lagna (20%) ────────────────────────────────────
     if is_yogakaraka:
@@ -262,13 +269,7 @@ def dasha_quality_score(
     c_retro = 0.85 if is_retrograde else 1.0
 
     # ── Weighted composite ─────────────────────────────────────────────────
-    total = (
-        0.30 * c_ishta     +
-        0.25 * c_shadbala  +
-        0.20 * c_functional +
-        0.15 * c_d9        +
-        0.10 * c_retro
-    )
+    total = 0.30 * c_ishta + 0.25 * c_shadbala + 0.20 * c_functional + 0.15 * c_d9 + 0.10 * c_retro
     total = round(max(0.0, min(1.0, total)), 3)
 
     # ── Maturity gate ──────────────────────────────────────────────────────
@@ -288,21 +289,21 @@ def dasha_quality_score(
         label = "VERY DIFFICULT DASHA"
 
     return {
-        "planet":           p,
-        "dasha_quality":    final,
-        "quality_label":    label,
-        "maturity_tier":    mat["tier"],
+        "planet": p,
+        "dasha_quality": final,
+        "quality_label": label,
+        "maturity_tier": mat["tier"],
         "maturity_modifier": mat["modifier"],
         "component_scores": {
-            "ishta_kashta":  round(c_ishta, 3),
-            "shadbala":      round(c_shadbala, 3),
-            "functional":    round(c_functional, 3),
-            "d9_dignity":    round(c_d9, 3),
-            "retrograde":    round(c_retro, 3),
+            "ishta_kashta": round(c_ishta, 3),
+            "shadbala": round(c_shadbala, 3),
+            "functional": round(c_functional, 3),
+            "d9_dignity": round(c_d9, 3),
+            "retrograde": round(c_retro, 3),
             "raw_composite": total,
         },
         "ishta_kashta_detail": ik,
-        "maturity_detail":     mat,
+        "maturity_detail": mat,
     }
 
 
@@ -324,12 +325,12 @@ def dasha_quality_for_all_planets(
     results = {}
     for planet, data in planet_data.items():
         results[planet.upper()] = dasha_quality_score(
-            planet        = planet,
-            native_age    = native_age,
-            shadbala_ratio       = data.get("shadbala_ratio", 1.0),
-            is_yogakaraka        = data.get("is_yogakaraka", False),
-            is_functional_benefic= data.get("is_functional_benefic", False),
-            is_retrograde        = data.get("is_retrograde", False),
-            d9_dignity           = data.get("d9_dignity"),
+            planet=planet,
+            native_age=native_age,
+            shadbala_ratio=data.get("shadbala_ratio", 1.0),
+            is_yogakaraka=data.get("is_yogakaraka", False),
+            is_functional_benefic=data.get("is_functional_benefic", False),
+            is_retrograde=data.get("is_retrograde", False),
+            d9_dignity=data.get("d9_dignity"),
         )
     return results

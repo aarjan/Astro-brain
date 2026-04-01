@@ -17,17 +17,20 @@ Design principles:
   - Graceful fallback (None / defaults) when openai not installed or API fails
   - These outputs feed DIRECTLY into the math pipeline (not narration)
 """
+
 from __future__ import annotations
-import json
+
 import hashlib
+import json
 import logging
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
 # ─── Attempt OpenAI import ────────────────────────────────────────
 try:
     import openai as _openai
+
     _OPENAI_AVAILABLE = True
 except ImportError:
     _OPENAI_AVAILABLE = False
@@ -56,15 +59,15 @@ def _call_gpt(system_prompt: str, user_prompt: str, max_tokens: int = 280) -> Op
         return _CACHE[key]
 
     try:
-        client = _openai.OpenAI()       # uses OPENAI_API_KEY env var
+        client = _openai.OpenAI()  # uses OPENAI_API_KEY env var
         response = client.chat.completions.create(
             model="gpt-4o-mini",
             response_format={"type": "json_object"},
             max_tokens=max_tokens,
-            temperature=0.2,            # low temp for consistent structured output
+            temperature=0.2,  # low temp for consistent structured output
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user",   "content": user_prompt},
+                {"role": "user", "content": user_prompt},
             ],
         )
         raw = response.choices[0].message.content
@@ -111,13 +114,16 @@ def resolve_yoga_fructification(
 
     # Build compact context (token-efficient)
     yoga_names = [y.get("name", str(y)) if isinstance(y, dict) else str(y) for y in yogas[:8]]
-    user_content = json.dumps({
-        "yogas": yoga_names,
-        "dasha_lord": dasha_lord,
-        "antardasha_lord": antardasha_lord,
-        "lagna": chart_context.get("lagna_sign", ""),
-        "yogakarakas": chart_context.get("yogakarakas", []),
-    }, separators=(",", ":"))
+    user_content = json.dumps(
+        {
+            "yogas": yoga_names,
+            "dasha_lord": dasha_lord,
+            "antardasha_lord": antardasha_lord,
+            "lagna": chart_context.get("lagna_sign", ""),
+            "yogakarakas": chart_context.get("yogakarakas", []),
+        },
+        separators=(",", ":"),
+    )
 
     result = _call_gpt(_YOGA_FRUCT_SYSTEM, user_content, max_tokens=320)
     if result and "yoga_results" in result:
@@ -162,8 +168,8 @@ def resolve_dasha_conflict(
     lagna_sign: str,
     active_yogas: List[str],
     domain: str,
-    chara_house: int = 0,      # Active Chara Dasha house number from lagna
-    vim_house: int = 0,        # Active Vimshottari MD lord's natal house
+    chara_house: int = 0,  # Active Chara Dasha house number from lagna
+    vim_house: int = 0,  # Active Vimshottari MD lord's natal house
 ) -> Optional[Dict]:
     """
     When Vimshottari, Chara, and Yogini dasha lords disagree,
@@ -191,24 +197,25 @@ def resolve_dasha_conflict(
             "reason": "Full consensus",
         }
 
-    user_content = json.dumps({
-        "vimshottari_lord": vim_lord,
-        "vimshottari_lord_natal_house": vim_house,
-        "chara_lord": chara_lord,
-        "chara_house_from_lagna": chara_house,
-        "yogini_lord": yogini_lord,
-        "lagna":       lagna_sign,
-        "domain":      domain,
-        "active_yogas": active_yogas[:5],
-    }, separators=(",", ":"))
+    user_content = json.dumps(
+        {
+            "vimshottari_lord": vim_lord,
+            "vimshottari_lord_natal_house": vim_house,
+            "chara_lord": chara_lord,
+            "chara_house_from_lagna": chara_house,
+            "yogini_lord": yogini_lord,
+            "lagna": lagna_sign,
+            "domain": domain,
+            "active_yogas": active_yogas[:5],
+        },
+        separators=(",", ":"),
+    )
 
     result = _call_gpt(_DASHA_CONFLICT_SYSTEM, user_content, max_tokens=350)
 
     # Fallback: if GPT unavailable, do hardcoded synthesis
     if result is None:
-        return _fallback_dasha_synthesis(
-            vim_lord, chara_lord, yogini_lord, domain, chara_house
-        )
+        return _fallback_dasha_synthesis(vim_lord, chara_lord, yogini_lord, domain, chara_house)
     return result
 
 
@@ -224,8 +231,7 @@ def _fallback_dasha_synthesis(
     Implements the Research Brief's basic house-theme synthesis rules.
     """
     agree_count = len({vim_lord, chara_lord, yogini_lord}) == 1
-    partial_agree = (vim_lord == chara_lord or vim_lord == yogini_lord or
-                     chara_lord == yogini_lord)
+    partial_agree = vim_lord == chara_lord or vim_lord == yogini_lord or chara_lord == yogini_lord
 
     if agree_count:
         consensus = "full"
@@ -254,9 +260,11 @@ def _fallback_dasha_synthesis(
     }
     avenue_suffix = _HOUSE_THEMES.get(chara_house, "through standard path")
 
-    synthesis = (f"{domain.capitalize()} manifests {avenue_suffix}. "
-                 f"Vimshottari={vim_lord} is primary driver; "
-                 f"Chara={chara_lord} provides physical avenue.")
+    synthesis = (
+        f"{domain.capitalize()} manifests {avenue_suffix}. "
+        f"Vimshottari={vim_lord} is primary driver; "
+        f"Chara={chara_lord} provides physical avenue."
+    )
 
     return {
         "dominant_system": "vimshottari",
@@ -270,6 +278,7 @@ def _fallback_dasha_synthesis(
 
 
 # ─── Multi-Dasha AND Consensus Logic ─────────────────────────────
+
 
 def analyze_multi_dasha_consensus(
     vim_supports_domain: bool,
@@ -311,7 +320,7 @@ def analyze_multi_dasha_consensus(
 
     # Research Brief Block 3C: "Only 1 agrees: if Vimshottari AND Chara BOTH oppose
     # → event cannot manifest"  (Yogini alone cannot save if both primary systems deny)
-    vim_and_chara_oppose = (not vim_supports_domain and not chara_supports_domain)
+    vim_and_chara_oppose = not vim_supports_domain and not chara_supports_domain
 
     if vim_and_chara_oppose:
         return {
@@ -320,22 +329,26 @@ def analyze_multi_dasha_consensus(
             "confidence_multiplier": 0.15,
             "blocked": True,
             "synthesis_needed": False,
-            "detail": (f"Both Vimshottari ({vim_lord}) AND Chara ({chara_lord}) DENY "
-                       f"{domain} → event cannot manifest in current period even if "
-                       "Yogini aligns. Natal promise exists but timing not ripe."),
+            "detail": (
+                f"Both Vimshottari ({vim_lord}) AND Chara ({chara_lord}) DENY "
+                f"{domain} → event cannot manifest in current period even if "
+                "Yogini aligns. Natal promise exists but timing not ripe."
+            ),
         }
 
     # Vimshottari denies alone (Chara partially supports) → low, not blocked
     if not vim_supports_domain and chara_supports_domain:
         return {
             "consensus_level": "low",
-            "supports_domain": True,   # Chara keeps door open
+            "supports_domain": True,  # Chara keeps door open
             "confidence_multiplier": 0.55,
             "blocked": False,
             "synthesis_needed": True,
-            "detail": (f"Vimshottari ({vim_lord}) doesn't favor {domain} directly, "
-                       f"but Chara ({chara_lord}) in house {chara_house} partially supports. "
-                       "Event can occur via indirect avenue."),
+            "detail": (
+                f"Vimshottari ({vim_lord}) doesn't favor {domain} directly, "
+                f"but Chara ({chara_lord}) in house {chara_house} partially supports. "
+                "Event can occur via indirect avenue."
+            ),
         }
 
     if agree_count == 3:
@@ -345,8 +358,10 @@ def analyze_multi_dasha_consensus(
             "confidence_multiplier": 1.20,  # Bonus for full agreement
             "blocked": False,
             "synthesis_needed": False,
-            "detail": (f"All 3 systems agree ({vim_lord}/{chara_lord}/{yogini_lord}) for "
-                       f"{domain} → absolute certainty, zero friction."),
+            "detail": (
+                f"All 3 systems agree ({vim_lord}/{chara_lord}/{yogini_lord}) for "
+                f"{domain} → absolute certainty, zero friction."
+            ),
         }
     elif agree_count == 2:
         return {
@@ -355,20 +370,24 @@ def analyze_multi_dasha_consensus(
             "confidence_multiplier": 1.00,  # Standard
             "blocked": False,
             "synthesis_needed": chara_lord != vim_lord,  # Conflict = need synthesis
-            "detail": (f"2 of 3 systems support {domain} → event manifests. "
-                       f"Synthesis needed for conflicting system."),
+            "detail": (
+                f"2 of 3 systems support {domain} → event manifests. "
+                f"Synthesis needed for conflicting system."
+            ),
         }
     else:
         # Only Vimshottari supports (yogini + chara both oppose or neutral)
         return {
             "consensus_level": "low",
-            "supports_domain": True,   # Vim supports, so it can happen
+            "supports_domain": True,  # Vim supports, so it can happen
             "confidence_multiplier": 0.60,  # Heavily muted
             "blocked": False,
             "synthesis_needed": True,
-            "detail": (f"Only Vimshottari ({vim_lord}) supports {domain}. "
-                       f"Chara ({chara_lord}) and Yogini ({yogini_lord}) oppose/neutral. "
-                       f"Event can occur but with low probability and indirect avenue."),
+            "detail": (
+                f"Only Vimshottari ({vim_lord}) supports {domain}. "
+                f"Chara ({chara_lord}) and Yogini ({yogini_lord}) oppose/neutral. "
+                f"Event can occur but with low probability and indirect avenue."
+            ),
         }
 
 
@@ -411,13 +430,16 @@ def resolve_kp_ambiguity(
     if raw_kp_score > 0.65 or raw_kp_score < 0.10:
         return None  # Clear positive or clear failure — no ambiguity
 
-    user_content = json.dumps({
-        "domain":          domain,
-        "domain_houses":   domain_houses,
-        "negator_houses":  negator_houses,
-        "sublord_chain":   sublord_chain,
-        "raw_kp_score":    round(raw_kp_score, 3),
-    }, separators=(",", ":"))
+    user_content = json.dumps(
+        {
+            "domain": domain,
+            "domain_houses": domain_houses,
+            "negator_houses": negator_houses,
+            "sublord_chain": sublord_chain,
+            "raw_kp_score": round(raw_kp_score, 3),
+        },
+        separators=(",", ":"),
+    )
 
     return _call_gpt(_KP_AMBIGUITY_SYSTEM, user_content, max_tokens=200)
 
@@ -457,15 +479,18 @@ def get_adaptive_weights(
     Returns weight dict or None (engine falls back to gate-based weights).
     Only called once per analysis session (cached aggressively).
     """
-    user_content = json.dumps({
-        "lagna":             lagna_sign,
-        "yogas":             active_yogas[:6],
-        "atmakaraka":        karakas.get("AtmaKaraka", ""),
-        "amatyakaraka":      karakas.get("AmatyaKaraka", ""),
-        "has_raja_yoga":     any("Raja" in y for y in active_yogas),
-        "has_kala_sarpa":    any("Kala Sarpa" in y for y in active_yogas),
-        "gate_status":       gate_status,
-    }, separators=(",", ":"))
+    user_content = json.dumps(
+        {
+            "lagna": lagna_sign,
+            "yogas": active_yogas[:6],
+            "atmakaraka": karakas.get("AtmaKaraka", ""),
+            "amatyakaraka": karakas.get("AmatyaKaraka", ""),
+            "has_raja_yoga": any("Raja" in y for y in active_yogas),
+            "has_kala_sarpa": any("Kala Sarpa" in y for y in active_yogas),
+            "gate_status": gate_status,
+        },
+        separators=(",", ":"),
+    )
 
     result = _call_gpt(_ADAPTIVE_WEIGHTS_SYSTEM, user_content, max_tokens=220)
     if result is None:
@@ -480,6 +505,7 @@ def get_adaptive_weights(
 
 
 # ─── Convenience: apply yoga fructification multipliers ──────────
+
 
 def apply_yoga_fructification(
     active_yogas: List[Dict],
@@ -499,7 +525,7 @@ def apply_yoga_fructification(
         name = yoga.get("name", str(yoga)) if isinstance(yoga, dict) else str(yoga)
         fr = fruct_map.get(name)
         if fr and not fr.get("active", True):
-            continue   # drop dormant yogas
+            continue  # drop dormant yogas
         if fr and isinstance(yoga, dict):
             mult = float(fr.get("strength_multiplier", 1.0))
             yoga = dict(yoga)

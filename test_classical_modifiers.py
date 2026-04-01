@@ -1,6 +1,5 @@
 from vedic_engine.prediction.classical_modifiers import compute_classical_modifier
 
-
 mock_computed = {
     "doshas": {
         "manglik": {"present": True, "severity": 3, "cancelled": False},

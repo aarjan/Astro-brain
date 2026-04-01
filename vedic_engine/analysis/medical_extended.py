@@ -17,23 +17,43 @@ Implements NEW pure functions not present in the existing medical_astrology.py:
 
 Architecture rule: ALL pure functions. No weights, no blending, no prediction logic.
 """
+
 from __future__ import annotations
-from typing import Dict, List, Tuple, Any, Optional
+
+from typing import Any, Dict, List, Optional, Tuple
 
 # ════════════════════════════════════════════════════════════════════════════
 # STATIC DATA TABLES
 # ════════════════════════════════════════════════════════════════════════════
 
 SIGN_NAMES = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
 ]
 
 SIGN_LORDS = {
-    "Aries": "MARS", "Taurus": "VENUS", "Gemini": "MERCURY",
-    "Cancer": "MOON", "Leo": "SUN", "Virgo": "MERCURY",
-    "Libra": "VENUS", "Scorpio": "MARS", "Sagittarius": "JUPITER",
-    "Capricorn": "SATURN", "Aquarius": "SATURN", "Pisces": "JUPITER",
+    "Aries": "MARS",
+    "Taurus": "VENUS",
+    "Gemini": "MERCURY",
+    "Cancer": "MOON",
+    "Leo": "SUN",
+    "Virgo": "MERCURY",
+    "Libra": "VENUS",
+    "Scorpio": "MARS",
+    "Sagittarius": "JUPITER",
+    "Capricorn": "SATURN",
+    "Aquarius": "SATURN",
+    "Pisces": "JUPITER",
 }
 
 # Odd = Masculine signs (1-indexed: 1,3,5,7,9,11)
@@ -49,70 +69,255 @@ BENEFICS = frozenset(["MOON", "MERCURY", "JUPITER", "VENUS"])
 
 # ── Triple Mapping: House → (Sign, Karaka, Organ System, Dosha) ──────────
 TRIPLE_MAP: List[Dict[str, Any]] = [
-    {"house": 1,  "sign": "Aries",       "karaka": "SUN",              "organ": "Cranium, cerebral hemispheres, face, systemic immunity",              "dosha": "Pitta/Vata"},
-    {"house": 2,  "sign": "Taurus",      "karaka": "VENUS",            "organ": "Right eye, neck, vocal cords, tonsils, thyroid, oral cavity",         "dosha": "Kapha/Vata"},
-    {"house": 3,  "sign": "Gemini",      "karaka": "MERCURY",          "organ": "Clavicles, shoulders, arms, bronchial tubes, peripheral nerves",      "dosha": "Tridosha"},
-    {"house": 4,  "sign": "Cancer",      "karaka": "MOON",             "organ": "Cardiac muscle, myocardium, mammary glands, pleura, stomach",         "dosha": "Kapha"},
-    {"house": 5,  "sign": "Leo",         "karaka": "SUN/JUPITER",      "organ": "Upper abdomen, hepatic system, pancreas, spinal column, mind",        "dosha": "Pitta"},
-    {"house": 6,  "sign": "Virgo",       "karaka": "MERCURY/MARS",     "organ": "Lower abdomen, intestines, digestive enzymes, spleen, infections",    "dosha": "Tridosha/Pitta"},
-    {"house": 7,  "sign": "Libra",       "karaka": "VENUS",            "organ": "Pelvic girdle, reproductive organs, kidneys, lumbar, skin",           "dosha": "Kapha/Vata"},
-    {"house": 8,  "sign": "Scorpio",     "karaka": "SATURN/MARS",      "organ": "Rectum, perineum, colon, bladder, excretory, terminal pathologies",   "dosha": "Vata/Pitta"},
-    {"house": 9,  "sign": "Sagittarius", "karaka": "JUPITER",          "organ": "Femoral region, hips, thighs, sciatic nerve, arterial function",      "dosha": "Kapha"},
-    {"house": 10, "sign": "Capricorn",   "karaka": "SATURN",           "organ": "Patella, knee joints, skeletal system, cartilage, hair",              "dosha": "Vata"},
-    {"house": 11, "sign": "Aquarius",    "karaka": "SATURN/RAHU",      "organ": "Tibia, fibula, calves, ankles, systemic circulation",                 "dosha": "Vata"},
-    {"house": 12, "sign": "Pisces",      "karaka": "JUPITER/KETU",     "organ": "Feet, toes, lymphatic drainage, hospitalization",                     "dosha": "Kapha"},
+    {
+        "house": 1,
+        "sign": "Aries",
+        "karaka": "SUN",
+        "organ": "Cranium, cerebral hemispheres, face, systemic immunity",
+        "dosha": "Pitta/Vata",
+    },
+    {
+        "house": 2,
+        "sign": "Taurus",
+        "karaka": "VENUS",
+        "organ": "Right eye, neck, vocal cords, tonsils, thyroid, oral cavity",
+        "dosha": "Kapha/Vata",
+    },
+    {
+        "house": 3,
+        "sign": "Gemini",
+        "karaka": "MERCURY",
+        "organ": "Clavicles, shoulders, arms, bronchial tubes, peripheral nerves",
+        "dosha": "Tridosha",
+    },
+    {
+        "house": 4,
+        "sign": "Cancer",
+        "karaka": "MOON",
+        "organ": "Cardiac muscle, myocardium, mammary glands, pleura, stomach",
+        "dosha": "Kapha",
+    },
+    {
+        "house": 5,
+        "sign": "Leo",
+        "karaka": "SUN/JUPITER",
+        "organ": "Upper abdomen, hepatic system, pancreas, spinal column, mind",
+        "dosha": "Pitta",
+    },
+    {
+        "house": 6,
+        "sign": "Virgo",
+        "karaka": "MERCURY/MARS",
+        "organ": "Lower abdomen, intestines, digestive enzymes, spleen, infections",
+        "dosha": "Tridosha/Pitta",
+    },
+    {
+        "house": 7,
+        "sign": "Libra",
+        "karaka": "VENUS",
+        "organ": "Pelvic girdle, reproductive organs, kidneys, lumbar, skin",
+        "dosha": "Kapha/Vata",
+    },
+    {
+        "house": 8,
+        "sign": "Scorpio",
+        "karaka": "SATURN/MARS",
+        "organ": "Rectum, perineum, colon, bladder, excretory, terminal pathologies",
+        "dosha": "Vata/Pitta",
+    },
+    {
+        "house": 9,
+        "sign": "Sagittarius",
+        "karaka": "JUPITER",
+        "organ": "Femoral region, hips, thighs, sciatic nerve, arterial function",
+        "dosha": "Kapha",
+    },
+    {
+        "house": 10,
+        "sign": "Capricorn",
+        "karaka": "SATURN",
+        "organ": "Patella, knee joints, skeletal system, cartilage, hair",
+        "dosha": "Vata",
+    },
+    {
+        "house": 11,
+        "sign": "Aquarius",
+        "karaka": "SATURN/RAHU",
+        "organ": "Tibia, fibula, calves, ankles, systemic circulation",
+        "dosha": "Vata",
+    },
+    {
+        "house": 12,
+        "sign": "Pisces",
+        "karaka": "JUPITER/KETU",
+        "organ": "Feet, toes, lymphatic drainage, hospitalization",
+        "dosha": "Kapha",
+    },
 ]
 
 # ── Drekkana 36-part body map (house × decanate) ─────────────────────────
 # Key = (house, decanate_1_indexed) → body part string
 DREKKANA_BODY_MAP: Dict[Tuple[int, int], str] = {
-    (1, 1): "Head / Cranium",          (1, 2): "Neck / Throat",             (1, 3): "Pelvis / Pelvic Girdle",
-    (2, 1): "Right Eye",               (2, 2): "Right Shoulder",            (2, 3): "Generating Organs (Right)",
-    (3, 1): "Right Ear",               (3, 2): "Right Arm / Bicep",         (3, 3): "Right Testicle / Ovary",
-    (4, 1): "Right Nostril",           (4, 2): "Right Side of Trunk",       (4, 3): "Right Thigh",
-    (5, 1): "Right Cheek",             (5, 2): "Right Ventricle / Auricle", (5, 3): "Right Knee",
-    (6, 1): "Right Jaw",               (6, 2): "Right Lung / Mammary",      (6, 3): "Right Calf",
-    (7, 1): "Mouth / Oral Cavity",     (7, 2): "Navel / Umbilicus",         (7, 3): "Legs / Shins",
-    (8, 1): "Left Jaw",                (8, 2): "Left Lung / Mammary",       (8, 3): "Left Calf",
-    (9, 1): "Left Cheek",              (9, 2): "Left Ventricle / Auricle",  (9, 3): "Left Knee",
-    (10, 1): "Left Nostril",           (10, 2): "Left Side of Trunk",       (10, 3): "Left Thigh",
-    (11, 1): "Left Ear",               (11, 2): "Left Arm / Bicep",         (11, 3): "Left Testicle / Ovary",
-    (12, 1): "Left Eye",               (12, 2): "Left Shoulder",            (12, 3): "Anus / Rectum",
+    (1, 1): "Head / Cranium",
+    (1, 2): "Neck / Throat",
+    (1, 3): "Pelvis / Pelvic Girdle",
+    (2, 1): "Right Eye",
+    (2, 2): "Right Shoulder",
+    (2, 3): "Generating Organs (Right)",
+    (3, 1): "Right Ear",
+    (3, 2): "Right Arm / Bicep",
+    (3, 3): "Right Testicle / Ovary",
+    (4, 1): "Right Nostril",
+    (4, 2): "Right Side of Trunk",
+    (4, 3): "Right Thigh",
+    (5, 1): "Right Cheek",
+    (5, 2): "Right Ventricle / Auricle",
+    (5, 3): "Right Knee",
+    (6, 1): "Right Jaw",
+    (6, 2): "Right Lung / Mammary",
+    (6, 3): "Right Calf",
+    (7, 1): "Mouth / Oral Cavity",
+    (7, 2): "Navel / Umbilicus",
+    (7, 3): "Legs / Shins",
+    (8, 1): "Left Jaw",
+    (8, 2): "Left Lung / Mammary",
+    (8, 3): "Left Calf",
+    (9, 1): "Left Cheek",
+    (9, 2): "Left Ventricle / Auricle",
+    (9, 3): "Left Knee",
+    (10, 1): "Left Nostril",
+    (10, 2): "Left Side of Trunk",
+    (10, 3): "Left Thigh",
+    (11, 1): "Left Ear",
+    (11, 2): "Left Arm / Bicep",
+    (11, 3): "Left Testicle / Ovary",
+    (12, 1): "Left Eye",
+    (12, 2): "Left Shoulder",
+    (12, 3): "Anus / Rectum",
 }
 
 # ── Disease Dasha activation patterns (planet → diseases) ────────────────
 DASHA_DISEASE_PATTERNS: Dict[str, Dict[str, Any]] = {
-    "SUN":     {"diseases": ["Hyperthermia", "Cardiac arrhythmia", "Right-eye disorders", "Migraine", "Calcium deficiency", "Bone degeneration"],
-                "systems": ["Heart", "Eyes", "Bones"], "dosha": "Pitta"},
-    "MOON":    {"diseases": ["Depression", "Insomnia", "Hormonal turbulence", "Lymphatic stagnation", "Pulmonary edema", "Breast pathology"],
-                "systems": ["Mind", "Fluids", "Lungs", "Breasts"], "dosha": "Kapha"},
-    "MARS":    {"diseases": ["Acute fevers", "Traumatic hemorrhage", "Surgical crises", "Blood toxicity", "Inflammatory cascades", "Hypertension"],
-                "systems": ["Blood", "Muscles", "Marrow"], "dosha": "Pitta"},
-    "MERCURY": {"diseases": ["Neurological breakdown", "Speech impediment", "Dermatological eruptions", "Asthma", "Vertigo", "Sensory neuropathy"],
-                "systems": ["Nerves", "Skin", "Lungs"], "dosha": "Tridosha"},
-    "JUPITER": {"diseases": ["Diabetes mellitus", "Fatty liver", "Obesity", "Gallstones", "Organ hypertrophy", "Lipemia"],
-                "systems": ["Liver", "Pancreas", "Fat"], "dosha": "Kapha"},
-    "VENUS":   {"diseases": ["Renal insufficiency", "Genitourinary infections", "Diminished virility", "Autoimmune fluid disorders", "Cataracts", "Venereal disease"],
-                "systems": ["Kidneys", "Reproductive", "Eyes"], "dosha": "Kapha/Vata"},
-    "SATURN":  {"diseases": ["Arthritic calcification", "Physical exhaustion", "Paralysis", "Slow-growth oncology", "Spinal degradation", "Treatment-resistant melancholia"],
-                "systems": ["Bones", "Joints", "Spine"], "dosha": "Vata"},
-    "RAHU":    {"diseases": ["Undiagnosed pathology", "Malignant neoplasm", "Toxin exposure", "Autoimmune destruction", "Neurosis", "Hallucinations"],
-                "systems": ["Immune", "Toxins", "Psyche"], "dosha": "Vata"},
-    "KETU":    {"diseases": ["Inexplicable pain", "Viral/bacterial epidemic", "Deep ulceration", "Parasitic infection", "Neuromuscular atrophy"],
-                "systems": ["Immunity", "Parasites", "Pain"], "dosha": "Pitta"},
+    "SUN": {
+        "diseases": [
+            "Hyperthermia",
+            "Cardiac arrhythmia",
+            "Right-eye disorders",
+            "Migraine",
+            "Calcium deficiency",
+            "Bone degeneration",
+        ],
+        "systems": ["Heart", "Eyes", "Bones"],
+        "dosha": "Pitta",
+    },
+    "MOON": {
+        "diseases": [
+            "Depression",
+            "Insomnia",
+            "Hormonal turbulence",
+            "Lymphatic stagnation",
+            "Pulmonary edema",
+            "Breast pathology",
+        ],
+        "systems": ["Mind", "Fluids", "Lungs", "Breasts"],
+        "dosha": "Kapha",
+    },
+    "MARS": {
+        "diseases": [
+            "Acute fevers",
+            "Traumatic hemorrhage",
+            "Surgical crises",
+            "Blood toxicity",
+            "Inflammatory cascades",
+            "Hypertension",
+        ],
+        "systems": ["Blood", "Muscles", "Marrow"],
+        "dosha": "Pitta",
+    },
+    "MERCURY": {
+        "diseases": [
+            "Neurological breakdown",
+            "Speech impediment",
+            "Dermatological eruptions",
+            "Asthma",
+            "Vertigo",
+            "Sensory neuropathy",
+        ],
+        "systems": ["Nerves", "Skin", "Lungs"],
+        "dosha": "Tridosha",
+    },
+    "JUPITER": {
+        "diseases": [
+            "Diabetes mellitus",
+            "Fatty liver",
+            "Obesity",
+            "Gallstones",
+            "Organ hypertrophy",
+            "Lipemia",
+        ],
+        "systems": ["Liver", "Pancreas", "Fat"],
+        "dosha": "Kapha",
+    },
+    "VENUS": {
+        "diseases": [
+            "Renal insufficiency",
+            "Genitourinary infections",
+            "Diminished virility",
+            "Autoimmune fluid disorders",
+            "Cataracts",
+            "Venereal disease",
+        ],
+        "systems": ["Kidneys", "Reproductive", "Eyes"],
+        "dosha": "Kapha/Vata",
+    },
+    "SATURN": {
+        "diseases": [
+            "Arthritic calcification",
+            "Physical exhaustion",
+            "Paralysis",
+            "Slow-growth oncology",
+            "Spinal degradation",
+            "Treatment-resistant melancholia",
+        ],
+        "systems": ["Bones", "Joints", "Spine"],
+        "dosha": "Vata",
+    },
+    "RAHU": {
+        "diseases": [
+            "Undiagnosed pathology",
+            "Malignant neoplasm",
+            "Toxin exposure",
+            "Autoimmune destruction",
+            "Neurosis",
+            "Hallucinations",
+        ],
+        "systems": ["Immune", "Toxins", "Psyche"],
+        "dosha": "Vata",
+    },
+    "KETU": {
+        "diseases": [
+            "Inexplicable pain",
+            "Viral/bacterial epidemic",
+            "Deep ulceration",
+            "Parasitic infection",
+            "Neuromuscular atrophy",
+        ],
+        "systems": ["Immunity", "Parasites", "Pain"],
+        "dosha": "Pitta",
+    },
 }
 
 # ── Planet → medical karaka mapping ──────────────────────────────────────
 PLANET_MEDICAL_MAP: Dict[str, Dict[str, str]] = {
-    "SUN":     {"dhatu": "Bones, Heart, Right eye, Vitality",          "dosha": "Pitta"},
-    "MOON":    {"dhatu": "Mind, Left eye, Bodily fluids, Mammary",     "dosha": "Kapha"},
-    "MARS":    {"dhatu": "Blood, Bone marrow, Musculature, Adrenaline","dosha": "Pitta"},
-    "MERCURY": {"dhatu": "CNS, Skin, Respiratory bronchi",             "dosha": "Tridosha"},
-    "JUPITER": {"dhatu": "Adipose tissue, Liver, Gallbladder, Pancreas","dosha": "Kapha"},
-    "VENUS":   {"dhatu": "Reproductive, Renal, Seminal fluids",        "dosha": "Kapha/Vata"},
-    "SATURN":  {"dhatu": "Joints, Teeth, Cartilage, Cellular aging",   "dosha": "Vata"},
-    "RAHU":    {"dhatu": "Undiagnosed, Virology, Oncology, Poisoning", "dosha": "Vata"},
-    "KETU":    {"dhatu": "Parasites, Epidemics, Sudden trauma",        "dosha": "Pitta"},
+    "SUN": {"dhatu": "Bones, Heart, Right eye, Vitality", "dosha": "Pitta"},
+    "MOON": {"dhatu": "Mind, Left eye, Bodily fluids, Mammary", "dosha": "Kapha"},
+    "MARS": {"dhatu": "Blood, Bone marrow, Musculature, Adrenaline", "dosha": "Pitta"},
+    "MERCURY": {"dhatu": "CNS, Skin, Respiratory bronchi", "dosha": "Tridosha"},
+    "JUPITER": {"dhatu": "Adipose tissue, Liver, Gallbladder, Pancreas", "dosha": "Kapha"},
+    "VENUS": {"dhatu": "Reproductive, Renal, Seminal fluids", "dosha": "Kapha/Vata"},
+    "SATURN": {"dhatu": "Joints, Teeth, Cartilage, Cellular aging", "dosha": "Vata"},
+    "RAHU": {"dhatu": "Undiagnosed, Virology, Oncology, Poisoning", "dosha": "Vata"},
+    "KETU": {"dhatu": "Parasites, Epidemics, Sudden trauma", "dosha": "Pitta"},
 }
 
 # ── Disease Yogas (7 classical) ──────────────────────────────────────────
@@ -177,37 +382,38 @@ DISEASE_YOGAS: List[Dict[str, Any]] = [
 
 # ── Vighati gender mapping (remainder → planet → gender) ─────────────────
 VIGHATI_GENDER_MAP: Dict[int, Tuple[str, str]] = {
-    1: ("SUN",     "Male"),
-    2: ("MOON",    "Female"),
-    3: ("MARS",    "Male"),
+    1: ("SUN", "Male"),
+    2: ("MOON", "Female"),
+    3: ("MARS", "Male"),
     4: ("MERCURY", "Neutral"),
     5: ("JUPITER", "Male"),
-    6: ("VENUS",   "Female"),
-    7: ("SATURN",  "Neutral"),
-    8: ("RAHU",    "Male"),
-    0: ("KETU",    "Female"),   # remainder 9 or 0 → Ketu
+    6: ("VENUS", "Female"),
+    7: ("SATURN", "Neutral"),
+    8: ("RAHU", "Male"),
+    0: ("KETU", "Female"),  # remainder 9 or 0 → Ketu
 }
 
 # ── Badhaka house mapping (for medical Maraka integration) ───────────────
 BADHAKA_TABLE: Dict[str, Dict[str, Any]] = {
-    "Aries":       {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "SATURN/RAHU"},
-    "Cancer":      {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "VENUS"},
-    "Libra":       {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "SUN"},
-    "Capricorn":   {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "MARS/KETU"},
-    "Taurus":      {"modality": "Fixed",   "badhaka_house": 9,  "badhaka_lord": "SATURN"},
-    "Leo":         {"modality": "Fixed",   "badhaka_house": 9,  "badhaka_lord": "MARS"},
-    "Scorpio":     {"modality": "Fixed",   "badhaka_house": 9,  "badhaka_lord": "MOON"},
-    "Aquarius":    {"modality": "Fixed",   "badhaka_house": 9,  "badhaka_lord": "VENUS"},
-    "Gemini":      {"modality": "Dual",    "badhaka_house": 7,  "badhaka_lord": "JUPITER"},
-    "Virgo":       {"modality": "Dual",    "badhaka_house": 7,  "badhaka_lord": "JUPITER/KETU"},
-    "Sagittarius": {"modality": "Dual",    "badhaka_house": 7,  "badhaka_lord": "MERCURY"},
-    "Pisces":      {"modality": "Dual",    "badhaka_house": 7,  "badhaka_lord": "MERCURY/RAHU"},
+    "Aries": {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "SATURN/RAHU"},
+    "Cancer": {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "VENUS"},
+    "Libra": {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "SUN"},
+    "Capricorn": {"modality": "Movable", "badhaka_house": 11, "badhaka_lord": "MARS/KETU"},
+    "Taurus": {"modality": "Fixed", "badhaka_house": 9, "badhaka_lord": "SATURN"},
+    "Leo": {"modality": "Fixed", "badhaka_house": 9, "badhaka_lord": "MARS"},
+    "Scorpio": {"modality": "Fixed", "badhaka_house": 9, "badhaka_lord": "MOON"},
+    "Aquarius": {"modality": "Fixed", "badhaka_house": 9, "badhaka_lord": "VENUS"},
+    "Gemini": {"modality": "Dual", "badhaka_house": 7, "badhaka_lord": "JUPITER"},
+    "Virgo": {"modality": "Dual", "badhaka_house": 7, "badhaka_lord": "JUPITER/KETU"},
+    "Sagittarius": {"modality": "Dual", "badhaka_house": 7, "badhaka_lord": "MERCURY"},
+    "Pisces": {"modality": "Dual", "badhaka_house": 7, "badhaka_lord": "MERCURY/RAHU"},
 }
 
 
 # ════════════════════════════════════════════════════════════════════════════
 # PURE FUNCTIONS
 # ════════════════════════════════════════════════════════════════════════════
+
 
 def get_triple_map(house: int) -> Dict[str, Any]:
     """Return the Triple Mapping entry for a given house (1-12)."""
@@ -417,31 +623,39 @@ def detect_arishta_yoga(
     malefic_on_moon = [p for p in moon_aspects_from if p in MALEFICS]
     benefic_on_moon = [p for p in benefic_aspects_on_moon if p in BENEFICS]
     if moon_in_dusthana and malefic_on_moon and not benefic_on_moon:
-        conditions.append({
-            "type": "LUNAR_AFFLICTION",
-            "detail": f"Moon in H{moon_house} (Dusthana), malefic aspects: {malefic_on_moon}, no benefic relief",
-        })
+        conditions.append(
+            {
+                "type": "LUNAR_AFFLICTION",
+                "detail": f"Moon in H{moon_house} (Dusthana), malefic aspects: {malefic_on_moon}, no benefic relief",
+            }
+        )
 
     # Condition 2: Papakartari Lagna
     if lagna_hemmed_malefics:
-        conditions.append({
-            "type": "PAPAKARTARI_LAGNA",
-            "detail": "Ascendant hemmed between two malefics without benefic relief",
-        })
+        conditions.append(
+            {
+                "type": "PAPAKARTARI_LAGNA",
+                "detail": "Ascendant hemmed between two malefics without benefic relief",
+            }
+        )
 
     # Condition 3: Eclipse birth
     if eclipse_birth:
-        conditions.append({
-            "type": "ECLIPSE_BIRTH",
-            "detail": "Birth during solar/lunar eclipse with malefic on Ascendant",
-        })
+        conditions.append(
+            {
+                "type": "ECLIPSE_BIRTH",
+                "detail": "Birth during solar/lunar eclipse with malefic on Ascendant",
+            }
+        )
 
     # Condition 4: Lagna Lord defeat
     if lagna_lord_house == 7 and lagna_lord_in_war_with_malefic:
-        conditions.append({
-            "type": "LAGNA_LORD_DEFEAT",
-            "detail": "Lagna Lord in 7th house losing Graha Yuddha to malefic",
-        })
+        conditions.append(
+            {
+                "type": "LAGNA_LORD_DEFEAT",
+                "detail": "Lagna Lord in 7th house losing Graha Yuddha to malefic",
+            }
+        )
 
     triggered = len(conditions) > 0
     # Severity tiers
@@ -485,31 +699,39 @@ def check_arishta_cancellation(
 
     # Rule 1: Jupiterian Shield
     if jupiter_in_lagna and jupiter_digbala:
-        cancellations.append({
-            "rule": "JUPITERIAN_SHIELD",
-            "detail": "Jupiter with Digbala in Lagna – absolute cancellation of all Balarishta",
-        })
+        cancellations.append(
+            {
+                "rule": "JUPITERIAN_SHIELD",
+                "detail": "Jupiter with Digbala in Lagna – absolute cancellation of all Balarishta",
+            }
+        )
 
     # Rule 2: Strong Lagna Lord
     if lagna_lord_in_kendra and lagna_lord_exalted_or_friendly and benefic_aspects_on_lagna_lord:
-        cancellations.append({
-            "rule": "STRONG_LAGNA_LORD",
-            "detail": "Lagna Lord in Kendra, exalted/friendly sign, with benefic aspects",
-        })
+        cancellations.append(
+            {
+                "rule": "STRONG_LAGNA_LORD",
+                "detail": "Lagna Lord in Kendra, exalted/friendly sign, with benefic aspects",
+            }
+        )
 
     # Rule 3: Lunar Dignity
     if full_moon and moon_in_benefic_sign and jupiter_aspects_moon:
-        cancellations.append({
-            "rule": "LUNAR_DIGNITY",
-            "detail": "Full Moon in benefic sign with Jupiter's exact aspect",
-        })
+        cancellations.append(
+            {
+                "rule": "LUNAR_DIGNITY",
+                "detail": "Full Moon in benefic sign with Jupiter's exact aspect",
+            }
+        )
 
     # Rule 4: Temporal Cancellation
     if daytime_krishna_paksha or nighttime_shukla_paksha:
-        cancellations.append({
-            "rule": "TEMPORAL_CANCELLATION",
-            "detail": "Birth timing shields from lunar-induced Balarishta",
-        })
+        cancellations.append(
+            {
+                "rule": "TEMPORAL_CANCELLATION",
+                "detail": "Birth timing shields from lunar-induced Balarishta",
+            }
+        )
 
     cancelled = len(cancellations) > 0
     return {
@@ -544,11 +766,21 @@ def check_disease_yogas(
     venus_h = ph.get("VENUS", 0)
     jup_h = ph.get("JUPITER", 0)
     if "VENUS" in debilitated_planets and venus_sign == "Virgo":
-        detected.append({"disease": "Diabetes Mellitus", "confidence": "HIGH",
-                         "trigger": "Venus debilitated in Virgo"})
+        detected.append(
+            {
+                "disease": "Diabetes Mellitus",
+                "confidence": "HIGH",
+                "trigger": "Venus debilitated in Virgo",
+            }
+        )
     elif venus_h in DUSTHANA and jup_h in DUSTHANA:
-        detected.append({"disease": "Diabetes Mellitus", "confidence": "MEDIUM",
-                         "trigger": f"Venus(H{venus_h}) + Jupiter(H{jup_h}) both in Dusthana"})
+        detected.append(
+            {
+                "disease": "Diabetes Mellitus",
+                "confidence": "MEDIUM",
+                "trigger": f"Venus(H{venus_h}) + Jupiter(H{jup_h}) both in Dusthana",
+            }
+        )
 
     # 2. Cancer: Rahu+Saturn+Moon on 6/8/12 axis
     rahu_h = ph.get("RAHU", 0)
@@ -556,49 +788,96 @@ def check_disease_yogas(
     moon_h = ph.get("MOON", 0)
     moon_sign = planet_signs.get("MOON", "")
     rahu_sign = planet_signs.get("RAHU", "")
-    if (rahu_h in DUSTHANA and sat_h in DUSTHANA and moon_h in DUSTHANA):
-        detected.append({"disease": "Cancer / Oncology", "confidence": "HIGH",
-                         "trigger": f"Rahu(H{rahu_h})+Saturn(H{sat_h})+Moon(H{moon_h}) in Dusthana"})
-    elif (moon_h == rahu_h and moon_sign in watery_signs):
-        detected.append({"disease": "Cancer / Oncology", "confidence": "MEDIUM",
-                         "trigger": f"Moon-Rahu conjunction in watery sign {moon_sign}"})
+    if rahu_h in DUSTHANA and sat_h in DUSTHANA and moon_h in DUSTHANA:
+        detected.append(
+            {
+                "disease": "Cancer / Oncology",
+                "confidence": "HIGH",
+                "trigger": f"Rahu(H{rahu_h})+Saturn(H{sat_h})+Moon(H{moon_h}) in Dusthana",
+            }
+        )
+    elif moon_h == rahu_h and moon_sign in watery_signs:
+        detected.append(
+            {
+                "disease": "Cancer / Oncology",
+                "confidence": "MEDIUM",
+                "trigger": f"Moon-Rahu conjunction in watery sign {moon_sign}",
+            }
+        )
 
     # 3. Cardiac: Sun+Moon afflicted in 4th
     sun_h = ph.get("SUN", 0)
     if sun_h == 4 and moon_h == 4:
-        detected.append({"disease": "Cardiac Disease", "confidence": "HIGH",
-                         "trigger": "Sun + Moon both in 4th house"})
-    elif sun_h == 4 and (jup_h == sun_h or ph.get("KETU", 0) == sun_h or ph.get("MARS", 0) == sun_h):
-        detected.append({"disease": "Cardiac Disease", "confidence": "MEDIUM",
-                         "trigger": f"Sun in 4th with malefic conjunction"})
+        detected.append(
+            {
+                "disease": "Cardiac Disease",
+                "confidence": "HIGH",
+                "trigger": "Sun + Moon both in 4th house",
+            }
+        )
+    elif sun_h == 4 and (
+        jup_h == sun_h or ph.get("KETU", 0) == sun_h or ph.get("MARS", 0) == sun_h
+    ):
+        detected.append(
+            {
+                "disease": "Cardiac Disease",
+                "confidence": "MEDIUM",
+                "trigger": f"Sun in 4th with malefic conjunction",
+            }
+        )
 
     # 4. Hepatic: Jupiter in 6/8/12 with Rahu or Mars
     mars_h = ph.get("MARS", 0)
     if jup_h in DUSTHANA and (rahu_h == jup_h or mars_h == jup_h):
-        detected.append({"disease": "Hepatic / Biliary Disorders", "confidence": "HIGH",
-                         "trigger": f"Jupiter(H{jup_h}) conjunct {'Rahu' if rahu_h == jup_h else 'Mars'} in Dusthana"})
+        detected.append(
+            {
+                "disease": "Hepatic / Biliary Disorders",
+                "confidence": "HIGH",
+                "trigger": f"Jupiter(H{jup_h}) conjunct {'Rahu' if rahu_h == jup_h else 'Mars'} in Dusthana",
+            }
+        )
 
     # 5. Renal: Venus+Moon afflicted by Saturn/Rahu in Libra or 7/8
     if (venus_h in (7, 8) or venus_sign == "Libra") and (sat_h == venus_h or rahu_h == venus_h):
-        detected.append({"disease": "Renal / Kidney Failure", "confidence": "HIGH",
-                         "trigger": f"Venus({venus_sign}/H{venus_h}) afflicted by Saturn/Rahu"})
+        detected.append(
+            {
+                "disease": "Renal / Kidney Failure",
+                "confidence": "HIGH",
+                "trigger": f"Venus({venus_sign}/H{venus_h}) afflicted by Saturn/Rahu",
+            }
+        )
 
     # 6. Ophthalmic: Saturn in 2nd + Mars in 12th
     if sat_h == 2 and mars_h == 12:
-        detected.append({"disease": "Ophthalmic / Blindness", "confidence": "HIGH",
-                         "trigger": "Saturn in 2nd (right eye) + Mars in 12th (left eye) – Papakartari"})
+        detected.append(
+            {
+                "disease": "Ophthalmic / Blindness",
+                "confidence": "HIGH",
+                "trigger": "Saturn in 2nd (right eye) + Mars in 12th (left eye) – Papakartari",
+            }
+        )
     elif sun_h in DUSTHANA and venus_h in DUSTHANA:
-        detected.append({"disease": "Ophthalmic / Blindness", "confidence": "MEDIUM",
-                         "trigger": f"Sun(H{sun_h}) + Venus(H{venus_h}) in Dusthana"})
+        detected.append(
+            {
+                "disease": "Ophthalmic / Blindness",
+                "confidence": "MEDIUM",
+                "trigger": f"Sun(H{sun_h}) + Venus(H{venus_h}) in Dusthana",
+            }
+        )
 
     # 7. Leprosy/Skin: Moon+Mercury on Rahu/Ketu axis
     merc_h = ph.get("MERCURY", 0)
     ketu_h = ph.get("KETU", 0)
-    moon_on_axis = (moon_h == rahu_h or moon_h == ketu_h)
-    merc_on_axis = (merc_h == rahu_h or merc_h == ketu_h)
+    moon_on_axis = moon_h == rahu_h or moon_h == ketu_h
+    merc_on_axis = merc_h == rahu_h or merc_h == ketu_h
     if moon_on_axis and merc_on_axis:
-        detected.append({"disease": "Leprosy / Severe Skin Disease", "confidence": "HIGH",
-                         "trigger": "Moon + Mercury on Rahu/Ketu axis"})
+        detected.append(
+            {
+                "disease": "Leprosy / Severe Skin Disease",
+                "confidence": "HIGH",
+                "trigger": "Moon + Mercury on Rahu/Ketu axis",
+            }
+        )
 
     return detected
 
@@ -633,19 +912,23 @@ def detect_psychiatric_yogas(
         saturn_aspects = "SATURN" in moon_aspects_from
         benefics_aspect = any(p in BENEFICS for p in moon_aspects_from)
         if saturn_aspects and not benefics_aspect:
-            findings.append({
-                "yoga": "Kemadruma Yoga",
-                "type": "Depression / Melancholia",
-                "severity": "HIGH",
-                "detail": "Moon completely isolated + Saturn aspect without benefic relief → profound neurochemical depression",
-            })
+            findings.append(
+                {
+                    "yoga": "Kemadruma Yoga",
+                    "type": "Depression / Melancholia",
+                    "severity": "HIGH",
+                    "detail": "Moon completely isolated + Saturn aspect without benefic relief → profound neurochemical depression",
+                }
+            )
         elif not has_conjunction and not has_adjacent:
-            findings.append({
-                "yoga": "Kemadruma Yoga",
-                "type": "Depression / Melancholia",
-                "severity": "MODERATE",
-                "detail": "Moon isolated (no conjunctions, no adjacent planets) → emotional vulnerability",
-            })
+            findings.append(
+                {
+                    "yoga": "Kemadruma Yoga",
+                    "type": "Depression / Melancholia",
+                    "severity": "MODERATE",
+                    "detail": "Moon isolated (no conjunctions, no adjacent planets) → emotional vulnerability",
+                }
+            )
 
     # 2. Psychosis: Jupiter in 1st opposed by Mars in 7th (or vice versa)
     jup_h = ph.get("JUPITER", 0)
@@ -654,52 +937,62 @@ def detect_psychiatric_yogas(
     sun_h = ph.get("SUN", 0)
 
     if (jup_h == 1 and mars_h == 7) or (mars_h == 1 and jup_h == 7):
-        findings.append({
-            "yoga": "Cognitive Axis Disruption",
-            "type": "Psychosis / Schizophrenia",
-            "severity": "HIGH",
-            "detail": f"Jupiter(H{jup_h}) opposed by Mars(H{mars_h}) – violent cognitive axis disruption",
-        })
+        findings.append(
+            {
+                "yoga": "Cognitive Axis Disruption",
+                "type": "Psychosis / Schizophrenia",
+                "severity": "HIGH",
+                "detail": f"Jupiter(H{jup_h}) opposed by Mars(H{mars_h}) – violent cognitive axis disruption",
+            }
+        )
 
     if sat_h == 1 and sun_h == 12:
         moon_h = ph.get("MOON", 0)
         moon_weak = moon_h in DUSTHANA
-        findings.append({
-            "yoga": "Dissociative Configuration",
-            "type": "Psychosis / Dissociative Disorder",
-            "severity": "HIGH" if moon_weak else "MODERATE",
-            "detail": f"Saturn in Asc + Sun in 12th{' + weak Moon' if moon_weak else ''} → dissociation/lunacy risk",
-        })
+        findings.append(
+            {
+                "yoga": "Dissociative Configuration",
+                "type": "Psychosis / Dissociative Disorder",
+                "severity": "HIGH" if moon_weak else "MODERATE",
+                "detail": f"Saturn in Asc + Sun in 12th{' + weak Moon' if moon_weak else ''} → dissociation/lunacy risk",
+            }
+        )
 
     # 3. Anxiety: Mercury in Dusthana aspected by Saturn
     merc_h = ph.get("MERCURY", 0)
     if merc_h in DUSTHANA and "SATURN" in (moon_aspects_from or []):
         # Note: this is a simplification – ideally we'd check aspects on Mercury specifically
-        findings.append({
-            "yoga": "Mercury-Saturn Affliction",
-            "type": "Anxiety / Cognitive Dysfunction",
-            "severity": "HIGH",
-            "detail": f"Mercury in H{merc_h} (Dusthana) under Saturn's influence → nervous breakdown, paranoia",
-        })
+        findings.append(
+            {
+                "yoga": "Mercury-Saturn Affliction",
+                "type": "Anxiety / Cognitive Dysfunction",
+                "severity": "HIGH",
+                "detail": f"Mercury in H{merc_h} (Dusthana) under Saturn's influence → nervous breakdown, paranoia",
+            }
+        )
 
     # Rahu + Moon/Mercury conjunction in angular house
     rahu_h = ph.get("RAHU", 0)
     moon_h = ph.get("MOON", 0)
     if rahu_h in KENDRA:
         if rahu_h == moon_h:
-            findings.append({
-                "yoga": "Rahu-Moon Conjunction",
-                "type": "OCD / Phobias / Hallucinations",
-                "severity": "HIGH",
-                "detail": f"Rahu conjunct Moon in angular H{rahu_h} → obsessive-compulsive loops, chaotic subconscious",
-            })
+            findings.append(
+                {
+                    "yoga": "Rahu-Moon Conjunction",
+                    "type": "OCD / Phobias / Hallucinations",
+                    "severity": "HIGH",
+                    "detail": f"Rahu conjunct Moon in angular H{rahu_h} → obsessive-compulsive loops, chaotic subconscious",
+                }
+            )
         elif rahu_h == merc_h:
-            findings.append({
-                "yoga": "Rahu-Mercury Conjunction",
-                "type": "OCD / Intellectual Paralysis",
-                "severity": "MODERATE",
-                "detail": f"Rahu conjunct Mercury in angular H{rahu_h} → hallucinatory episodes, cognitive infiltration",
-            })
+            findings.append(
+                {
+                    "yoga": "Rahu-Mercury Conjunction",
+                    "type": "OCD / Intellectual Paralysis",
+                    "severity": "MODERATE",
+                    "detail": f"Rahu conjunct Mercury in angular H{rahu_h} → hallucinatory episodes, cognitive infiltration",
+                }
+            )
 
     return findings
 
@@ -779,7 +1072,9 @@ def compute_kshetra_sphuta(
 
     if rashi_even and navamsa_even:
         fertility = "FERTILE"
-        note = "Both Rashi and Navamsa in feminine signs → highly fertile, reproductive system ready"
+        note = (
+            "Both Rashi and Navamsa in feminine signs → highly fertile, reproductive system ready"
+        )
     elif not rashi_even and not navamsa_even:
         fertility = "BARREN"
         note = "Both in masculine signs → severe barrenness/uterine hostility risk"
@@ -830,16 +1125,41 @@ def predict_gender_sign_method(
     Sign and Nakshatra method for gender prediction.
     Moon in masculine signs → Male. Moon in feminine signs → Female.
     """
-    MASCULINE_NAKSHATRAS = frozenset([
-        "Ashwini", "Bharani", "Mrigashira", "Punarvasu", "Pushya",
-        "Magha", "Uttara Phalguni", "Hasta", "Swati", "Anuradha",
-        "Uttara Ashadha", "Shravana", "Dhanishtha", "Uttara Bhadrapada",
-    ])
-    FEMININE_NAKSHATRAS = frozenset([
-        "Krittika", "Rohini", "Ardra", "Ashlesha", "Purva Phalguni",
-        "Chitra", "Vishakha", "Jyeshtha", "Mula", "Purva Ashadha",
-        "Purva Bhadrapada", "Revati", "Shatabhisha",
-    ])
+    MASCULINE_NAKSHATRAS = frozenset(
+        [
+            "Ashwini",
+            "Bharani",
+            "Mrigashira",
+            "Punarvasu",
+            "Pushya",
+            "Magha",
+            "Uttara Phalguni",
+            "Hasta",
+            "Swati",
+            "Anuradha",
+            "Uttara Ashadha",
+            "Shravana",
+            "Dhanishtha",
+            "Uttara Bhadrapada",
+        ]
+    )
+    FEMININE_NAKSHATRAS = frozenset(
+        [
+            "Krittika",
+            "Rohini",
+            "Ardra",
+            "Ashlesha",
+            "Purva Phalguni",
+            "Chitra",
+            "Vishakha",
+            "Jyeshtha",
+            "Mula",
+            "Purva Ashadha",
+            "Purva Bhadrapada",
+            "Revati",
+            "Shatabhisha",
+        ]
+    )
 
     sign_masculine = conception_moon_sign in ODD_SIGNS
 
@@ -890,23 +1210,25 @@ def compute_decumbiture_critical_days(
     crises: List[Dict[str, Any]] = []
 
     angles = [
-        (90,  "First Square",  "~Day 7",  "1st Crisis"),
-        (180, "Opposition",    "~Day 14", "2nd Crisis – Major"),
+        (90, "First Square", "~Day 7", "1st Crisis"),
+        (180, "Opposition", "~Day 14", "2nd Crisis – Major"),
         (270, "Second Square", "~Day 21", "3rd Crisis"),
-        (360, "Return",        "~Day 28", "4th Crisis – Resolution or Death"),
+        (360, "Return", "~Day 28", "4th Crisis – Resolution or Death"),
     ]
 
     for angle, aspect_name, approx_day, label in angles:
         critical_lon = (base + angle) % 360.0
         critical_sign_idx = int(critical_lon / 30) % 12
-        crises.append({
-            "angle": angle,
-            "aspect": aspect_name,
-            "critical_moon_longitude": round(critical_lon, 4),
-            "critical_sign": SIGN_NAMES[critical_sign_idx],
-            "approximate_timing": approx_day,
-            "label": label,
-        })
+        crises.append(
+            {
+                "angle": angle,
+                "aspect": aspect_name,
+                "critical_moon_longitude": round(critical_lon, 4),
+                "critical_sign": SIGN_NAMES[critical_sign_idx],
+                "approximate_timing": approx_day,
+                "label": label,
+            }
+        )
 
     return crises
 
