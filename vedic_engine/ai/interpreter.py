@@ -23,8 +23,8 @@ Usage:
 
 from __future__ import annotations
 
-import json
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 # ─── OpenAI client (optional dependency) ───────────────────────────────────
@@ -340,8 +340,8 @@ class VedicInterpreter:
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model: str = "gpt-4o",
-        max_tokens: int = 600,
+        model: str = "gemini-2.5-flash-lite",
+        max_tokens: int = 20000,
         temperature: float = 0.7,
     ):
         self.model = model
@@ -358,7 +358,9 @@ class VedicInterpreter:
             )
         else:
             try:
-                self._client = OpenAI(api_key=key)
+                self._client = OpenAI(
+                    base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=key
+                )
                 self._error = None
             except Exception as e:
                 self._error = f"OpenAI client init failed: {e}"
@@ -434,7 +436,7 @@ class VedicInterpreter:
             f"TIMING:\n{timing_ctx}\n\n"
             f"DOMAIN REPORT:\n{domain_ctx}"
         )
-        return self._call(prompt, max_tokens=500)
+        return self._call(prompt, max_tokens=5000)
 
     def synthesize_timing(self, dynamic: Dict[str, Any]) -> str:
         """
@@ -476,7 +478,7 @@ class VedicInterpreter:
             f"Answer in 150-250 words. Be specific with reference to the actual "
             f"planetary data. State your confidence level honestly."
         )
-        return self._call(prompt, max_tokens=400)
+        return self._call(prompt, max_tokens=4000)
 
     def full_reading(
         self,
@@ -503,6 +505,8 @@ class VedicInterpreter:
             dom = dr.get("domain", "?").lower()
             if dom in include_domains:
                 results[dom] = self.interpret_domain(dr, static, dynamic)
+            # wait for 1 minute
+            time.sleep(60)
 
         return results
 
